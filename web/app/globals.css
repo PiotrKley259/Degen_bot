@@ -668,14 +668,22 @@ button.win-key:active,
   }
 }
 
-/* What stands on the desk. On a wide screen the computer, the phone and the bottle share one
-   row whose height follows the window, so the whole desk is in view at once. */
+/* What stands on the desk, across the whole width of the screen. On a wide screen the ashtray,
+   the computer, the phone and the bottle share one row whose height follows the window, so
+   the whole desk is in view at once; the ashtray has its own strip at the left, so its smoke
+   never crosses the computer. On narrower screens the ashtray sits above the computer. */
 .desk-scene {
   --scene-h: clamp(33rem, calc(100svh - 12.5rem), 50rem);
+  --rise: calc(9rem + 24svh);
   display: grid;
-  gap: 2.5rem 1.5rem;
+  gap: 2rem 1.5rem;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
+}
+.desk-scene > .ashtray {
+  grid-column: 1 / -1;
+  width: 7.5rem;
+  margin-left: 0.5rem;
 }
 .desk-scene > .computer {
   grid-column: 1 / -1;
@@ -684,15 +692,11 @@ button.win-key:active,
   width: 6rem;
   align-self: end;
 }
-.computer-aside {
-  position: relative;
-}
-.computer-aside {
-  width: 8rem;
-  margin-top: 1rem;
-  align-self: flex-start;
-}
 @media (min-width: 768px) {
+  .desk-scene > .ashtray {
+    width: 9rem;
+    margin-bottom: -5rem;
+  }
   .desk-scene > .computer {
     width: min(100%, 46rem);
     margin-inline: auto;
@@ -700,22 +704,24 @@ button.win-key:active,
   .desk-scene > .bottle {
     width: 9rem;
   }
-  .computer-aside {
-    position: absolute;
-    left: 0;
-    bottom: 0.5%;
-    width: 21%;
-    margin: 0;
-  }
 }
 @media (min-width: 1280px) {
   .desk-scene {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 1.5rem;
+    --rise: calc(var(--scene-h) + 3rem + 24svh);
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 1.5rem 2rem;
+  }
+  .desk-scene > .ashtray {
+    grid-column: auto;
+    align-self: end;
+    width: clamp(8rem, 10vw, 12rem);
+    margin: 0 0 1.5rem;
   }
   .desk-scene > .computer {
     grid-column: auto;
     width: min(100%, calc(var(--scene-h) * var(--frame-wide)));
+    margin-inline: 0;
+    justify-self: center;
   }
   .desk-scene > .phone {
     width: min(19rem, calc(var(--scene-h) / 2.25));
@@ -749,8 +755,7 @@ button.win-key:active,
    opacity), light at its heart so it shows on the dark wood and grey at its edge so it shows
    against the pale hall. */
 .plume {
-  --rise: calc(var(--scene-h, 40rem) + 4.5rem + 24svh);
-  --time: 18s;
+  --time: 20s;
   position: absolute;
   z-index: 5;
   left: 55%;
@@ -764,9 +769,9 @@ button.win-key:active,
   left: -2rem;
   bottom: 0;
   width: 4rem;
-  height: 7rem;
+  height: 11rem;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), rgb(150 158 170 / 0.5) 50%, transparent);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.5), rgb(160 168 180 / 0.34) 50%, transparent);
   transform-origin: 50% 100%;
   opacity: 0;
   will-change: transform, opacity;
@@ -780,8 +785,11 @@ button.win-key:active,
   3% {
     opacity: 0.9;
   }
+  12% {
+    transform: translate3d(calc(var(--x) * 0.1), calc(var(--rise) * -0.12), 0) scale(0.5);
+  }
   35% {
-    transform: translate3d(calc(var(--x) * 0.2), calc(var(--rise) * -0.35), 0) scale(calc(var(--s) * 0.32));
+    transform: translate3d(calc(var(--x) * 0.3), calc(var(--rise) * -0.35), 0) scale(calc(var(--s) * 0.42));
     opacity: 0.75;
   }
   78% {
@@ -988,6 +996,137 @@ button.win-key:active,
   }
   .desk-pick:hover,
   .desk-pick:focus-visible {
+    transform: none;
+  }
+}
+
+/* A bot's strategy, said first and plainly: a tinted block with a bar of the accent at its left. */
+.strategy {
+  background: var(--color-panel-2);
+  border-left: 0.4rem solid var(--color-accent);
+  border-radius: 0.5rem;
+}
+.strategy-pick:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* "Boring stuff": a business briefcase. Closed, it is a leather case with a handle, two brass
+   latches and a name plate; open, the latches are up and the papers lie below it. */
+.briefcase > summary {
+  display: block;
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  list-style: none;
+  cursor: pointer;
+}
+.briefcase > summary::-webkit-details-marker {
+  display: none;
+}
+.briefcase > summary:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 6px;
+  border-radius: 1rem;
+}
+.briefcase-handle {
+  display: block;
+  width: 9.5rem;
+  height: 2.6rem;
+  margin: 0 auto -0.35rem;
+  border: 0.7rem solid #2b1a0e;
+  border-bottom: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.12);
+}
+.briefcase-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 11rem;
+  padding: 1.5rem 1.4rem;
+  color: #2b1a0e;
+  background:
+    linear-gradient(180deg, transparent 0 34%, rgb(0 0 0 / 0.28) 34% calc(34% + 3px), transparent calc(34% + 3px)),
+    linear-gradient(165deg, #9a6230, #6f4320 55%, #55310f);
+  border: 3px solid #2b1a0e;
+  border-radius: 1.1rem;
+  box-shadow: 0 18px 26px -14px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.18);
+  transition: transform 160ms ease-out;
+}
+/* the stitching */
+.briefcase-body::before {
+  content: '';
+  position: absolute;
+  inset: 0.5rem;
+  border: 2px dashed rgb(255 226 180 / 0.5);
+  border-radius: 0.7rem;
+  pointer-events: none;
+}
+.briefcase > summary:hover .briefcase-body {
+  transform: translateY(-3px);
+}
+.briefcase-latch {
+  position: relative;
+  width: 2.4rem;
+  height: 3.2rem;
+  border: 2px solid #5b4310;
+  border-radius: 0.3rem;
+  background: linear-gradient(160deg, #f6dc8a, #c79a2c 55%, #8f6b14);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
+  transform-origin: 50% 0;
+  transition: transform 200ms ease-out;
+}
+.briefcase-latch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #3a2a08;
+  transform: translate(-50%, -50%);
+}
+.briefcase[open] .briefcase-latch {
+  transform: perspective(8rem) rotateX(62deg);
+}
+.briefcase-plate {
+  padding: 0.7rem 0.9rem;
+  text-align: center;
+  background: linear-gradient(160deg, #fbf3d6, #e6d39a);
+  border: 2px solid #5b4310;
+  border-radius: 0.4rem;
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 2px 3px rgb(0 0 0 / 0.35);
+}
+.briefcase-cue::before {
+  content: 'Open the briefcase';
+}
+.briefcase[open] .briefcase-cue::before {
+  content: 'Close the briefcase';
+}
+.briefcase-inside {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  display: grid;
+  gap: 2rem;
+  background: var(--color-panel);
+  border: 3px solid #2b1a0e;
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 0.45rem #6f4320, inset 0 0 0 0.6rem #2b1a0e;
+}
+@media (min-width: 640px) {
+  .briefcase-inside {
+    padding: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .briefcase-body,
+  .briefcase-latch {
+    transition: none;
+  }
+  .briefcase > summary:hover .briefcase-body {
     transform: none;
   }
 }

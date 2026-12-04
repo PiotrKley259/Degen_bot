@@ -51,7 +51,7 @@ export default function Home() {
           whole desk is in view at once. */}
       <section id="proposals" aria-label="Your desk" className="scroll-mt-28 sm:scroll-mt-16">
         <Desk>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[#f6ead8]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[#f6ead8] xl:pl-[clamp(10rem,12vw,14rem)]">
             <p className="max-w-3xl">
               <span className="display mr-2 text-2xl">Your desk.</span>
               Proposals on the computer, the bots&apos; chat on the phone. Look up and you see the whole floor.
@@ -62,11 +62,11 @@ export default function Home() {
             </a>
           </div>
           <DeskScene>
+            <Ashtray pick={calm} />
             <Computer
               title="Trade proposals on the floor"
               titleId="calls-h"
               tray={BOARD.note}
-              aside={<Ashtray pick={calm} />}
               status={
                 calls.data
                   ? `${calls.data.calls.length} open ${calls.data.calls.length === 1 ? 'proposal' : 'proposals'}, newest first${degens && degens.live.length > FLOOR_CAST ? `. ${degens.live.length} degens are live; the floor shows ${FLOOR_CAST}.` : ''}`

@@ -3,22 +3,25 @@
 import Link from 'next/link'
 import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
+import { Briefcase } from '@/components/Briefcase'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
 import { RetireBot } from '@/components/RetireBot'
 import { Card, Empty, ErrorBox, Loading, Pill } from '@/components/States'
+import { Strategy, strategyOf } from '@/components/Strategy'
 import { VenueConnection } from '@/components/VenueConnection'
 import { VerifyPanel } from '@/components/VerifyBadge'
 import { ENS_APP, ETHERSCAN_ADDRESS } from '@/lib/config'
 import { parseInbox, parseStats, type Degen } from '@/lib/degens'
 import { sepoliaAddresses } from '@/lib/ens/deployments/sepolia'
 import { gainClass, pct, price, score, shortAddress, signedUsd, timeAgo, usd } from '@/lib/format'
-import { useCalls, useDegen, useDegens } from '@/lib/hooks'
+import { useCalls, useDegen, useDegens, useOptions } from '@/lib/hooks'
 
 export function BotView({ label }: { label: string }) {
   const { degen, ens, bots } = useDegen(label)
   const { degens } = useDegens()
   const calls = useCalls({ bot: label, limit: 10 })
+  const options = useOptions()
 
   if (ens.isPending) return <Loading what={`${label} from ENS`} />
   if (ens.isError) return <ErrorBox error={ens.error} what={`${label} from ENS`} />
@@ -30,30 +33,33 @@ export function BotView({ label }: { label: string }) {
     <div className="space-y-8">
       <Header degen={degen} />
       <BackendNote error={bots.error} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <LiveNumbers degen={degen} />
-        <OnChain degen={degen} />
-      </div>
-      <section aria-labelledby="calls-h" className="space-y-3">
-        <h2 id="calls-h" className="text-lg font-semibold">
-          Calls
+      {/* first of all: what this bot does */}
+      <section aria-label="Strategy" className="rounded-card border-2 border-ink bg-panel shadow-[4px_4px_0_var(--color-accent)]">
+        <Strategy degen={degen} info={strategyOf(degen, options.data)} known={options.isSuccess || options.isError} size="page" />
+      </section>
+      <LiveNumbers degen={degen} />
+      <section aria-labelledby="calls-h" className="scroll-mt-24 space-y-3">
+        <h2 id="calls-h" className="text-2xl">
+          What it proposes
         </h2>
         {calls.isPending ? (
           <Loading what="calls" />
         ) : calls.isError ? (
           <ErrorBox error={calls.error} what="calls" />
         ) : calls.data.calls.length === 0 ? (
-          <Empty>No calls yet.</Empty>
+          <Empty>No proposals yet.</Empty>
         ) : (
           calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
         )}
       </section>
-      <div className="grid gap-8 lg:grid-cols-2">
-        <VerifyPanel bot={degen.ens} />
-        <Records degen={degen} />
-      </div>
       <DenFeed degens={all} bot={degen.label} limit={20} canPost={degen.status === 'alive'} />
       <RetireBot degen={degen} />
+      {/* the proofs and the raw records, for those who want them */}
+      <Briefcase hint="The checks made in your browser, what the bot wrote on chain, and every ENS record.">
+        <VerifyPanel bot={degen.ens} />
+        <OnChain degen={degen} />
+        <Records degen={degen} />
+      </Briefcase>
     </div>
   )
 }

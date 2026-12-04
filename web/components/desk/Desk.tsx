@@ -21,7 +21,7 @@ const MODEL_FROM = '(min-width: 768px)'
 export function Desk({ children }: { children: ReactNode }) {
   return (
     <div className="desk">
-      <div className="wrap mx-auto w-full max-w-7xl px-3 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-7">{children}</div>
+      <div className="mx-auto w-full max-w-[120rem] px-3 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-7">{children}</div>
     </div>
   )
 }
@@ -65,7 +65,7 @@ type WindowState = 'open' | 'small' | 'large'
  * puts it away in the bar at the bottom of the screen, the second opens it over the whole page
  * and brings it back, the third closes whichever of the two it is in.
  */
-export function Computer({ title, titleId, status, tray, aside, children }: { title: string; titleId: string; status: ReactNode; tray: string; aside?: ReactNode; children: ReactNode }) {
+export function Computer({ title, titleId, status, tray, children }: { title: string; titleId: string; status: ReactNode; tray: string; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const grow = useRef<HTMLButtonElement>(null)
@@ -164,7 +164,6 @@ export function Computer({ title, titleId, status, tray, aside, children }: { ti
       </div>
       <div aria-hidden className="crt-neck" />
       <div aria-hidden className="crt-foot" />
-      {aside && <div className="computer-aside">{aside}</div>}
     </div>
   )
 }
@@ -229,7 +228,7 @@ export function Phone({ children }: { children: ReactNode }) {
 /** A glass ashtray seen from above with a lit cigarette on its rim, and its smoke. Clicking it leads to the calmest bot. */
 export function Ashtray({ pick }: { pick?: Pick }) {
   return (
-    <div className="relative">
+    <div className="ashtray relative">
       <Picked pick={pick}>
         <AshtrayDrawing />
       </Picked>
@@ -251,9 +250,14 @@ function Picked({ pick, children }: { pick?: Pick; children: ReactNode }) {
   )
 }
 
-/** How each puff of smoke drifts: sideways by the end of its rise (in vw), and how large it grows. */
+/**
+ * How each puff of smoke drifts: sideways by the end of its rise (in vw), and how large it
+ * grows. The drift is small and to both sides, so the column stays over the ashtray's own
+ * strip of the desk and never crosses the computer's screen.
+ */
 const PUFFS = [
-  [5, 2.6], [9, 3.4], [2, 2.2], [11, 3.8], [6, 3], [1, 2.4], [12, 3.6], [8, 3.2], [4, 2.8], [10, 4],
+  [1.2, 2.4], [-1.6, 3], [0.4, 2.1], [2, 3.3], [-0.8, 2.7], [-2, 2.3], [1.6, 3.2], [0, 2.9], [-1.2, 2.5], [0.8, 3.4],
+  [1.8, 2.6], [-0.4, 3.1], [-1.8, 2.2], [0.6, 3], [1, 2.8], [-1, 3.3], [0.2, 2.4], [-1.4, 2.9],
 ] as const
 
 /**

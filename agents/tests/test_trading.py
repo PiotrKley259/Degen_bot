@@ -358,3 +358,24 @@ async def test_ask_first_waits_for_the_owner(desk):
     assert call is not None and desk.venue.placed == []
     assert (await desk.act(call.id, "follow", 5)).json()["status"] == "placed"
     assert desk.venue.placed == [("ETHUSDT", "perp", "long", 15.0, 3.0)]
+
+
+async def test_a_retiring_bot_closes_its_real_orders_and_forgets_the_account(desk):
+    await desk.link()
+    call_id = await desk.dave_calls()
+    await desk.act(call_id, "follow", 10)
+    assert desk.repo.open_actions_of("wanda") and desk.repo.link("wanda") is not None
+    # The desk put wanda straight into the database: give her the ENS name a real
+    # adoption would have registered, so that there is something to retire.
+    fleet, wanda = desk.world.runtime.fleet, desk.repo.bot("wanda")
+    await desk.world.ens.spawn(fleet._spawn_request(wanda, persona_for("train")))
+
+    response = await desk.api.post("/admin/bots/wanda/retire", json={"by": "its owner"})
+    body = response.json()
+    assert response.status_code == 200 and body["epitaph"].startswith("Retired by its owner. ")
+    assert (body["orders_closed"], body["orders_failed"]) == (1, 0)
+    assert desk.venue.closed == [("ETHUSDT", "perp", "long", 0.025)]
+    assert desk.repo.open_actions_of("wanda") == [] and desk.repo.link("wanda") is None
+    assert desk.repo.bot("wanda").status == "dead" and not desk.repo.bot("wanda").linked
+    assert desk.repo.call(call_id).status == "open"  # Dave's call is his own business
+    assert desk.repo.exposure(desk.alice.address) == 0

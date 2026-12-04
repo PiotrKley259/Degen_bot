@@ -68,7 +68,7 @@ class Martingale(Persona):
 
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
-            f"{idea.bet_usd:g} USD on {idea.asset} at {entry:g}. I'm due. I have been due for "
+            f"Put {idea.bet_usd:g} USD on {idea.asset} at {entry:g}. I'm due. I have been due for "
             "a while. If this one loses, the next one is double."
         )
 

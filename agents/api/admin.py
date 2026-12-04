@@ -1,4 +1,4 @@
-"""Operator endpoints: what the LLM has cost.
+"""Operator endpoints: what the LLM has cost, and retiring a bot by hand.
 
 Not part of the shared contract: the web app does not use them. Access needs
 ADMIN_TOKEN as a bearer token; without a token set, only calls from the same
@@ -52,6 +52,18 @@ class CostsResponse(BaseModel):
     budget: Budget
     today: Period
     month: Period
+
+
+class RetireRequest(BaseModel):
+    by: str = "the house"  # who retired it, for the epitaph
+
+
+class RetireResponse(BaseModel):
+    label: str
+    name: str  # the ENS name after the move under the graveyard
+    epitaph: str
+    orders_closed: int
+    orders_failed: int
 
 
 def start_of_month(now: float) -> int:
@@ -125,4 +137,24 @@ async def costs(request: Request) -> CostsResponse:
         ),
         today=today,
         month=this_month,
+    )
+
+
+@router.post("/bots/{label}/retire", response_model=RetireResponse)
+async def retire(label: str, request: Request, body: RetireRequest | None = None) -> RetireResponse:
+    """Send any live bot to the graveyard, house bot or adopted. No child is bred for it
+    here: the evolution loop fills an empty house seat on its next round."""
+    _allowed(request)
+    runtime = request.app.state.runtime
+    if runtime is None:
+        raise ApiError(503, "not_ready", "MOCK=1 has no real fleet to retire from.")
+    by = " ".join((body.by if body else "the house").split())[:40] or "the house"
+    done = await runtime.retire_bot(label, by)
+    project = request.app.state.settings.ens_project_name
+    return RetireResponse(
+        label=label,
+        name=done.bot.state.get("ens_name") or f"{label}.graveyard.{project}",
+        epitaph=done.bot.epitaph or "",
+        orders_closed=done.orders_closed,
+        orders_failed=done.orders_failed,
     )

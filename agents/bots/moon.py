@@ -60,7 +60,7 @@ class Moon(Persona):
 
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
-            f"Bought a little more {idea.asset} at {entry:g}, sweetie. I won't look at the "
+            f"Buy a little more {idea.asset} at {entry:g}, sweetie, and don't look at the "
             "price again until the holidays. It may go down first, and that's fine."
         )
 

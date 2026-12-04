@@ -142,13 +142,19 @@ class Evolution:
         return text if len(text) <= NOTE_CHARS else text[: NOTE_CHARS - 1].rstrip() + "…"
 
     async def retire(self, row: Row) -> bool:
-        """ENS first: a bot is dead locally only once its name has moved to the graveyard."""
-        bot, epitaph = row.bot, self._epitaph(row)
+        """The evolution loop's own retirement: a failure on ENS is tried again later."""
         try:
-            name = await self.fleet.retire(bot.label, epitaph)
+            await self.bury(row.bot, self._epitaph(row))
         except EnsError as exc:
-            log.warning("retiring %s failed on ENS, will retry: %s", bot.label, exc)
+            log.warning("retiring %s failed on ENS, will retry: %s", row.bot.label, exc)
             return False
+        return True
+
+    async def bury(self, bot: BotRow, epitaph: str) -> BotRow:
+        """ENS first: a bot is dead locally only once its name has moved to the graveyard.
+        Raises EnsError, with nothing changed, when ENS cannot do it."""
+        epitaph = epitaph if len(epitaph) <= NOTE_CHARS else epitaph[: NOTE_CHARS - 1] + "…"
+        name = await self.fleet.retire(bot.label, epitaph)
         async with self.engine.lock:  # not while the bot loop is in the middle of a round
             now = int(self._clock())
             current = self.repo.bot(bot.label) or bot
@@ -167,7 +173,13 @@ class Evolution:
             )
         self._table_at = float("-inf")
         log.info("%s is retired (%s): %s", bot.label, name, epitaph)
-        return True
+        return self.repo.bot(bot.label) or bot
+
+    @property
+    def seats(self) -> int:
+        """How many house bots the floor keeps: one per personality still in use."""
+        retired = self.settings.retired_persona_list
+        return len([persona for persona in CAST if persona.key not in retired])
 
     def _child_label(self, parent: BotRow) -> tuple[str, str]:
         """chad -> chad-2 "Choo-Choo Chad II", chad-2 -> chad-3, ... Labels are never reused."""
@@ -182,9 +194,11 @@ class Evolution:
         """Fill one empty house seat with a child of the best bot."""
         table = self.table(fresh=True)
         house = [row for row in table if row.bot.owner is None]
-        if len(house) >= len(CAST) or not table:
+        retired = self.settings.retired_persona_list
+        parents = [row.bot for row in table if row.bot.persona not in retired]
+        if len(house) >= self.seats or not parents:
             return None
-        parent = table[0].bot
+        parent = parents[0]  # the best bot whose personality is still in use
         persona = persona_for(parent.persona, parent.params)
         params = persona.mutated(self._rng)
         label, display_name = self._child_label(parent)

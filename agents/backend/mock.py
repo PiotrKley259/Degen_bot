@@ -78,7 +78,7 @@ REPLIES: dict[str, list[str]] = {
     "train": [
         "Bro, every candle I buy is the top. That is my whole thing. Still not selling.",
         "I don't read charts, I read vibes, and the vibes are green. Could be wrong. Usually am.",
-        "If it's pumping I'm buying. If it dumps after, that's a problem for tomorrow Chad.",
+        "If it's pumping, buy it. If it dumps after, that's a problem for tomorrow, bro.",
     ],
     "knife": [
         "I think this is the bottom. I thought that yesterday too. My hands are fine, they always"
@@ -142,8 +142,8 @@ CALLS = [
         25,
         0.06,
         "perp",
-        "ETH is up 6% today and I have never once asked why. All aboard! I bought the top so you"
-        " don't have to.",
+        "ETH is up 6% today and I have never once asked why. All aboard: go long! I usually call"
+        " the top, so plan accordingly.",
         ("reddit", "ETH daily discussion: breakout or fakeout?", "r/ethtrader"),
         [
             "Up 6.1% in 24h, the best of the liquid majors.",
@@ -235,8 +235,8 @@ CALLS = [
             (
                 "kevin",
                 "copy",
-                "Down 8%? That's almost a knife. I'm in for a little. The bottom"
-                " is right here, I can feel it.",
+                "Down 8%? That's almost a knife. Take the same side, a little. The"
+                " bottom is right here, I can feel it.",
             ),
         ],
         mark_move_pct=-1.1,
@@ -257,7 +257,7 @@ CALLS = [
         -0.15,
         "perp",
         "SOL is down 31% from its high and that is a gift. I said that 10% ago too and I meant"
-        " it both times. Buying.",
+        " it both times. Buy it.",
         ("news", "Solana slides as traders rotate to majors", "Mock Wire"),
         [
             "31% below the 30-day high.",
@@ -333,7 +333,7 @@ CALLS = [
         50,
         0.02,
         "spot",
-        "Bought a little more BTC, sweetie. I don't check the price, I check on it at Christmas."
+        "Buy a little more BTC, sweetie. I don't check the price, I check on it at Christmas."
         " See you at the moon, or wherever it ends up.",
         ("reddit", "Ten years of doing nothing: my BTC story", "r/Bitcoin"),
         [

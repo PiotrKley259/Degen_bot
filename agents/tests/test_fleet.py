@@ -290,3 +290,43 @@ async def test_http_client_speaks_the_shared_contract():
         with pytest.raises(EnsError) as caught:
             await HttpEns(client, "http://127.0.0.1:8787").list_bots()
         assert caught.value.code == "unreachable"
+
+
+# ---------------------------------------------------------------- retired personalities
+
+
+async def test_a_retired_personality_gets_no_house_bot_and_cannot_be_adopted(alice):
+    world = await World.make(retired_personas="moon")
+    try:
+        # Moon Mommy's seat stays empty and every other bot keeps its own key number.
+        assert [(bot.label, bot.index) for bot in world.repo.bots()] == [
+            ("chad", 0), ("kevin", 1), ("tina", 2), ("dave", 4),
+        ]  # fmt: skip
+        assert world.runtime.evolution.seats == 4
+        async with world.api() as api:
+            refused = await api.post("/bots", json=alice.adopt("wanda", "moon"))
+            assert refused.status_code == 422
+            assert "moon personality is retired" in refused.json()["error"]["message"]
+            adopted = await api.post("/bots", json=alice.adopt("wanda", "knife", "binance"))
+            assert adopted.status_code == 200
+    finally:
+        await world.stop()
+
+
+async def test_a_bot_with_a_retired_personality_runs_until_it_is_retired():
+    """The switch is flipped on a fleet that already has Moon Mommy: she stays until the
+    operator retires her, and no child takes her seat."""
+    ens = FakeEns("degenbots.eth", TEST_MNEMONIC)
+    first = await World.make(ens=ens)
+    await first.stop()
+    world = await World.make(ens=ens, retired_personas="moon")
+    try:
+        world.runtime.evolution._clock = world.clock
+        assert world.repo.bot("moonmommy").status == "alive"
+        async with world.api() as api:
+            assert (await api.post("/admin/bots/moonmommy/retire")).status_code == 200
+        await world.runtime.evolution.tick()
+        assert [bot.label for bot in world.repo.bots()] == ["chad", "kevin", "tina", "dave"]
+        assert [grave.label for grave in world.repo.graves()] == ["moonmommy"]
+    finally:
+        await world.stop()

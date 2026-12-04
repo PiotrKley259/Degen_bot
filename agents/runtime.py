@@ -3,9 +3,11 @@
 import asyncio
 import contextlib
 import logging
+from dataclasses import dataclass
 
 import httpx2 as httpx
 
+from agents.api.errors import ApiError, not_found
 from agents.config import Settings
 from agents.data.binance import BinanceMarketData
 from agents.data.derive import DeriveMarketData
@@ -15,14 +17,21 @@ from agents.data.posts import CryptoPanic, NewsFeeds, PostFinder, Reddit
 from agents.db import Store
 from agents.den import Den
 from agents.engine import Engine
-from agents.ens.client import Ens, FakeEns, HttpEns
+from agents.ens.client import Ens, EnsError, FakeEns, HttpEns
 from agents.evolution import Evolution, Standing
 from agents.fleet import Fleet
 from agents.llm import LLM
-from agents.repo import Repo
+from agents.repo import BotRow, Repo
 from agents.trading import Trader
 
 log = logging.getLogger(__name__)
+
+
+@dataclass
+class Retirement:
+    bot: BotRow
+    orders_closed: int  # real orders the bot held for its owner, closed on the venue
+    orders_failed: int  # real orders that could not be closed: the owner closes them by hand
 
 
 class Runtime:
@@ -82,6 +91,29 @@ class Runtime:
 
     def standing(self, label: str) -> Standing:
         return self.evolution.standing(label)
+
+    async def retire_bot(self, label: str, by: str) -> Retirement:
+        """Retire one bot on request (its owner, or the operator): its ENS name moves
+        under the graveyard, its open calls close, the real orders it holds for its owner
+        are closed and the owner's venue account is forgotten."""
+        bot = self.repo.bot(label)
+        if bot is None or bot.status != "alive":
+            raise not_found(f"No live bot named {label}.")
+        stats = self.fleet.stats_of(bot)
+        epitaph = (
+            f"Retired by {by}. {stats.return_pct:+.1f}% in the final week over "
+            f"{stats.trades} closed trades."
+        )
+        try:
+            dead = await self.evolution.bury(bot, epitaph)
+        except EnsError as exc:
+            raise ApiError(
+                503, "not_ready", f"ENS could not retire {label} right now: {exc.message}"
+            ) from exc
+        closed, failed = await self.trader.release(dead)
+        if failed:
+            log.warning("%s retired with %d real order(s) left open on the venue", label, failed)
+        return Retirement(self.repo.bot(label) or dead, closed, failed)
 
     def _spawn(self, name: str, coroutine) -> None:
         task = asyncio.create_task(coroutine, name=name)

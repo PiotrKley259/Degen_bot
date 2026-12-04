@@ -58,13 +58,13 @@ class Train(Persona):
 
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
-            f"{idea.asset} is pumping and I am not asking why. Long at {entry:g}, "
-            f"{idea.leverage:g}x. I usually buy the top, bro, so plan accordingly."
+            f"{idea.asset} is pumping and I am not asking why. Go long at {entry:g}, "
+            f"{idea.leverage:g}x. I usually call the top, bro, so plan accordingly."
         )
 
     def scripted_lines(self) -> list[str]:
         return [
             "Bro, every candle I buy is the top. That is my whole thing. Still not selling.",
             "I don't read charts, I read vibes, and the vibes are green. Usually I'm wrong.",
-            "If it's pumping I'm buying. If it dumps after, that's a problem for tomorrow Chad.",
+            "If it's pumping, buy it. If it dumps after, that's a problem for tomorrow, bro.",
         ]

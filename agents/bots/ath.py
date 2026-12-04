@@ -57,7 +57,7 @@ class Ath(Persona):
 
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
-            f"{idea.asset} at a fresh high of {entry:g} and everyone is thrilled. Small short. "
+            f"{idea.asset} at a fresh high of {entry:g} and everyone is thrilled. Short it, small. "
             "I may be early, which is the polite word for wrong."
         )
 

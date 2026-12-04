@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from agents.api import a2a, routes
+from agents.api import a2a, admin, routes
 from agents.api.auth import SignatureVerifier
 from agents.api.errors import ApiError
 from agents.backend.base import Backend
@@ -68,6 +68,7 @@ def create_app(
     )
     app.include_router(routes.router)
     app.include_router(a2a.router)
+    app.include_router(admin.router)
 
     @app.exception_handler(ApiError)
     async def api_error(_: Request, exc: ApiError) -> JSONResponse:

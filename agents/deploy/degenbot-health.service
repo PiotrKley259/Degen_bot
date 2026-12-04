@@ -1,0 +1,10 @@
+# One health check of the agents backend. GET /health answers 503 when a
+# background task (market watcher, bot loop, fleet, evolution) has died; the
+# service is then restarted. Run every minute by degenbot-health.timer.
+[Unit]
+Description=DegenBot agents health check
+After=degenbot-agents.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'curl -fsS -m 10 --retry 3 --retry-delay 5 --retry-connrefused -o /dev/null http://127.0.0.1:__PORT__/health || { echo "health check failed: restarting degenbot-agents"; systemctl restart degenbot-agents.service; }'

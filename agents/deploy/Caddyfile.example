@@ -1,0 +1,12 @@
+# HTTPS in front of the backend, with a free Let's Encrypt certificate.
+# Replace api.example.org with a name that points at the VM. Without a domain,
+# <ip-with-dashes>.sslip.io resolves to the VM's address.
+#
+# The ENS service (port 8787) is not exposed: it signs with the project wallet
+# and the bot keys and must stay on localhost.
+api.example.org {
+	@admin path /admin/*
+	respond @admin 404
+
+	reverse_proxy 127.0.0.1:8000
+}

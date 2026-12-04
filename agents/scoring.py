@@ -59,5 +59,6 @@ def compute(
     returned = (equity_now / baseline - 1) * 100 if baseline > 0 else 0.0
     drawdown = max_drawdown_pct(path)
     qualified = calls_in_window >= MIN_CALLS
-    score = round(returned / max(drawdown, DRAWDOWN_FLOOR), 2) if qualified else None
-    return Stats(score, round(returned, 2), round(drawdown, 2), closed_in_window, qualified)
+    score = round(returned / max(drawdown, DRAWDOWN_FLOOR), 2) + 0.0 if qualified else None
+    # `+ 0.0` turns a rounded -0.0 into 0.0.
+    return Stats(score, round(returned, 2) + 0.0, round(drawdown, 2), closed_in_window, qualified)

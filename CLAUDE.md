@@ -139,4 +139,13 @@ agents/ (Person A), run from the repo root, needs uv:
 - Test:         uv run --project agents pytest agents
 - Lint:         uv run --project agents ruff check agents
 - Format:       uv run --project agents ruff format agents
+- Live tests:   RUN_LIVE=1 uv run --project agents pytest agents/tests/test_live_sources.py agents/tests/test_live_venues.py
+                (real testnet APIs; places and closes small testnet orders)
+- Without ENS:  ENS_MOCK=1 uv run --project agents python -m agents
+                (real market and LLM, fleet kept in memory, nothing written to Sepolia)
 - API docs:     http://localhost:8000/docs while the server runs
+- Health:       curl -s http://127.0.0.1:8000/health   (503 when a background task died)
+- LLM costs:    curl -s http://127.0.0.1:8000/admin/costs
+- Deploy (VM):  sudo agents/deploy/install.sh   (again after every git pull)
+- Logs (VM):    journalctl -u degenbot-agents -f
+- Restart (VM): sudo systemctl restart degenbot-agents

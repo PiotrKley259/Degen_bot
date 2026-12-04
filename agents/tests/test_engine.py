@@ -1,6 +1,8 @@
 """The bot loop end to end with a hand-made market and a fake model: rules decide,
 the LLM words it, calls are tracked to their exit, and the API serves the result."""
 
+import asyncio
+import time
 from datetime import UTC, datetime
 
 import httpx2 as httpx
@@ -404,3 +406,66 @@ async def test_the_api_serves_what_the_bots_did(world):
 
         card = await api.get("/a2a/chad/.well-known/agent-card.json")
         assert card.status_code == 200 and card.json()["name"] == "Choo-Choo Chad"
+
+
+async def test_admin_costs_reports_llm_usage_per_bot(world):
+    now = int(time.time())  # the endpoint reports by the real calendar day
+    world.repo.log_llm(now, "chad", "call", "m", 1000, 200, 0.0005, True)
+    world.repo.log_llm(now, "chad", "receipt", "m", 500, 100, 0.0002, True)
+    world.repo.log_llm(now, "dave", "call", "m", 0, 0, 0.0, False)
+    async with world.api() as api:
+        body = (await api.get("/admin/costs")).json()
+        assert body["llm_enabled"] and body["model"].startswith("meta-llama/")
+        today = body["today"]
+        assert (today["requests"], today["failed"]) == (3, 1)
+        assert (today["input_tokens"], today["output_tokens"]) == (1500, 300)
+        assert today["cost_usd"] == 0.0007
+        assert today["per_bot"][0] == {
+            "bot": "chad", "requests": 2, "failed": 0, "input_tokens": 1500,
+            "output_tokens": 300, "cost_usd": 0.0007,
+        }  # fmt: skip
+        assert body["month"]["requests"] >= 3
+        assert body["budget"] == {
+            "daily_usd": 1.0, "spent_today_usd": 0.0007, "over_budget": False, "warning": None,
+        }  # fmt: skip
+
+        world.repo.log_llm(now, "tina", "call", "m", 10, 10, 1.25, True)
+        budget = (await api.get("/admin/costs")).json()["budget"]
+        assert budget["over_budget"] and "has passed DAILY_LLM_BUDGET_USD" in budget["warning"]
+
+
+async def test_admin_needs_the_token_when_one_is_set():
+    world = await World.make(admin_token="s3cret")
+    try:
+        async with world.api() as api:
+            denied = await api.get("/admin/costs")
+            assert (denied.status_code, denied.json()["error"]["code"]) == (401, "unauthorized")
+            wrong = await api.get("/admin/costs", headers={"Authorization": "Bearer nope"})
+            assert wrong.status_code == 401
+            ok = await api.get("/admin/costs", headers={"Authorization": "Bearer s3cret"})
+            assert ok.status_code == 200
+    finally:
+        await world.stop()
+
+
+async def test_admin_is_local_only_without_a_token(world):
+    transport = httpx.ASGITransport(app=world.app, client=("203.0.113.7", 4000))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        response = await api.get("/admin/costs")
+        assert (response.status_code, response.json()["error"]["code"]) == (403, "forbidden")
+
+
+async def test_health_fails_when_a_background_task_has_died(world):
+    async def crash():
+        raise RuntimeError("boom")
+
+    async with world.api() as api:
+        assert (await api.get("/health")).status_code == 200
+        world.runtime._spawn("bots", crash())
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        response = await api.get("/health")
+        assert response.status_code == 503
+        assert response.json()["status"] == "degraded" and response.json()["tasks"] == {
+            "bots": False
+        }

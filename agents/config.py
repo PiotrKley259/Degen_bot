@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     max_reactions_per_idea: int = 3
     max_user_chat_per_day: int = 10
     daily_llm_budget_usd: float = 1.0
+    # Bearer token for /admin/*. Empty: only calls from this machine are answered.
+    admin_token: SecretStr = SecretStr("")
 
     # The operator's own testnet accounts, used only by the venue integration tests.
     binance_api_key: SecretStr = SecretStr("")

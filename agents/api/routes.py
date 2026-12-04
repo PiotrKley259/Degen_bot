@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
 
 from agents.api import auth
 from agents.api.auth import SignatureVerifier
@@ -45,15 +46,19 @@ CursorQuery = Annotated[str | None, Query(max_length=64)]
 
 
 @router.get("/health", tags=["service"])
-async def health(request: Request) -> dict:
-    """Liveness plus, in live mode, the state of every background task and data source."""
+async def health(request: Request) -> JSONResponse:
+    """Liveness plus, in live mode, the state of every background task and data source.
+
+    Answers 503 when a background task has died, so a health check can restart the
+    service. A data source that is failing is reported but is not a reason to restart.
+    """
     body: dict = {"status": "ok", "mock": request.app.state.settings.mock}
     runtime = request.app.state.runtime
     if runtime is not None:
         body.update(runtime.health())
         if not all(body["tasks"].values()):
             body["status"] = "degraded"
-    return body
+    return JSONResponse(body, status_code=200 if body["status"] == "ok" else 503)
 
 
 # ---------------------------------------------------------------- bots

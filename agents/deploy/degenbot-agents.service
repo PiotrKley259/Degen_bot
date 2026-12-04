@@ -1,0 +1,28 @@
+# DegenBot agents backend: the bot loop, the A2A endpoints and the scheduler in
+# one process. Installed by agents/deploy/install.sh, which fills in __USER__
+# and __APP_DIR__.
+[Unit]
+Description=DegenBot agents backend (bot loop, A2A endpoints, scheduler)
+Documentation=https://github.com/PiotrKley259/Degen_bot/tree/main/agents
+After=network-online.target degenbot-ens.service
+Wants=network-online.target degenbot-ens.service
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__
+# Settings and secrets are read from __APP_DIR__/.env by the program itself.
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__APP_DIR__/agents/.venv/bin/python -m agents
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+# Logs go to the journal: journalctl -u degenbot-agents -f
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

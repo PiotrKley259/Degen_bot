@@ -50,13 +50,25 @@ export function revertReason(err: unknown): string {
   return String(err)
 }
 
+/** A local account signs; a bare address can only be simulated (dry run without the key). */
+export type Signer = Account | Address
+
 /**
  * Simulate `call` as `account`; in dry-run mode report and stop, otherwise send
  * and wait. Returns the receipt, or undefined in dry-run mode.
  */
-export async function send(account: Account, call: Call, what: string, opts: TxOptions): Promise<TransactionReceipt | undefined> {
+export async function send(account: Signer, call: Call, what: string, opts: TxOptions): Promise<TransactionReceipt | undefined> {
   const log = opts.log ?? console.log
   const client = publicClient()
+  // A call to an address without code "succeeds" in simulation, so check first.
+  const code = await client.getCode({ address: call.address })
+  if (!code || code === '0x') {
+    if (opts.dryRun) {
+      log(`  [dry-run] ${what}: would call ${call.functionName} on ${call.address}, which an earlier step deploys`)
+      return undefined
+    }
+    throw new Error(`${what}: no contract at ${call.address}`)
+  }
   let request: unknown
   try {
     ;({ request } = await client.simulateContract({ account, ...(call as any) }))
@@ -68,9 +80,10 @@ export async function send(account: Account, call: Call, what: string, opts: TxO
     throw new Error(`${what}: simulation failed: ${revertReason(err)}`)
   }
   if (opts.dryRun) {
-    log(`  [dry-run] ${what}: ${call.functionName} on ${call.address} from ${account.address} simulates OK`)
+    log(`  [dry-run] ${what}: ${call.functionName} on ${call.address} from ${addressOf(account)} simulates OK`)
     return undefined
   }
+  if (typeof account === 'string') throw new Error(`${what}: no key for ${account}; only dry runs are possible`)
   const hash = await walletClient(account).writeContract(request as any)
   log(`  ${what}: sent ${explorerTx(hash)}`)
   const receipt = await client.waitForTransactionReceipt({ hash })
@@ -78,13 +91,16 @@ export async function send(account: Account, call: Call, what: string, opts: TxO
   return receipt
 }
 
+export const addressOf = (s: Signer): Address => (typeof s === 'string' ? s : s.address)
+
 /** Plain ETH transfer, used to fund bot keys for gas. */
-export async function sendEth(account: Account, to: Address, value: bigint, what: string, opts: TxOptions) {
+export async function sendEth(account: Signer, to: Address, value: bigint, what: string, opts: TxOptions) {
   const log = opts.log ?? console.log
   if (opts.dryRun) {
     log(`  [dry-run] ${what}: send ${formatEther(value)} ETH to ${to}`)
     return undefined
   }
+  if (typeof account === 'string') throw new Error(`${what}: no key for ${account}; only dry runs are possible`)
   const hash = await walletClient(account).sendTransaction({ to, value })
   log(`  ${what}: sent ${explorerTx(hash)}`)
   return publicClient().waitForTransactionReceipt({ hash })

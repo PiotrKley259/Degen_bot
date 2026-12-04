@@ -140,3 +140,14 @@ agents/ (Person A), run from the repo root, needs uv:
 - Lint:         uv run --project agents ruff check agents
 - Format:       uv run --project agents ruff format agents
 - API docs:     http://localhost:8000/docs while the server runs
+
+ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
+- Install:      npm ci
+- Test:         npm test          (offline; ENSIP vectors and bot key path)
+- Typecheck:    npm run typecheck
+- M1 setup:     npm run m1:setup -- --dry-run   (simulates, sends nothing)
+                npm run m1:setup                (needs ENS_OWNER_PRIVATE_KEY)
+- M1 read-back: npm run m1:read
+- ENS ABIs:     npm run sync:deployments  (regenerates src/deployments/sepolia.ts
+                from the pinned ensdomains/contracts-v2 commit; the Sepolia
+                contracts differ from docs.ens.domains, so use these ABIs)

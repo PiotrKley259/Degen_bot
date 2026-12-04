@@ -77,7 +77,16 @@ Called by the backend only.
 | PATCH /bots/{label}/records  | `records.patch.request` | `records.patch.response` |
 | POST  /bots/{label}/retire   | `retire.post.request`   | `retire.post.response`   |
 | GET   /bots                  |                         | `bots.get.response`      |
+| POST  /bots/{label}/inbox-writers | `inbox-writers.post.request` | `inbox-writers.post.response` |
+| GET   /bots/{label}/verify   |                         | `verify.get.response`    |
 
 Errors use the same body as the backend: `api/error.schema.json`.
+
+`GET /bots` lists live bots from the `degen-fleet` record and retired ones from
+`degen-graveyard` (see `ens-records.md`), so it never scans event logs.
+`inbox-writers` lets another bot's key write this bot's `degen-inbox` and
+nothing else. `verify` checks the ENSIP-25 link, the ENSIP-28 proof and the
+ENSIP-31 record from the chain; the web app runs the same checks in the
+browser.
 
 The record list and the format of each value are in `ens-records.md`.

@@ -1,0 +1,31 @@
+{
+  "name": "chad.degenbots.eth",
+  "verified": true,
+  "checks": [
+    {
+      "check": "address",
+      "ok": true,
+      "detail": "address record equals bot key 0"
+    },
+    {
+      "check": "ensip25",
+      "ok": true,
+      "detail": "agent 42 in ERC-8004 0x8004A818BFB912233c491871b3d84c89A494BD9e is owned by the bot and agent-registration[...][42] is set"
+    },
+    {
+      "check": "ensip28",
+      "ok": true,
+      "detail": "1 of 1 accounts on chain 11155111 verified, expires 2027-12-04"
+    },
+    {
+      "check": "ensip31",
+      "ok": true,
+      "detail": "2 entries: native ETH on 11155111, token 0x240b0316df57887dbbe58b586508b19e633a14aa on 11155111"
+    },
+    {
+      "check": "status",
+      "ok": true,
+      "detail": "alive"
+    }
+  ]
+}

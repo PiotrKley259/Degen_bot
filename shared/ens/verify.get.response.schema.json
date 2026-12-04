@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VerifyResponse",
+  "description": "GET /bots/{label}/verify. Checks what the name claims, from the chain: ENSIP-25 registry link, ENSIP-28 account proof, ENSIP-31 record format.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "verified",
+    "checks"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "verified": {
+      "description": "True when every check is ok.",
+      "type": "boolean"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/VerifyCheck"
+      }
+    }
+  }
+}

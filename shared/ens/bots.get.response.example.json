@@ -1,11 +1,13 @@
 {
-  "project": "degenbot.eth",
+  "project": "degenbots.eth",
   "bots": [
     {
       "label": "chad",
-      "name": "chad.degenbot.eth",
+      "name": "chad.degenbots.eth",
       "address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
       "status": "alive",
+      "resolver": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      "agent_id": "42",
       "records": {
         "degen-persona": "{\"key\":\"train\",\"name\":\"Choo-Choo Chad\",\"gen\":0,\"parent\":null}",
         "degen-venue": "derive",
@@ -15,7 +17,13 @@
         "degen-stats": "{\"score\":1.84,\"ret\":4.19,\"mdd\":2.28,\"trades\":9,\"t\":1796400000}",
         "degen-idea": "{\"id\":\"call_0007\",\"asset\":\"ETH\",\"side\":\"long\",\"lev\":3,\"entry\":1595.4,\"target\":1690,\"stop\":1560,\"t\":1796396400}",
         "degen-inbox": "[]",
-        "agent-endpoint[a2a]": "https://api.example.org/a2a/chad"
+        "agent-endpoint[a2a]": "https://api.example.org/a2a/chad",
+        "degen-agent-id": "42",
+        "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][42]": "1"
+      },
+      "data": {
+        "accounts[11155111]": "0x0000000000000000000000003c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+        "payment-preference": "0x0001000003aa36a7000001000003aa36a714240b0316df57887dbbe58b586508b19e633a14aa"
       }
     }
   ]

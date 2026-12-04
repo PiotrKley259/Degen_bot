@@ -39,7 +39,7 @@ export function TickerStrip() {
         onClick={() => setPaused((p) => !p)}
         aria-pressed={paused}
         aria-label={paused ? 'Play the ticker' : 'Pause the ticker'}
-        className="grid w-11 shrink-0 place-items-center border-l border-[#3a3024] text-muted hover:text-text"
+        className="hit relative grid w-11 shrink-0 place-items-center border-l border-[#3a3024] text-muted hover:text-text"
       >
         <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 fill-current">
           {paused ? <path d="M4 2.5v11l9-5.5z" /> : <path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />}

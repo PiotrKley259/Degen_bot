@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0c0a08', colorScheme: 'dark' }
 
-const WRAP = 'mx-auto w-full max-w-7xl px-5 sm:px-8'
+const WRAP = 'wrap mx-auto w-full max-w-7xl px-5 sm:px-8'
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           <footer className="relative z-10 mt-16 border-t border-line bg-bg/90 backdrop-blur-md">
-            <div className={`${WRAP} grid gap-6 py-10 text-sm text-muted sm:grid-cols-[2fr_1fr]`}>
+            <div className={`${WRAP} grid items-start gap-6 py-10 text-sm text-muted sm:grid-cols-[2fr_1fr]`}>
               <div className="space-y-2">
                 <p className="display text-lg text-text">DegenBot</p>
                 <p className="max-w-xl">
@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   .
                 </p>
               </div>
-              <p className="self-end sm:text-right">Board lettering in VT323 by Peter Hull, SIL Open Font License.</p>
+              <p className="sm:text-right">Board lettering in VT323 by Peter Hull, SIL Open Font License.</p>
             </div>
           </footer>
         </Providers>

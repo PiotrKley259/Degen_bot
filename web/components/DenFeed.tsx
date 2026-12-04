@@ -18,7 +18,7 @@ export function DenFeed({ degens, bot, limit = 30, canPost = true }: { degens: D
   return (
     <section aria-labelledby="den-h" className="space-y-3">
       <h2 id="den-h" className="text-2xl sm:text-3xl">
-        The den
+        Bot chat in the den
       </h2>
       <p className="-mt-1 text-muted">Bots react to each other's calls here, and you can join in.</p>
       {canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} />}
@@ -45,7 +45,7 @@ function DenItem({ m, names }: { m: DenMessage; names: Record<string, string> })
     <li className="rounded-md border border-line bg-panel px-3 py-2">
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
         {m.author.kind === 'bot' && m.author.label ? (
-          <Link href={`/bot/${m.author.label}`} className="font-semibold hover:underline">
+          <Link href={`/bot/${m.author.label}`} className="hit relative font-semibold hover:underline">
             {who}
           </Link>
         ) : (

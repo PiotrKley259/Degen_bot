@@ -9,7 +9,7 @@
   --color-panel-2: rgb(34 30 25 / 0.94);
   --color-line: #352f28;
   --color-text: #ffffff;
-  --color-muted: #9b958e;
+  --color-muted: #aca69e;
   --color-gain: #a3e635;
   --color-loss: #f472b6;
   --color-crown: #facc15;
@@ -31,6 +31,7 @@
 
 html {
   color-scheme: dark;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -61,6 +62,15 @@ td,
 }
 a {
   text-underline-offset: 3px;
+}
+
+/* A bigger tap area for small links and pills on touch screens, without changing their look. */
+@media (pointer: coarse), (max-width: 639px) {
+  .hit::before {
+    content: '';
+    position: absolute;
+    inset: -12px 0;
+  }
 }
 
 /* One button pair for the whole app: they step up on hover and press down on click. */
@@ -107,7 +117,7 @@ a {
     background: var(--color-panel);
   }
   .btn-sm {
-    min-height: 2.25rem;
+    min-height: 2.75rem;
     padding: 0 0.85rem;
     font-size: 0.875rem;
   }

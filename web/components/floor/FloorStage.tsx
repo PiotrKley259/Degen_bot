@@ -73,7 +73,7 @@ export function FloorStage() {
 
   return (
     <>
-      <div className="fixed inset-0 z-0" inert={!live} aria-hidden={live ? undefined : true}>
+      <div className="fixed inset-0 z-0 overflow-hidden" inert={!live} aria-hidden={live ? undefined : true}>
         {webgl === false ? (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#3a2b1d_0%,#0c0a08_70%)]" />
         ) : webgl === null ? null : (

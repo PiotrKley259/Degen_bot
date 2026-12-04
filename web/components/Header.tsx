@@ -15,7 +15,7 @@ export function Header() {
   const path = usePathname()
   return (
     <header className="sticky top-0 z-[100] border-b border-[#3a3024] bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5 sm:px-8">
+      <div className="wrap mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5 sm:px-8">
         <Link href="/" className="display order-1 flex min-h-11 items-center gap-2 text-xl">
           <span aria-hidden className="grid size-7 place-items-center rounded-md bg-accent font-mono text-sm font-semibold text-accent-ink">
             D

@@ -441,7 +441,7 @@ function PitchBubble({ call, name, fresh, order, anchor, onOpen }: { call: Call;
         type="button"
         onClick={onOpen}
         aria-label={`${name} proposes ${trade}: ${call.sentence} Open the story.`}
-        className={`bubble-pop ${fresh ? 'bubble-fresh' : ''} group relative block w-max rounded-2xl border-2 bg-[#fffdf7] px-2 py-1 text-left text-[#111] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-[transform,width] sm:w-[188px] sm:px-3 sm:py-1.5 sm:hover:w-[230px] sm:focus-visible:w-[230px] ${long ? 'border-gain' : 'border-loss'}`}
+        className={`bubble-pop ${fresh ? 'bubble-fresh' : ''} hit group relative block w-max rounded-2xl border-2 bg-[#fffdf7] px-2 py-1 text-left text-[#111] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-[transform,width] sm:w-[188px] sm:px-3 sm:py-1.5 sm:hover:w-[230px] sm:focus-visible:w-[230px] ${long ? 'border-gain' : 'border-loss'}`}
         style={{ animationDelay: fresh ? '0ms' : `${order * 380}ms` }}
       >
         <span className="hidden truncate text-[10px] font-semibold uppercase tracking-wide text-[#555] sm:block">{name} proposes</span>

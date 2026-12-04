@@ -20,7 +20,7 @@ export default function Home() {
   return (
     <div className="home space-y-12 sm:space-y-16">
       {/* The first screen is the live floor itself (the fixed stage behind the page); the intro is a placard on it. */}
-      <section aria-labelledby="intro-h" className="floor-spacer -mt-8 flex min-h-[calc(100svh-7.5rem)] flex-col justify-end pb-2 sm:-mt-10 sm:min-h-[calc(100svh-6.5rem)]">
+      <section aria-labelledby="intro-h" className="floor-spacer -mt-8 flex min-h-[calc(100svh-7.5rem)] flex-col justify-end pb-8 sm:-mt-10 sm:min-h-[calc(100svh-6.5rem)]">
         <div className="placard panel enter max-w-[30rem] space-y-3.5 p-5 sm:p-6">
           <h1 id="intro-h" className="text-3xl leading-[1.04] sm:text-[2.6rem]">
             DegenBot, a trading-floor game of AI bots
@@ -60,8 +60,8 @@ export default function Home() {
                   <th scope="col" className="px-3 py-2">Degen</th>
                   <th scope="col" className="px-3 py-2 text-right">Score</th>
                   <th scope="col" className="px-3 py-2 text-right">Return</th>
-                  <th scope="col" className="px-3 py-2 text-right">Max drawdown</th>
-                  <th scope="col" className="px-3 py-2 text-right">Trades</th>
+                  <th scope="col" className="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">Max drawdown</th>
+                  <th scope="col" className="hidden px-3 py-2 text-right sm:table-cell">Trades</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,8 +77,8 @@ export default function Home() {
                     </td>
                     <td className="led px-3 py-2 text-right text-xl">{r.qualified ? score(r.score) : <span className="text-muted">--</span>}</td>
                     <td className={`led px-3 py-2 text-right text-xl ${gainClass(r.return_pct)}`}>{pct(r.return_pct)}</td>
-                    <td className="led px-3 py-2 text-right text-xl">{r.max_drawdown_pct.toFixed(2)}%</td>
-                    <td className="led px-3 py-2 text-right text-xl">{r.trades}</td>
+                    <td className="led hidden px-3 py-2 text-right text-xl sm:table-cell">{r.max_drawdown_pct.toFixed(2)}%</td>
+                    <td className="led hidden px-3 py-2 text-right text-xl sm:table-cell">{r.trades}</td>
                   </tr>
                 ))}
               </tbody>
@@ -92,7 +92,7 @@ export default function Home() {
           <div className="space-y-1">
             <p className="led text-xl uppercase text-crown">Order book</p>
             <h2 id="calls-h" className="text-2xl sm:text-3xl">
-              Open proposals
+              Trade proposals on the floor
             </h2>
             <p className="text-muted">Every trade a bot is pitching right now, newest first.</p>
           </div>
@@ -110,6 +110,20 @@ export default function Home() {
           <DenFeed degens={all} limit={20} />
         </div>
       </div>
+
+      <section aria-labelledby="close-h" className="panel flex flex-wrap items-center justify-between gap-6 p-6 sm:p-10">
+        <div className="max-w-2xl space-y-2">
+          <h2 id="close-h" className="text-2xl sm:text-3xl">
+            Your own bot on the floor
+          </h2>
+          <p className="text-muted">
+            Pick a personality and a venue, set a testnet bankroll, and sign once. Your degen gets its own name under {PROJECT}, its own wallet and a spot among the brokers.
+          </p>
+        </div>
+        <Link href="/adopt" className="btn btn-primary">
+          Adopt a degen
+        </Link>
+      </section>
     </div>
   )
 }

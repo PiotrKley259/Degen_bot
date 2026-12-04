@@ -192,7 +192,48 @@ class DeriveVenue(Venue):
                 f"{notional_usd:g} USD is below Derive's minimum order of {minimum.normalize():f} "
                 f"{instrument.split('-')[0]} (about {float(minimum) * price:.0f} USD)."
             )
+        await self._check_universe(instrument, details)
         return await self._order(instrument, side, amount, leverage, reduce_only=False)
+
+    # ------------------------------------------------------------ risk universes
+
+    async def _universe_names(self) -> dict[int, str]:
+        try:
+            result = await self._rpc("public/get_risk_universes", {})
+        except VenueError:
+            return {}
+        rows = result.get("risk_universes", []) if isinstance(result, dict) else result
+        return {int(row["risk_universe_id"]): row["name"] for row in rows if row.get("name")}
+
+    async def universe(self) -> tuple[int, str] | None:
+        """The risk universe of the linked subaccount, as (id, name)."""
+        result = await self._rpc(
+            "private/get_subaccount", {"subaccount_id": self.subaccount_id}, private=True
+        )
+        mine = result.get("risk_universe_id")
+        if mine is None:
+            return None
+        names = await self._universe_names()
+        return int(mine), names.get(int(mine), f"number {mine}")
+
+    async def _check_universe(self, instrument: str, details: dict[str, Any]) -> None:
+        """Derive keeps subaccounts and markets in separate risk universes, and a
+        subaccount trades only the markets of its own. Derive answers a market order
+        across universes with a bare "Internal error" (seen on testnet, 2026-12-04),
+        so the mismatch is caught here and explained."""
+        wanted = details.get("risk_universe_id")
+        if wanted is None:
+            return
+        mine = await self.universe()
+        if mine is None or mine[0] == int(wanted):
+            return
+        names = await self._universe_names()
+        other = names.get(int(wanted), f"number {wanted}")
+        raise VenueError(
+            f"Derive subaccount {self.subaccount_id} is in the {mine[1]} risk universe and "
+            f"cannot trade {instrument}, which is in the {other} universe. Link a subaccount "
+            f"of the {other} universe to trade it."
+        )
 
     async def close_position(
         self, instrument: str, market: str, side: str, size: float
@@ -273,6 +314,15 @@ class DeriveVenue(Venue):
             )
         elif can_trade:
             detail = "Session key accepted: it can trade perpetuals and cannot withdraw."
+            try:
+                universe = await self.universe()
+            except VenueError:
+                universe = None
+            if universe is not None:
+                detail += (
+                    f" Subaccount {self.subaccount_id} is in Derive's {universe[1]} risk "
+                    "universe: it can follow calls only on that universe's markets."
+                )
         else:
             detail = f"The session key cannot trade. Register it with the {WANTED_SCOPE} scope."
         return Access(can_trade, can_move, detail)

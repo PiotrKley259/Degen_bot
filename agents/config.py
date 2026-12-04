@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     wallet: str = ""
     derive_subaccount_id: int | None = None
     derive_test_bot_index: int = 0
+    derive_test_instrument: str = "ETH-PERP"
 
     @model_validator(mode="after")
     def _testnets_only(self) -> "Settings":

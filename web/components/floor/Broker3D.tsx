@@ -10,7 +10,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Color, Group, Mesh, Object3D } from 'three'
 import type { Bot, Call } from '@/lib/api-types'
 import type { BrokerSlot } from '@/lib/floor'
-import { personaLook, skinTone } from '@/lib/floor'
+import { personaLook, skinTone, shortName } from '@/lib/floor'
 import { Gag } from './Gags'
 import { GOLD } from './textures'
 
@@ -256,7 +256,7 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
           href={`/bot/${d.label}`}
           className={`${call ? 'hidden sm:block' : 'block'} whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow ${hover ? 'border-white bg-black text-white' : 'border-white/20 bg-black/70 text-white/90'}`}
         >
-          <span className="sm:hidden">{d.displayName.split(' ').at(-1)}</span>
+          <span className="sm:hidden">{shortName(d.displayName)}</span>
           <span className="hidden sm:inline">{d.displayName}</span>
           {mine && <span className="ml-1 rounded bg-accent px-1 text-[10px] text-bg">yours</span>}
         </Link>
@@ -446,7 +446,7 @@ function PitchBubble({ call, name, fresh, order, anchor, onOpen }: { call: Call;
       >
         <span className="hidden truncate text-[10px] font-semibold uppercase tracking-wide text-[#555] sm:block">{name} proposes</span>
         <span className={`block whitespace-nowrap font-mono text-[11px] font-bold uppercase leading-tight sm:whitespace-normal sm:text-[13px] ${long ? 'text-[#3f6212]' : 'text-[#9d174d]'}`}>
-          <span className="text-[#444] sm:hidden">{name.split(' ').at(-1)} · </span>
+          <span className="text-[#444] sm:hidden">{shortName(name)} · </span>
           {call.side} {call.asset}
           {call.leverage > 1 ? ` ${call.leverage}x` : ''}
           <span className="hidden sm:inline"> {call.market}</span>

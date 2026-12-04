@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Call, CallsResponse, LeaderboardResponse } from '../lib/api-types'
 import type { Degen } from '../lib/degens'
-import { brokerSlots, bubbleLevels, cameraViewFor, crowdSlots, HOME_VIEW, latestOpenCallPerBot, POSTS, postSlot, tickerItems } from '../lib/floor'
+import { brokerSlots, bubbleLevels, cameraViewFor, crowdSlots, HOME_VIEW, shortName, latestOpenCallPerBot, POSTS, postSlot, tickerItems } from '../lib/floor'
 
 const json = <T,>(p: string) => JSON.parse(readFileSync(new URL(`../../shared/api/${p}`, import.meta.url), 'utf8')) as T
 
@@ -111,5 +111,11 @@ describe('ticker tape', () => {
     expect(v.look[2]).toBe(s0.z)
     expect(Math.abs(v.look[0] - s0.x)).toBeLessThan(2.5)
     expect(cameraViewFor('/bot/nobody-here', slots)).toBe(HOME_VIEW)
+  })
+
+  it('shortens display names for phone labels', () => {
+    expect(shortName('Knife Catcher Kevin')).toBe('Kevin')
+    expect(shortName('Demo Degen (Knife Catcher Kevin)')).toBe('Degen')
+    expect(shortName('Solo')).toBe('Solo')
   })
 })

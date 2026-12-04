@@ -183,3 +183,9 @@ export function cameraViewFor(path: string, slots: BrokerSlot[]): CameraView {
   }
   return HOME_VIEW
 }
+
+/** A short name for small labels on phones: the last word, ignoring a trailing "(...)". */
+export function shortName(displayName: string): string {
+  const words = displayName.replace(/\s*\(.*\)\s*$/, '').trim().split(/\s+/)
+  return words.at(-1) || displayName
+}

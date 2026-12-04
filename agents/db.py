@@ -123,6 +123,46 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     ok INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS llm_calls_ts ON llm_calls (ts);
+
+-- A user's venue account linked to their bot. Credentials are sealed (agents/vault.py).
+CREATE TABLE IF NOT EXISTS links (
+    bot TEXT PRIMARY KEY,
+    venue TEXT NOT NULL,
+    user TEXT NOT NULL,
+    wallet TEXT,
+    subaccount_id INTEGER,
+    api_key_sealed TEXT,
+    api_secret_sealed TEXT,
+    can_withdraw INTEGER,
+    linked_at INTEGER NOT NULL
+);
+
+-- Real testnet orders placed for a user from a call: follows, fades and full-send trades.
+CREATE TABLE IF NOT EXISTS actions (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    call_id TEXT NOT NULL,
+    bot TEXT,
+    action TEXT NOT NULL,
+    user TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT,
+    amount_usd REAL,
+    venue TEXT,
+    market TEXT,
+    instrument TEXT,
+    side TEXT,
+    size REAL,
+    price REAL,
+    notional_usd REAL,
+    leverage REAL,
+    venue_order_id TEXT,
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER,
+    close_price REAL,
+    close_order_id TEXT,
+    close_error TEXT
+);
+CREATE INDEX IF NOT EXISTS actions_call ON actions (call_id, status);
 """
 
 

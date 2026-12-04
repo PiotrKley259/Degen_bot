@@ -401,6 +401,77 @@ class Repo:
         row = self.store.one("SELECT COALESCE(MAX(ts), 0) FROM equity WHERE bot = ?", (bot,))
         return int(row[0])
 
+    # ------------------------------------------------------------ venue links
+
+    def save_link(
+        self, bot: str, venue: str, user: str, linked_at: int, *, wallet: str | None = None,
+        subaccount_id: int | None = None, api_key_sealed: str | None = None,
+        api_secret_sealed: str | None = None, can_withdraw: bool | None = None,
+    ) -> None:  # fmt: skip
+        self.store.execute(
+            "INSERT OR REPLACE INTO links VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                bot,
+                venue,
+                user,
+                wallet,
+                subaccount_id,
+                api_key_sealed,
+                api_secret_sealed,
+                None if can_withdraw is None else int(can_withdraw),
+                linked_at,
+            ),  # fmt: skip
+        )
+
+    def link(self, bot: str) -> dict[str, Any] | None:
+        row = self.store.one("SELECT * FROM links WHERE bot = ?", (bot,))
+        return dict(row) if row else None
+
+    # ------------------------------------------------------------ actions
+
+    def add_action(self, created_at: int, call_id: str, action: str, user: str, **fields) -> str:
+        columns = ["created_at", "call_id", "action", "user", *fields]
+        marks = ", ".join("?" for _ in columns)
+        cursor = self.store.execute(
+            f"INSERT INTO actions ({', '.join(columns)}) VALUES ({marks})",
+            [created_at, call_id, action, user, *fields.values()],
+        )
+        return f"act_{cursor.lastrowid:06d}"
+
+    def open_actions(self, call_id: str) -> list[dict[str, Any]]:
+        rows = self.store.query(
+            "SELECT * FROM actions WHERE call_id = ? AND status = 'placed' AND closed_at IS NULL"
+            " ORDER BY seq",
+            (call_id,),
+        )
+        return [dict(row) for row in rows]
+
+    def close_action(
+        self, seq: int, closed_at: int, *, price: float | None = None,
+        order_id: str | None = None, error: str | None = None,
+    ) -> None:  # fmt: skip
+        self.store.execute(
+            "UPDATE actions SET closed_at = ?, close_price = ?, close_order_id = ?,"
+            " close_error = ? WHERE seq = ?",
+            (closed_at, price, order_id, error, seq),
+        )
+
+    def exposure(self, user: str) -> float:
+        """USD the user has at stake in orders that are still open."""
+        row = self.store.one(
+            "SELECT COALESCE(SUM(amount_usd), 0) FROM actions WHERE lower(user) = ?"
+            " AND status = 'placed' AND closed_at IS NULL",
+            (user.lower(),),
+        )
+        return float(row[0])
+
+    def has_acted(self, call_id: str, user: str) -> bool:
+        row = self.store.one(
+            "SELECT 1 FROM actions WHERE call_id = ? AND lower(user) = ? AND status = 'placed'",
+            (call_id, user.lower()),
+        )
+        return row is not None
+
     # ------------------------------------------------------------ llm log
 
     def log_llm(

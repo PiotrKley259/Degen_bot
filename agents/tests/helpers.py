@@ -74,13 +74,16 @@ class Signer:
         auth = self.auth("DenPost", {"to": to, "text": text}, issued_at)
         return {"user": self.address, "auth": auth, "to": to, "text": text}
 
-    def action(self, call_id: str, action: str, amount_usd: float | None = None) -> dict[str, Any]:
+    def action(
+        self, call_id: str, action: str, amount_usd: float | None = None, issued_at=None
+    ) -> dict[str, Any]:
         message = {
             "callId": call_id,
             "action": action,
             "amountCents": 0 if amount_usd is None else cents(amount_usd),
         }
-        body: dict[str, Any] = {"user": self.address, "auth": self.auth("CallAction", message)}
+        auth = self.auth("CallAction", message, issued_at)
+        body: dict[str, Any] = {"user": self.address, "auth": auth}
         if amount_usd is not None:
             body["amount_usd"] = amount_usd
         return body
@@ -111,11 +114,13 @@ class Signer:
             "limits": {"bankroll_usd": bankroll_usd, "max_bet_usd": max_bet_usd, "mode": mode},
         }
 
-    def link_derive(self, bot: str, wallet: str, subaccount_id: int) -> dict[str, Any]:
+    def link_derive(
+        self, bot: str, wallet: str, subaccount_id: int, issued_at=None
+    ) -> dict[str, Any]:
         message = {"bot": bot, "wallet": wallet, "subaccountId": subaccount_id}
         return {
             "user": self.address,
-            "auth": self.auth("LinkDerive", message),
+            "auth": self.auth("LinkDerive", message, issued_at),
             "bot": bot,
             "wallet": wallet,
             "subaccount_id": subaccount_id,

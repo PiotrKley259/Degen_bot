@@ -24,6 +24,7 @@ from agents.api.models import (
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    Order,
     Pnl,
     Position,
     Receipts,
@@ -206,9 +207,28 @@ class LiveBackend(Backend):
     async def act_on_call(
         self, call_id: str, action: Action, req: CallActionRequest
     ) -> CallActionResponse:
-        if self.repo.call(call_id) is None:
-            raise not_found(f"No call with id {call_id}.")
-        raise not_ready("Following and fading calls")
+        outcome = await self.runtime.trader.act(call_id, action, req.user, req.amount_usd)
+        order = outcome.order
+        return CallActionResponse(
+            id=outcome.id,
+            call_id=outcome.call_id,
+            action=action,
+            user=req.user,
+            status=outcome.status,
+            reason=outcome.reason,
+            order=order
+            and Order(
+                venue=order.venue,
+                venue_order_id=order.venue_order_id,
+                instrument=order.instrument,
+                side=order.side,
+                size=order.size,
+                price=order.price,
+                notional_usd=order.notional_usd,
+                leverage=max(1.0, order.leverage),
+                placed_at=_time(order.placed_at),
+            ),
+        )
 
     async def post_den(self, req: DenPostRequest) -> DenPostResponse:
         if await self.get_bot(req.to) is None:
@@ -216,10 +236,29 @@ class LiveBackend(Backend):
         raise not_ready("Chatting with a bot")
 
     async def link_derive(self, req: LinkDeriveRequest) -> VenueLink:
-        raise not_ready("Linking a Derive account")
+        result = await self.runtime.trader.link_derive(
+            req.bot, req.user, req.wallet, req.subaccount_id
+        )
+        return self._link(req.user, req.bot, "derive", result)
 
     async def link_binance(self, req: LinkBinanceRequest) -> VenueLink:
-        raise not_ready("Linking a Binance account")
+        result = await self.runtime.trader.link_binance(
+            req.bot, req.user, req.api_key, req.api_secret
+        )
+        return self._link(req.user, req.bot, "binance", result)
+
+    @staticmethod
+    def _link(user: str, bot: str, venue: str, result) -> VenueLink:
+        return VenueLink(
+            user=user,
+            bot=bot,
+            venue=venue,
+            status=result.status,
+            session_key=result.session_key,
+            can_trade=result.access.can_trade,
+            can_withdraw=result.access.can_withdraw,
+            message=result.access.detail,
+        )
 
     async def a2a_reply(self, label: str, text: str, sender: str | None) -> str:
         bot = self.repo.bot(label)

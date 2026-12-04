@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "DegenBot agent backend: bots, trading, A2A and scoring"
 requires-python = ">=3.11"
 dependencies = [
+    "cryptography>=51.0.1",
+    "derive-py>=0.2.1",
     "eth-account>=0.14.0",
     "fastapi>=0.165.1",
     "httpx2>=2.18.0",
@@ -30,6 +32,8 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = [".."]
 testpaths = ["tests"]
+# Raised inside web3, a dependency of derive-py.
+filterwarnings = ["ignore:websockets.legacy is deprecated:DeprecationWarning"]
 
 [tool.ruff]
 line-length = 100

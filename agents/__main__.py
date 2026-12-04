@@ -5,11 +5,12 @@ import logging
 import uvicorn
 
 from agents.config import get_settings
+from agents.logs import configure_logging
 
 
 def main() -> None:
     settings = get_settings()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    configure_logging()
     logging.getLogger("agents").info(
         "Starting on %s:%s in %s mode",
         settings.api_host,

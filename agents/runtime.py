@@ -17,6 +17,7 @@ from agents.db import Store
 from agents.engine import Engine
 from agents.llm import LLM
 from agents.repo import Repo
+from agents.trading import Trader
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +60,9 @@ class Runtime:
         )
         self.llm = LLM(settings, self.repo, http=self.client)
         self.engine = Engine(settings, self.repo, self.market, self.charts, self.posts, self.llm)
+        self.trader = Trader(settings, self.repo, self.client)
+        self.engine.on_call.append(self.trader.on_call)
+        self.engine.on_close.append(self.trader.on_close)
         self.watcher.subscribe(self.engine.on_market)
         self._tasks: list[asyncio.Task] = []
 
@@ -89,6 +93,7 @@ class Runtime:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
         self._tasks.clear()
+        await self.trader.close()
         await self.client.aclose()
         self.store.close()
 

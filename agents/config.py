@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     max_user_chat_per_day: int = 10
     daily_llm_budget_usd: float = 1.0
 
+    # The operator's own testnet accounts, used only by the venue integration tests.
+    binance_api_key: SecretStr = SecretStr("")
+    binance_secret_key: SecretStr = SecretStr("")
+    wallet: str = ""
+    derive_subaccount_id: int | None = None
+    derive_test_bot_index: int = 0
+
     @model_validator(mode="after")
     def _testnets_only(self) -> "Settings":
         for name, allowed in TESTNET_HOSTS.items():

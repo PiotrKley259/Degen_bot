@@ -2,8 +2,8 @@
 
 /* Design tokens. The colours of an exchange hall, taken from the team's 3D model: ivory marble,
    navy ink and the deep blue of the trading posts, with green and red kept only for market
-   direction and brass only for the crown. Type is Anybody (heavy display), Bricolage Grotesque
-   (text) and DM Mono (figures and labels). Components only use the names; an .ink surface (the
+   direction and brass only for the crown. Type is Barlow Condensed (headings in its black
+   weight, text in its medium) and DM Mono (figures and labels). Components only use the names; an .ink surface (the
    LED boards) swaps them for light-on-black. */
 @theme {
   --color-bg: #ecebe6;
@@ -22,10 +22,16 @@
   --color-accent-ink: #ffffff;
   --color-accent-soft: #86b6f2;
   --color-dead: #5c6677;
-  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-anybody), var(--font-bricolage), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-led: 'VT323', ui-monospace, monospace;
+  /* Barlow Condensed is narrow: a line holds more of it, so the small steps of the type scale sit
+     a little higher than the defaults and stay easy to read. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
   --radius-card: 1.1rem;
 }
 
@@ -46,15 +52,14 @@
     background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
+    font-size: var(--text-base);
     font-weight: 500;
-    font-feature-settings: 'ss01';
   }
   h1,
   h2,
   .display {
     font-family: var(--font-display);
     font-weight: 900;
-    font-stretch: 78%;
     text-transform: uppercase;
     letter-spacing: -0.005em;
     line-height: 0.95;
@@ -163,7 +168,7 @@
   .btn-sm {
     min-height: 2.75rem;
     padding: 0 0.95rem;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
   /* A card that links somewhere lifts 2px. */
   .card-lift {

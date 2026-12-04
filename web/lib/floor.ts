@@ -76,11 +76,22 @@ export const BUBBLE_Y = 2.42
 /** The name tag lies at the feet, a step towards the gallery. */
 export const TAG_POS = { y: -0.16, z: 0.62 }
 /** Largest size in pixels of a bubble and of a name tag, shadows included. */
-export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { bubble: [182, 36], tag: [182, 36] } } as const
+export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { bubble: [182, 40], tag: [182, 40] } } as const
 /** Height of the site header over the floor, in pixels: two rows on phones. */
 export const headerHeight = (s: Screen) => (s.width < 640 ? 114 : 66)
-/** The "see the proposals" link in the bottom right corner of the floor (bottom centre on compact screens), in pixels. */
-export const CUE = { width: 190, height: 44, right: 16, bottom: 16 }
+/** The "see the proposals" link at the bottom of the floor, in pixels (its box with a little air). */
+export const CUE = { width: 156, height: 50, bottom: 4 }
+/**
+ * Where that link sits, in pixels from the centre of the screen: from 640 pixels wide at the
+ * right edge of the page's content column (1280 wide at most, 32 of padding, 16 in), on
+ * narrower screens in the middle.
+ */
+export function cueBox(screen: Screen): Rect {
+  const gap = screen.width >= 640 ? Math.max(0, (screen.width - 1280) / 2) + 48 - 4 : (screen.width - CUE.width) / 2
+  const right = screen.width / 2 - gap
+  const bottom = screen.height / 2 - CUE.bottom
+  return { left: right - CUE.width, right, top: bottom - CUE.height, bottom }
+}
 
 /** A point of the hall on the home view, in pixels from the centre of the screen. */
 function pixels(screen: Screen, p: [number, number, number]): { x: number; y: number } {
@@ -133,7 +144,7 @@ function tallRows(screen: Screen, count: number): number[] {
 }
 const TALL_BACK = -9.8
 /** Height of the label over a bot's head on a compact screen: from 640 pixels wide the bubble shows its three lines (the `sm` breakpoint of the page). */
-const overheadHeight = (s: Screen) => (s.width >= 640 ? 68 : LABEL.compact.bubble[1])
+const overheadHeight = (s: Screen) => (s.width >= 640 ? 80 : LABEL.compact.bubble[1])
 const TALL_ROWS = 4
 
 /**
@@ -168,7 +179,7 @@ export function spots(n: number, screen: Screen = DESKTOP): Vec2[] {
   }
   const size = LABEL.wide
   const top = pixels(screen, [0, mainBoard(screen).bottom, BOARD_Z]).y + 6
-  const cue = { left: screen.width / 2 - CUE.right - CUE.width - 6, top: screen.height / 2 - CUE.bottom - CUE.height - 6 }
+  const cue = cueBox(screen)
   // pixels per metre across the screen at a depth, at the height of the bubbles
   const scale = (z: number) => pixels(screen, [1, BUBBLE_Y, z]).x
   const onFloor = (x: number, z: number) => Math.abs(x) <= floorHalf(z) && !onPost({ x, z }, 1)
@@ -182,7 +193,7 @@ export function spots(n: number, screen: Screen = DESKTOP): Vec2[] {
       const tag = pixels(screen, [x, TAG_POS.y, z + TAG_POS.z])
       const bottom = tag.y + size.tag[1] / 2
       if (bottom > screen.height / 2 - 6) continue
-      if (tag.x + size.tag[0] / 2 > cue.left && bottom > cue.top) continue
+      if (tag.x + size.tag[0] / 2 > cue.left - 6 && tag.x - size.tag[0] / 2 < cue.right + 6 && bottom > cue.top - 6) continue
       out.push(z)
     }
     return out

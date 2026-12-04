@@ -19,13 +19,17 @@ function makeWagmiConfig() {
   return createConfig({ connectors, chains: [sepolia], transports, ssr: true })
 }
 
+// The wallet button and its dialogs, in the site's ink and typeface.
+const WALLET_THEME = lightTheme({ accentColor: '#0b1626', accentColorForeground: '#ffffff', borderRadius: 'large', fontStack: 'system' })
+WALLET_THEME.fonts.body = "var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, sans-serif"
+
 export function Providers({ children }: { children: ReactNode }) {
   const [wagmiConfig] = useState(makeWagmiConfig)
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: false } } }))
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={lightTheme({ accentColor: '#0b1626', accentColorForeground: '#ffffff', borderRadius: 'large', fontStack: 'system' })} initialChain={sepolia} locale="en-US">
+        <RainbowKitProvider theme={WALLET_THEME} initialChain={sepolia} locale="en-US">
           {children}
         </RainbowKitProvider>
       </QueryClientProvider>

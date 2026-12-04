@@ -14,7 +14,7 @@ import {
   cameraViewFor,
   changeText,
   crowdSlots,
-  CUE,
+  cueBox,
   headerHeight,
   HOME_VIEW,
   isCompact,
@@ -134,9 +134,7 @@ describe('bot spots', () => {
       const board = mainBoard(screen)
       const boardBottom = px(width, height, [0, board.bottom, BOARD_Z]).y
       const boardHalf = px(width, height, [board.width / 2, board.bottom, BOARD_Z]).x
-      const cue: Rect = isCompact(screen)
-        ? { left: -CUE.width / 2, right: CUE.width / 2, top: height / 2 - CUE.bottom - CUE.height, bottom: height / 2 - CUE.bottom }
-        : { left: width / 2 - CUE.right - CUE.width, right: width / 2 - CUE.right, top: height / 2 - CUE.bottom - CUE.height, bottom: height / 2 - CUE.bottom }
+      const cue = cueBox(screen)
       for (let n = 1; n <= 8; n++) {
         // every bot pitching, nobody pitching, and every other bot pitching
         for (const who of [() => true, () => false, (i: number) => i % 2 === 0]) {
@@ -153,7 +151,7 @@ describe('bot spots', () => {
             expect(a.top, where).toBeGreaterThanOrEqual(-height / 2 + headerHeight(screen))
             expect(a.bottom, where).toBeLessThanOrEqual(height / 2)
             if (a.left < boardHalf && a.right > -boardHalf) expect(a.top, `${where} under the big screen`).toBeGreaterThanOrEqual(boardBottom)
-            if (!isCompact(screen)) expect(overlap(a, cue), `${where} over the corner link`).toBe(false)
+            expect(overlap(a, cue), `${where} over the link to the proposals`).toBe(false)
             for (const b of rects) if (a !== b) expect(overlap(a, b), `${where} over ${b.kind} of ${b.key}`).toBe(false)
           }
           // no bubble or tag lies over another bot's body either
@@ -183,7 +181,7 @@ describe('the big screen', () => {
       // at least half the window's width, and a good share of its height
       expect(bottomRight.x - topLeft.x, where).toBeGreaterThan(width * 0.5)
       // (a small phone with four rows of bots under it leaves the least room)
-      expect(bottomRight.y - topLeft.y, where).toBeGreaterThan(height * (b.tall ? 0.11 : 0.22))
+      expect(bottomRight.y - topLeft.y, where).toBeGreaterThan(height * (b.tall ? 0.1 : 0.22))
       expect(b.tall).toBe(isTall(width / height))
     }
   })

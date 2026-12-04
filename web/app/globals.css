@@ -5,8 +5,8 @@
    the King. Lime and pink stay reserved for gains and losses. Components only use the names. */
 @theme {
   --color-bg: #0c0a08;
-  --color-panel: #181512;
-  --color-panel-2: #221e19;
+  --color-panel: rgb(24 21 18 / 0.9);
+  --color-panel-2: rgb(34 30 25 / 0.94);
   --color-line: #352f28;
   --color-text: #ffffff;
   --color-muted: #9b958e;
@@ -19,7 +19,14 @@
   --color-dead: #78716c;
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-led: 'VT323', ui-monospace, monospace;
   --radius-card: 0.9rem;
+}
+
+@font-face {
+  font-family: 'VT323';
+  src: url('/fonts/VT323-Regular.ttf') format('truetype');
+  font-display: swap;
 }
 
 html {
@@ -179,4 +186,57 @@ a {
 .enter > *:nth-child(3) { animation-delay: 160ms; }
 @media (prefers-reduced-motion: reduce) {
   .enter > * { animation: none; }
+}
+
+/* The whole site stands in the exchange hall: the 3D floor is fixed behind every page. */
+main:has(.floor-spacer),
+main:has(.floor-spacer) > * {
+  pointer-events: none;
+}
+main:has(.floor-spacer) > * > :not(.floor-spacer),
+.floor-spacer .placard {
+  pointer-events: auto;
+}
+/* Smoked glass with a brass rail along the top: the fixtures content sits in. */
+.panel {
+  position: relative;
+  background: rgb(14 12 10 / 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+  border: 1px solid rgb(201 164 90 / 0.22);
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 236 200 / 0.06);
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 3px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: linear-gradient(90deg, #6b5226, #e2c27a 35%, #a9843f 65%, #6b5226);
+}
+/* LED signage: board lettering for kickers and figures. */
+.led {
+  font-family: var(--font-led);
+  letter-spacing: 0.04em;
+}
+.led-board {
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+    #060606;
+}
+
+/* Ticker tape under the header. */
+@keyframes ticker-run {
+  to { transform: translateX(-100%); }
+}
+.ticker-track {
+  animation: ticker-run 48s linear infinite;
+}
+.ticker:hover .ticker-track,
+.ticker[data-paused] .ticker-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
 }

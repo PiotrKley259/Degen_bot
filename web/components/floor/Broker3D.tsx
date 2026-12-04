@@ -34,11 +34,12 @@ type Props = {
   mine: boolean
   king: boolean
   still: boolean
+  overlays: boolean
   onOpen: (call: Call) => void
   onVisit: (label: string) => void
 }
 
-export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king, still, onOpen, onVisit }: Props) {
+export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king, still, overlays, onOpen, onVisit }: Props) {
   const d = slot.degen
   const persona = String(d.persona.key)
   const look = personaLook(persona)
@@ -249,6 +250,7 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
       </group>
 
       {/* name tag: a real link to the bot page */}
+      {overlays && (
       <Html position={[0, 2.22, 0]} center zIndexRange={[40, 0]}>
         <Link
           href={`/bot/${d.label}`}
@@ -259,8 +261,9 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
           {mine && <span className="ml-1 rounded bg-accent px-1 text-[10px] text-bg">yours</span>}
         </Link>
       </Html>
+      )}
 
-      {chatter && (
+      {overlays && chatter && (
         <Html position={[slot.x > 4 ? -0.42 : 0.42, 1.78, 0]} zIndexRange={[39, 0]}>
           {/* the outer box sets the side (inward from the edges); the inner one runs the pop animation */}
           <div aria-hidden className="pointer-events-none" style={{ transform: slot.x > 4 ? 'translateX(-100%)' : undefined }}>
@@ -274,7 +277,7 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
         </Html>
       )}
 
-      {call && (
+      {overlays && call && (
         <>
           <mesh position={[0, 2.38 + level * LEVEL_STEP * 0.5, 0]}>
             <cylinderGeometry args={[0.012, 0.012, 0.2 + level * LEVEL_STEP, 6]} />

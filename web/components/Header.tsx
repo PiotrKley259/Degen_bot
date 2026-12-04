@@ -3,6 +3,7 @@
 import { ConnectButton } from '@rainbow-me/rainbowkit'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { TickerStrip } from './TickerStrip'
 
 const NAV = [
   { href: '/', label: 'Floor' },
@@ -13,7 +14,7 @@ const NAV = [
 export function Header() {
   const path = usePathname()
   return (
-    <header className="sticky top-0 z-[100] border-b border-line bg-bg/85 backdrop-blur-md">
+    <header className="sticky top-0 z-[100] border-b border-[#3a3024] bg-bg/80 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5 sm:px-8">
         <Link href="/" className="display order-1 flex min-h-11 items-center gap-2 text-xl">
           <span aria-hidden className="grid size-7 place-items-center rounded-md bg-accent font-mono text-sm font-semibold text-accent-ink">
@@ -47,6 +48,7 @@ export function Header() {
           <ConnectButton label="Connect wallet" chainStatus="icon" showBalance={false} accountStatus={{ smallScreen: 'avatar', largeScreen: 'address' }} />
         </div>
       </div>
+      <TickerStrip />
     </header>
   )
 }

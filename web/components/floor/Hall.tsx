@@ -12,7 +12,7 @@ export function Hall() {
   return (
     <group>
       <color attach="background" args={['#07080b']} />
-      <fog attach="fog" args={['#0a0b0f', 22, 46]} />
+      <fog attach="fog" args={['#0a0b0f', 26, 54]} />
       <hemisphereLight args={['#ffe6c4', '#2a2016', 1.1]} />
       <ambientLight intensity={0.25} />
       {/* warm hall lights under the vault */}

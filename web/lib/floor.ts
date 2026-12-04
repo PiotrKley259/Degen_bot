@@ -158,3 +158,28 @@ export const personaLook = (key: string): Look => LOOKS[key] ?? { jacket: '#9aa3
 
 const SKIN = ['#f1c27d', '#c68642', '#ffdbac', '#8d5524', '#e0ac69', '#a0662f']
 export const skinTone = (index: number) => SKIN[((index % SKIN.length) + SKIN.length) % SKIN.length]!
+
+/** Where the camera stands and what it looks at. `sweep`: drift along the line of brokers. */
+export type CameraView = { pos: [number, number, number]; look: [number, number, number]; sweep: boolean }
+
+/** The gallery view of the whole floor, the home page. */
+export const HOME_VIEW: CameraView = { pos: [0, 5.4, 13.2], look: [0, 1.95, -1.8], sweep: true }
+
+/**
+ * Each page of the site has its own spot in the hall: the floor from the
+ * gallery, the line of brokers, the trading post where bots are adopted, the
+ * floor from above for the graveyard, and a close-up of one broker on its page.
+ */
+export function cameraViewFor(path: string, slots: BrokerSlot[]): CameraView {
+  if (path.startsWith('/degens')) return { pos: [0, 2.8, 9.4], look: [0, 1.8, -0.8], sweep: true }
+  const post = POSTS.derive
+  if (path.startsWith('/adopt') && post) return { pos: [-1.2, 2.7, 5], look: [post.x, 1.7, post.z], sweep: false }
+  if (path.startsWith('/graveyard')) return { pos: [0, 15, 5.5], look: [0, 0, 0.5], sweep: false }
+  const bot = path.match(/^\/bot\/([^/?#]+)/)
+  if (bot) {
+    const slot = slots.find((s) => s.degen.label === decodeURIComponent(bot[1]!))
+    // a close-up: the broker's head peeks into the title band of its page, right of centre
+    if (slot) return { pos: [slot.x + 0.6, 2.9, slot.z + 3.2], look: [slot.x - 0.25, 1.41, slot.z], sweep: false }
+  }
+  return HOME_VIEW
+}

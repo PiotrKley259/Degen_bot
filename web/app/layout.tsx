@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist_Mono, Mona_Sans } from 'next/font/google'
 import type { ReactNode } from 'react'
+import { FloorStage } from '@/components/floor/FloorStage'
 import { Header } from '@/components/Header'
 import { ENS_APP, PROJECT } from '@/lib/config'
 import './globals.css'
@@ -31,11 +32,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[1000] focus:rounded-md focus:bg-panel-2 focus:px-3 focus:py-2">
             Skip to content
           </a>
+          <FloorStage />
           <Header />
-          <main id="main" className={`${WRAP} py-8 sm:py-10`}>
+          <main id="main" className={`${WRAP} relative z-10 min-h-[75svh] py-8 sm:py-10`}>
             {children}
           </main>
-          <footer className="mt-16 border-t border-line">
+          <footer className="relative z-10 mt-16 border-t border-line bg-bg/90 backdrop-blur-md">
             <div className={`${WRAP} grid gap-6 py-10 text-sm text-muted sm:grid-cols-[2fr_1fr]`}>
               <div className="space-y-2">
                 <p className="display text-lg text-text">DegenBot</p>

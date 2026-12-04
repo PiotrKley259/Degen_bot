@@ -133,7 +133,7 @@ function OnChain({ degen }: { degen: Degen }) {
         </div>
         <div>
           <dt className="text-xs text-muted">degen-idea</dt>
-          <dd>{r['degen-idea'] || 'no open idea'}</dd>
+          <dd className="font-mono text-xs [overflow-wrap:anywhere]">{r['degen-idea'] || 'no open idea'}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted">degen-stats</dt>

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Call, CallsResponse, LeaderboardResponse } from '../lib/api-types'
 import type { Degen } from '../lib/degens'
-import { brokerSlots, bubbleLevels, crowdSlots, latestOpenCallPerBot, POSTS, postSlot, tickerItems } from '../lib/floor'
+import { brokerSlots, bubbleLevels, cameraViewFor, crowdSlots, HOME_VIEW, latestOpenCallPerBot, POSTS, postSlot, tickerItems } from '../lib/floor'
 
 const json = <T,>(p: string) => JSON.parse(readFileSync(new URL(`../../shared/api/${p}`, import.meta.url), 'utf8')) as T
 
@@ -99,5 +99,17 @@ describe('ticker tape', () => {
     const symbols = items.map((i) => i.symbol)
     expect(symbols).toEqual([...board.ranking.map((r) => r.label.toUpperCase()), ...new Set(calls.filter((c) => c.receipts.chart.candles.length).map((c) => c.asset))])
     expect(tickerItems([], [])).toEqual([])
+  })
+
+  it('gives each page its own camera spot, and a bot page looks at that broker', () => {
+    const slots = brokerSlots(fleet(5))
+    expect(cameraViewFor('/', slots)).toBe(HOME_VIEW)
+    expect(cameraViewFor('/somewhere-else', slots)).toBe(HOME_VIEW)
+    expect(cameraViewFor('/degens', slots)).not.toEqual(HOME_VIEW)
+    const s0 = slots[0]!
+    const v = cameraViewFor(`/bot/${s0.degen.label}`, slots)
+    expect(v.look[2]).toBe(s0.z)
+    expect(Math.abs(v.look[0] - s0.x)).toBeLessThan(2.5)
+    expect(cameraViewFor('/bot/nobody-here', slots)).toBe(HOME_VIEW)
   })
 })

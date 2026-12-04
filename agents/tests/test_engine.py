@@ -213,6 +213,7 @@ async def test_a_call_gets_its_sentence_and_receipts_from_two_llm_requests(world
     [
         "ETH to 9000 by Friday, bro.",  # a number that is not in the facts
         "Guaranteed gains on ETH, bro, trust me.",  # a promise
+        "Sorry bro, I think I just bought the top of ETH again.",  # an apology for the trade
         None,  # the model returned nothing
     ],
 )
@@ -223,9 +224,9 @@ async def test_bad_model_output_is_replaced_by_the_scripted_line(world, said):
     (call,) = world.repo.open_calls("chad")
     assert call.sentence.startswith("ETH is pumping and I am not asking why. Long at 2000, 3x.")
     assert call.receipts["summary"] == call.receipts["research"][0]
-    # Invented numbers get one more try; a promise or an empty answer does not.
+    # Invented numbers and apologies get one more try; a promise or an empty answer does not.
     asked = world.llm_purposes().count("call")
-    assert asked == (2 if said and "9000" in said else 1)
+    assert asked == (2 if said and ("9000" in said or "Sorry" in said) else 1)
 
 
 async def test_without_a_post_the_source_is_empty_and_the_call_still_goes_out(world):

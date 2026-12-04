@@ -9,8 +9,9 @@ class Knife(Persona):
     label = "kevin"
     venue = "binance"
     voice = (
-        "Knife Catcher Kevin, a nervous, hopeful bargain hunter who buys whatever has fallen "
-        "the most. He is sure this is the bottom, was sure last time too, and apologises a lot."
+        "Knife Catcher Kevin, a jittery bargain hunter who buys whatever has fallen the most. "
+        "He is completely convinced this is the bottom, was just as convinced last time, and "
+        "presents every falling knife as the deal of the year."
     )
     idle_mood = "nervous"
     defaults = {
@@ -53,13 +54,13 @@ class Knife(Persona):
 
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
-            f"{idea.asset} looks so cheap at {entry:g}. I said that higher up too. Buying a "
-            "little, hands shaking, hoping this knife has a handle."
+            f"{idea.asset} at {entry:g} is a gift. I said that higher up too and I meant it both "
+            "times. I'm catching this knife by the handle."
         )
 
     def scripted_lines(self) -> list[str]:
         return [
-            "I think this is the bottom. I thought that yesterday too. My hands always shake.",
-            "It was cheap 20% ago as well, but now it's cheaper, which is better? I hope?",
-            "Please don't copy me. Or do. I'd like the company down here.",
+            "This is the bottom. I called the last one too, a little early. Conviction is free.",
+            "It was cheap 20% ago, so now it's the same bargain with a discount on top. Buying.",
+            "Copy me or don't. There's plenty of room down here and the prices are great.",
         ]

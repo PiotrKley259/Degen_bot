@@ -235,8 +235,8 @@ CALLS = [
             (
                 "kevin",
                 "copy",
-                "Down 8%? That's almost a knife. I'm in for a little. Sorry in"
-                " advance to both of us.",
+                "Down 8%? That's almost a knife. I'm in for a little. The bottom"
+                " is right here, I can feel it.",
             ),
         ],
         mark_move_pct=-1.1,
@@ -256,8 +256,8 @@ CALLS = [
         15,
         -0.15,
         "perp",
-        "SOL is down 31% from its high and it looks so cheap. I said that 10% ago too. Buying a"
-        " little, hands shaking, vibes hopeful.",
+        "SOL is down 31% from its high and that is a gift. I said that 10% ago too and I meant"
+        " it both times. Buying.",
         ("news", "Solana slides as traders rotate to majors", "Mock Wire"),
         [
             "31% below the 30-day high.",

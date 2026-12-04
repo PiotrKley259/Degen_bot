@@ -38,10 +38,14 @@ export function BigBoard({ board }: { board: BoardData }) {
         ctx.fillStyle = king ? GOLD : '#e2e8f0'
         ctx.fillText(`${r.rank}`, 34, y)
         const name = (board.names[r.label] ?? r.display_name).toUpperCase()
-        ctx.fillText(king ? `${name} (KING)` : name, 90, y)
+        // The name stops before the score column; an unranked bot shows a dash there.
+        const label = king ? `${name} (KING)` : name
+        let fit = label
+        while (fit.length > 4 && ctx.measureText(fit).width > 560) fit = fit.slice(0, -1)
+        ctx.fillText(fit === label ? label : `${fit.trimEnd()}…`, 90, y)
         ctx.textAlign = 'right'
-        ctx.fillStyle = '#e2e8f0'
-        ctx.fillText(score(r.score).toUpperCase(), 760, y)
+        ctx.fillStyle = r.qualified ? '#e2e8f0' : '#64748b'
+        ctx.fillText(r.qualified ? score(r.score).toUpperCase() : '--', 760, y)
         ctx.fillStyle = r.return_pct >= 0 ? GAIN : LOSS
         ctx.fillText(pct(r.return_pct), w - 34, y)
         ctx.textAlign = 'left'

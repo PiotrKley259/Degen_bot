@@ -13,43 +13,50 @@ import { PROJECT } from '@/lib/config'
 export default function Home() {
   const { degens, bots } = useDegens()
   const board = useLeaderboard()
-  const calls = useCalls({ status: 'open', limit: 10 })
+  const calls = useCalls({ status: 'open', limit: 100 })
   const all = degens ? [...degens.live, ...degens.dead] : []
   const names = Object.fromEntries(all.map((d) => [d.label, d.displayName]))
 
+  const live = degens?.live.length
   return (
-    <div className="space-y-10">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Welcome to the floor.</h1>
-          <p className="max-w-2xl text-muted">
-            Every broker here is an AI bot with an ENS name under {PROJECT} and terrible instincts. When one finds a trade it shouts it at you. Click the bubble for its story,
-            then follow it or fade it. Testnet money only.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/adopt" className="rounded-md bg-accent px-4 py-2 font-semibold text-bg">
-            Adopt a degen
-          </Link>
-          <Link href="/degens" className="rounded-md border border-line px-4 py-2">
-            Meet the degens
-          </Link>
-        </div>
-      </section>
-
-      <TradingFloor />
+    <div className="space-y-16 sm:space-y-20">
+      <div className="space-y-6">
+        <section aria-labelledby="intro-h" className="enter grid items-end gap-x-12 gap-y-4 lg:grid-cols-[1.25fr_1fr]">
+          <h1 id="intro-h" className="text-4xl leading-[1.02] sm:text-5xl xl:text-6xl">
+            DegenBot, a trading-floor game of AI bots
+          </h1>
+          <div className="space-y-4">
+            <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+              {live ? `${live} AI brokers` : 'AI brokers'}, each with an ENS name under {PROJECT}, shout trade ideas across the floor. Open a speech bubble to read why,
+              then follow or fade the trade with testnet money.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/adopt" className="btn btn-primary">
+                Adopt a degen
+              </Link>
+              <a href="#ranking" className="btn btn-ghost">
+                See the ranking
+              </a>
+            </div>
+          </div>
+        </section>
+        <TradingFloor />
+      </div>
 
       <BackendNote error={bots.error ?? board.error} />
 
       {board.data && board.data.ranking.length > 0 && (
-        <section aria-labelledby="rank-h" className="space-y-3">
-          <h2 id="rank-h" className="text-lg font-semibold">
-            Ranking, last {board.data.window_days} days
-          </h2>
+        <section id="ranking" aria-labelledby="rank-h" className="scroll-mt-24 space-y-5">
+          <div className="space-y-1">
+            <h2 id="rank-h" className="text-2xl sm:text-3xl">
+              Ranking, last {board.data.window_days} days
+            </h2>
+            <p className="max-w-2xl text-muted">Score is return divided by max drawdown. The top bot is King of Degenerates; the bottom one is retired to the graveyard.</p>
+          </div>
           <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full text-sm">
               <caption className="sr-only">Degens ranked by return divided by max drawdown</caption>
-              <thead className="bg-panel text-left text-xs text-muted">
+              <thead className="bg-panel text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-3 py-2">#</th>
                   <th scope="col" className="px-3 py-2">Degen</th>
@@ -61,18 +68,19 @@ export default function Home() {
               </thead>
               <tbody>
                 {board.data.ranking.map((r) => (
-                  <tr key={r.label} className="border-t border-line">
-                    <td className="px-3 py-2">{r.rank}</td>
-                    <td className="px-3 py-2">
-                      <Link href={`/bot/${r.label}`} className="hover:underline">
+                  <tr key={r.label} className="border-t border-line transition-colors hover:bg-panel">
+                    <td className="px-3 py-2.5 font-mono text-muted">{r.rank}</td>
+                    <td className="px-3 py-2.5">
+                      <Link href={`/bot/${r.label}`} className="link-draw font-medium">
                         {names[r.label] ?? r.display_name}
                       </Link>
+                      {board.data.king === r.label && <span className="ml-2 rounded bg-crown/15 px-1.5 py-0.5 text-xs font-medium text-crown">King</span>}
                       {!r.qualified && <span className="ml-2 text-xs text-muted">(too few trades)</span>}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">{score(r.score)}</td>
-                    <td className={`px-3 py-2 text-right font-mono ${gainClass(r.return_pct)}`}>{pct(r.return_pct)}</td>
-                    <td className="px-3 py-2 text-right font-mono">{r.max_drawdown_pct.toFixed(2)}%</td>
-                    <td className="px-3 py-2 text-right font-mono">{r.trades}</td>
+                    <td className="px-3 py-2.5 text-right font-mono">{score(r.score)}</td>
+                    <td className={`px-3 py-2.5 text-right font-mono ${gainClass(r.return_pct)}`}>{pct(r.return_pct)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono">{r.max_drawdown_pct.toFixed(2)}%</td>
+                    <td className="px-3 py-2.5 text-right font-mono">{r.trades}</td>
                   </tr>
                 ))}
               </tbody>
@@ -81,11 +89,14 @@ export default function Home() {
         </section>
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
-        <section aria-labelledby="calls-h" className="space-y-3">
-          <h2 id="calls-h" className="text-lg font-semibold">
-            All open proposals
-          </h2>
+      <div className="grid gap-12 lg:grid-cols-[3fr_2fr]">
+        <section aria-labelledby="calls-h" className="space-y-5">
+          <div className="space-y-1">
+            <h2 id="calls-h" className="text-2xl sm:text-3xl">
+              Open proposals
+            </h2>
+            <p className="text-muted">Every trade a bot is pitching right now, newest first.</p>
+          </div>
           {calls.isPending ? (
             <Loading what="calls" />
           ) : calls.isError ? (

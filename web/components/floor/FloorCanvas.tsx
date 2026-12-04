@@ -23,6 +23,8 @@ export type FloorProps = {
   me: string | undefined
   king: string | null
   still: boolean
+  /** Phone-sized canvas: bubbles need more room across, chatter stays off. */
+  compact: boolean
   active: boolean
   onOpen: (call: Call) => void
   onVisit: (label: string) => void
@@ -30,7 +32,7 @@ export type FloorProps = {
 
 export default function FloorCanvas(p: FloorProps) {
   const crowd = useMemo(() => crowdSlots(34, p.slots), [p.slots])
-  const levels = useMemo(() => bubbleLevels(p.slots.filter((s) => p.proposals.has(s.degen.label)).map((s) => ({ key: s.degen.label, x: s.x, z: s.z }))), [p.slots, p.proposals])
+  const levels = useMemo(() => bubbleLevels(p.slots.filter((s) => p.proposals.has(s.degen.label)).map((s) => ({ key: s.degen.label, x: s.x, z: s.z })), p.compact ? 6.5 : 3), [p.slots, p.proposals, p.compact])
   // Bubbles pop out left to right on first load.
   const order = useMemo(() => {
     const labels = p.slots.filter((s) => p.proposals.has(s.degen.label)).sort((a, b) => a.x - b.x).map((s) => s.degen.label)
@@ -61,7 +63,7 @@ export default function FloorCanvas(p: FloorProps) {
             key={s.degen.label}
             slot={s}
             call={call}
-            chatter={p.chatter?.label === s.degen.label ? p.chatter : null}
+            chatter={!p.compact && p.chatter?.label === s.degen.label ? p.chatter : null}
             level={levels.get(s.degen.label) ?? 0}
             fresh={!!call && p.fresh.has(call.id)}
             order={order.get(s.degen.label) ?? 0}
@@ -81,11 +83,13 @@ export default function FloorCanvas(p: FloorProps) {
 function CameraRig({ still }: { still: boolean }) {
   const { camera, size } = useThree()
   const wide = useMemo(() => new Vector3(0, 2.3, -1.8), [])
-  const tallLook = useMemo(() => new Vector3(0, 1.3, -0.6), [])
+  const tallLook = useMemo(() => new Vector3(0, 2.4, -1.2), [])
   useFrame(({ clock, pointer }) => {
     const cam = camera as PerspectiveCamera
-    const tall = size.width / size.height < 1.1
-    const fov = tall ? 70 : 44
+    const aspect = size.width / size.height
+    const tall = aspect < 1.1
+    // On tall screens keep the whole line of brokers in view: about 56 degrees across.
+    const fov = tall ? Math.round((2 * Math.atan(Math.tan((28 * Math.PI) / 180) / aspect) * 180) / Math.PI) : 44
     if (cam.fov !== fov) {
       cam.fov = fov
       cam.updateProjectionMatrix()
@@ -93,7 +97,7 @@ function CameraRig({ still }: { still: boolean }) {
     const t = clock.elapsedTime
     const dx = still ? 0 : Math.sin(t * 0.09) * (tall ? 0.3 : 0.7) + pointer.x * (tall ? 0.4 : 1.4)
     const dy = still ? 0 : pointer.y * 0.5
-    const target = tall ? new Vector3(dx, 7.6 + dy, 15.5) : new Vector3(CAMERA_HOME.x + dx, CAMERA_HOME.y + dy, CAMERA_HOME.z)
+    const target = tall ? new Vector3(dx, 6.6 + dy, 17.5) : new Vector3(CAMERA_HOME.x + dx, CAMERA_HOME.y + dy, CAMERA_HOME.z)
     cam.position.lerp(target, still ? 1 : 0.04)
     cam.lookAt(tall ? tallLook : wide)
   })

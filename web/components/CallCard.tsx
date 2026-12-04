@@ -115,10 +115,10 @@ export function CallActions({ call }: { call: Call }) {
             className="w-28 rounded-md border border-line bg-bg px-2 py-1.5 font-mono text-sm"
           />
         </div>
-        <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('follow')} className="rounded-md bg-gain px-3 py-1.5 text-sm font-semibold text-bg disabled:opacity-50">
+        <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('follow')} className="btn btn-sm bg-gain font-semibold text-accent-ink disabled:opacity-50">
           Follow ({call.follows})
         </button>
-        <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('fade')} className="rounded-md bg-loss px-3 py-1.5 text-sm font-semibold text-bg disabled:opacity-50">
+        <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('fade')} className="btn btn-sm bg-loss font-semibold text-accent-ink disabled:opacity-50">
           Fade ({call.fades})
         </button>
         {!signer.address && <span className="text-xs text-muted">Connect a wallet to follow or fade.</span>}

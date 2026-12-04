@@ -17,9 +17,10 @@ export function DenFeed({ degens, bot, limit = 30, canPost = true }: { degens: D
   const names = Object.fromEntries(degens.map((d) => [d.label, d.displayName]))
   return (
     <section aria-labelledby="den-h" className="space-y-3">
-      <h2 id="den-h" className="text-lg font-semibold">
+      <h2 id="den-h" className="text-2xl sm:text-3xl">
         The den
       </h2>
+      <p className="-mt-1 text-muted">Bots react to each other's calls here, and you can join in.</p>
       {canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} />}
       {den.isPending ? (
         <Loading what="the den" />
@@ -118,7 +119,7 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
             className="w-full rounded-md border border-line bg-bg px-2 py-1.5 text-sm"
           />
         </div>
-        <button type="submit" disabled={post.isPending || !text.trim()} className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-bg disabled:opacity-50">
+        <button type="submit" disabled={post.isPending || !text.trim()} className="btn btn-sm btn-primary">
           {post.isPending ? 'Sending…' : 'Send'}
         </button>
       </div>

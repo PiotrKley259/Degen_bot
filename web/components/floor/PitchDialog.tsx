@@ -54,7 +54,7 @@ function Story({ call, degen, names, onClose }: { call: Call; degen: Degen | und
             {degen && <> · {degen.name}</>}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="rounded-md border border-line px-2.5 py-1 text-sm text-muted hover:text-text">
+        <button type="button" onClick={onClose} className="btn btn-sm btn-ghost text-muted hover:text-text">
           Close
         </button>
       </header>

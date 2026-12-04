@@ -25,7 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={darkTheme({ accentColor: '#a3e635', accentColorForeground: '#0b0d10', borderRadius: 'medium' })} initialChain={sepolia} locale="en-US">
+        <RainbowKitProvider theme={darkTheme({ accentColor: '#c9a45a', accentColorForeground: '#0c0a08', borderRadius: 'medium', fontStack: 'system' })} initialChain={sepolia} locale="en-US">
           {children}
         </RainbowKitProvider>
       </QueryClientProvider>

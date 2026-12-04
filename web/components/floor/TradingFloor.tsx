@@ -28,6 +28,7 @@ export function TradingFloor() {
   const box = useRef<HTMLDivElement>(null)
   const active = useOnScreen(box)
   const webgl = useWebGL()
+  const compact = useMedia('(max-width: 639px)')
 
   const live = useMemo(() => degens?.live ?? [], [degens])
   const slots = useMemo(() => brokerSlots(live), [live])
@@ -67,7 +68,7 @@ export function TradingFloor() {
       <h2 id="floor-h" className="sr-only">
         The trading floor
       </h2>
-      <div ref={box} className="relative isolate h-[min(78vh,620px)] min-h-[480px] overflow-hidden rounded-card border border-line bg-[#07080b]">
+      <div ref={box} className="relative isolate h-[440px] sm:h-[clamp(460px,calc(100svh-300px),640px)] overflow-hidden rounded-card border border-line bg-[#07080b]">
         {webgl === false ? (
           <Status>The 3D floor needs WebGL, which this browser does not offer. Every proposal is listed below.</Status>
         ) : webgl === null ? null : (
@@ -83,6 +84,7 @@ export function TradingFloor() {
               me={address}
               king={king}
               still={still}
+              compact={compact}
               active={active && !open}
               onOpen={setOpen}
               onVisit={(label) => router.push(`/bot/${label}`)}
@@ -120,6 +122,18 @@ class FloorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() {
     return this.state.failed ? <Status>The 3D floor could not start on this device. Every proposal is listed below.</Status> : this.props.children
   }
+}
+
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(false)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const on = () => setMatch(m.matches)
+    on()
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [query])
+  return match
 }
 
 function useWebGL(): boolean | null {

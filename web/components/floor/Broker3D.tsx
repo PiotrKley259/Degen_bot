@@ -252,19 +252,23 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
       <Html position={[0, 2.22, 0]} center zIndexRange={[40, 0]}>
         <Link
           href={`/bot/${d.label}`}
-          className={`block whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow ${hover ? 'border-white bg-black text-white' : 'border-white/20 bg-black/70 text-white/90'}`}
+          className={`${call ? 'hidden sm:block' : 'block'} whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow ${hover ? 'border-white bg-black text-white' : 'border-white/20 bg-black/70 text-white/90'}`}
         >
-          {d.displayName}
+          <span className="sm:hidden">{d.displayName.split(' ').at(-1)}</span>
+          <span className="hidden sm:inline">{d.displayName}</span>
           {mine && <span className="ml-1 rounded bg-accent px-1 text-[10px] text-bg">yours</span>}
         </Link>
       </Html>
 
       {chatter && (
-        <Html position={[0.42, 1.78, 0]} zIndexRange={[39, 0]}>
-          <div key={chatter.key} aria-hidden className="chatter-pop pointer-events-none" style={{ transform: 'translate(0, -50%)' }}>
-            <div className="w-max max-w-[140px] rounded-xl rounded-bl-none border border-white/20 bg-[#1f2937]/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg sm:max-w-[200px]">
-              {chatter.stance && <span className="mr-1 font-mono font-bold uppercase text-crown">{chatter.stance}!</span>}
-              {chatter.text}
+        <Html position={[slot.x > 4 ? -0.42 : 0.42, 1.78, 0]} zIndexRange={[39, 0]}>
+          {/* the outer box sets the side (inward from the edges); the inner one runs the pop animation */}
+          <div aria-hidden className="pointer-events-none" style={{ transform: slot.x > 4 ? 'translateX(-100%)' : undefined }}>
+            <div key={chatter.key} className="chatter-pop">
+              <div className={`w-max max-w-[140px] rounded-xl ${slot.x > 4 ? 'rounded-br-none' : 'rounded-bl-none'} border border-white/20 bg-[#1f2937]/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg sm:max-w-[200px]`}>
+                {chatter.stance && <span className="mr-1 font-mono font-bold uppercase text-crown">{chatter.stance}!</span>}
+                {chatter.text}
+              </div>
             </div>
           </div>
         </Html>
@@ -277,7 +281,7 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
             <meshBasicMaterial color="#ffffff" transparent opacity={0.6} />
           </mesh>
           <Html position={[0, 2.48 + level * LEVEL_STEP, 0]} zIndexRange={[60 - level, 41]}>
-            <PitchBubble call={call} name={d.displayName} fresh={fresh} order={order} onOpen={() => onOpen(call)} />
+            <PitchBubble call={call} name={d.displayName} fresh={fresh} order={order} anchor={slot.x < -4 ? 22 : slot.x > 4 ? 78 : 50} onOpen={() => onOpen(call)} />
           </Html>
         </>
       )}
@@ -424,11 +428,12 @@ function KingLight() {
   )
 }
 
-function PitchBubble({ call, name, fresh, order, onOpen }: { call: Call; name: string; fresh: boolean; order: number; onOpen: () => void }) {
+/** `anchor`: where the tail sits across the bubble, in percent; bubbles of brokers near the edges open inward. */
+function PitchBubble({ call, name, fresh, order, anchor, onOpen }: { call: Call; name: string; fresh: boolean; order: number; anchor: number; onOpen: () => void }) {
   const long = call.side === 'long'
   const trade = `${call.side} ${call.asset}${call.leverage > 1 ? ` ${call.leverage}x` : ''} ${call.market}`
   return (
-    <div style={{ transform: 'translate(-50%, -100%)' }}>
+    <div style={{ transform: `translate(-${anchor}%, -100%)` }}>
       <button
         type="button"
         onClick={onOpen}
@@ -437,10 +442,16 @@ function PitchBubble({ call, name, fresh, order, onOpen }: { call: Call; name: s
         style={{ animationDelay: fresh ? '0ms' : `${order * 380}ms` }}
       >
         <span className="hidden truncate text-[10px] font-semibold uppercase tracking-wide text-[#555] sm:block">{name} proposes</span>
-        <span className={`block whitespace-nowrap font-mono text-[11px] font-bold uppercase leading-tight sm:whitespace-normal sm:text-[13px] ${long ? 'text-[#3f6212]' : 'text-[#9d174d]'}`}>{trade}</span>
+        <span className={`block whitespace-nowrap font-mono text-[11px] font-bold uppercase leading-tight sm:whitespace-normal sm:text-[13px] ${long ? 'text-[#3f6212]' : 'text-[#9d174d]'}`}>
+          <span className="text-[#444] sm:hidden">{name.split(' ').at(-1)} · </span>
+          {call.side} {call.asset}
+          {call.leverage > 1 ? ` ${call.leverage}x` : ''}
+          <span className="hidden sm:inline"> {call.market}</span>
+        </span>
         <span className="mt-0.5 hidden text-[11.5px] leading-snug sm:line-clamp-1 group-hover:line-clamp-4 group-focus-visible:line-clamp-4">“{call.sentence}”</span>
         <span className="hidden text-[10px] font-semibold text-[#555] sm:block">Tap for the story →</span>
-        <span aria-hidden className={`absolute -bottom-[9px] left-1/2 size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 bg-[#fffdf7] ${long ? 'border-gain' : 'border-loss'}`} />
+        <span aria-hidden style={{ left: `${anchor}%` }}
+          className={`absolute -bottom-[9px] size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 bg-[#fffdf7] ${long ? 'border-gain' : 'border-loss'}`} />
       </button>
     </div>
   )

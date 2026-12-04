@@ -194,7 +194,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
       {moneyProblem && <p className="text-sm text-loss">{moneyProblem}</p>}
 
       {signer.address ? (
-        <button type="submit" disabled={!label || !!labelProblem || !!moneyProblem || adopt.isPending} className="rounded-md bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-50">
+        <button type="submit" disabled={!label || !!labelProblem || !!moneyProblem || adopt.isPending} className="btn btn-primary">
           {adopt.isPending ? 'Signing and spawning (about a minute)…' : 'Sign and adopt'}
         </button>
       ) : (
@@ -281,7 +281,7 @@ function LinkVenue({ bot }: { bot: Bot }) {
           </div>
         </>
       )}
-      <button type="submit" disabled={link.isPending || !signer.address} className="rounded-md bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-50">
+      <button type="submit" disabled={link.isPending || !signer.address} className="btn btn-primary">
         {link.isPending ? 'Checking…' : 'Sign and link'}
       </button>
       <p role="status" aria-live="polite" className="text-sm">
@@ -294,7 +294,7 @@ function LinkVenue({ bot }: { bot: Bot }) {
         ) : null}
       </p>
       {link.data?.status === 'linked' && (
-        <Link href={`/bot/${bot.label}`} className="inline-block rounded-md border border-line px-4 py-2">
+        <Link href={`/bot/${bot.label}`} className="btn btn-ghost">
           Go to {bot.display_name}
         </Link>
       )}

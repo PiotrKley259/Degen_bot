@@ -34,7 +34,7 @@ export function VerifyPanel({ bot }: { bot: EnsBot }) {
         <h2 id="verify-h" className="text-lg font-semibold">
           Verified in your browser
         </h2>
-        <button type="button" onClick={() => v.refetch()} className="rounded-md border border-line px-2 py-1 text-xs text-muted hover:text-text" disabled={v.isFetching}>
+        <button type="button" onClick={() => v.refetch()} className="btn btn-sm btn-ghost text-xs text-muted hover:text-text" disabled={v.isFetching}>
           {v.isFetching ? 'Checking…' : 'Check again'}
         </button>
       </div>

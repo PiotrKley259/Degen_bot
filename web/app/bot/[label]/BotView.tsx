@@ -6,6 +6,7 @@ import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
 import { Card, Empty, ErrorBox, Loading, Pill } from '@/components/States'
+import { VenueConnection } from '@/components/VenueConnection'
 import { VerifyPanel } from '@/components/VerifyBadge'
 import { ENS_APP, ETHERSCAN_ADDRESS } from '@/lib/config'
 import { parseInbox, parseStats, type Degen } from '@/lib/degens'
@@ -95,7 +96,7 @@ function LiveNumbers({ degen }: { degen: Degen }) {
   if (!b) return <Card>{degen.status === 'dead' ? <p className="text-muted">Retired: no live numbers.</p> : <p className="text-muted">No live numbers from the backend yet.</p>}</Card>
   return (
     <Card className="space-y-3">
-      <h2 className="font-semibold">Live numbers</h2>
+      <h2 className="font-semibold">Paper performance</h2>
       <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <Stat label="Total PnL" value={signedUsd(b.pnl.total_usd)} tone={b.pnl.total_usd} />
         <Stat label="Return" value={pct(b.pnl.return_pct)} tone={b.pnl.return_pct} />
@@ -114,7 +115,7 @@ function LiveNumbers({ degen }: { degen: Degen }) {
       ) : (
         <p className="text-sm text-muted">No open position.</p>
       )}
-      {degen.owner && !b.linked && <p className="text-sm text-crown">Venue not linked yet: this degen cannot trade until its owner links {b.venue}.</p>}
+      {b.owner && b.status === 'alive' && <VenueConnection key={b.label} bot={b} />}
     </Card>
   )
 }

@@ -15,6 +15,7 @@ from agents.bots.voice import (
     confident,
     one_sided,
     proposes,
+    reaction_messages,
     scripted_line,
     scripted_reaction,
     turn,
@@ -303,3 +304,15 @@ def test_a_pitch_prompt_changes_its_angle_and_bans_earlier_openings():
     system, user = (m["content"] for m in call_messages(persona, idea, 2000, 0, earlier))
     assert 'already opened with "Bro, listen up" or "Yo, bro! Long"' in system
     assert "1990" not in system + user  # an old price cannot leak into the new pitch
+
+
+def test_a_reaction_prompt_asks_for_the_bots_own_words():
+    persona = persona_for("ath")
+    systems = [
+        reaction_messages(persona, "copy", "Buy SOL at 60.535.", "Maboy", "no record", n)[0][
+            "content"
+        ]
+        for n in range(5)
+    ]
+    assert all("do not repeat phrases from the pitch" in text for text in systems)
+    assert len(set(systems[:4])) == 4 and systems[4] == systems[0]

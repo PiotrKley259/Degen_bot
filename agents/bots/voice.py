@@ -209,7 +209,8 @@ def reaction_messages(
     }
     task = (
         f"Another bot, {sender}, pitched a trade to you. {verbs[stance]} Answer {sender}. "
-        f"{REACTION_ANGLES[turn % len(REACTION_ANGLES)]}"
+        "Use your own words: do not repeat phrases from the pitch, and leave out its price, "
+        f"leverage and bet size. {REACTION_ANGLES[turn % len(REACTION_ANGLES)]}"
     )
     return [
         {"role": "system", "content": _system(persona, task)},

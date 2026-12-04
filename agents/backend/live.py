@@ -12,13 +12,13 @@ from agents.api.models import (
     Bot,
     BotsResponse,
     Call,
-    CallActionRequest,
+    CallActionData,
     CallActionResponse,
     CallResult,
     CallsResponse,
     CallStatus,
     DenMessage,
-    DenPostRequest,
+    DenPostData,
     DenPostResponse,
     DenResponse,
     Grave,
@@ -250,7 +250,7 @@ class LiveBackend(Backend):
         return AdoptResponse(bot=self._bot(bot))
 
     async def act_on_call(
-        self, call_id: str, action: Action, req: CallActionRequest
+        self, call_id: str, action: Action, req: CallActionData
     ) -> CallActionResponse:
         outcome = await self.runtime.trader.act(call_id, action, req.user, req.amount_usd)
         order = outcome.order
@@ -275,7 +275,7 @@ class LiveBackend(Backend):
             ),
         )
 
-    async def post_den(self, req: DenPostRequest) -> DenPostResponse:
+    async def post_den(self, req: DenPostData) -> DenPostResponse:
         message, reply = await self.runtime.den.chat(req.user, req.to, req.text)
         return DenPostResponse(message=self._message(message), reply=self._message(reply))
 

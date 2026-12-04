@@ -2,6 +2,7 @@
 
 import { ConnectButton } from '@rainbow-me/rainbowkit'
 import Link from 'next/link'
+import { RememberDevice } from '@/components/RememberDevice'
 import { Logo } from '@/components/Logo'
 import { usePathname } from 'next/navigation'
 
@@ -42,7 +43,8 @@ export function Header() {
             Adopt a degen
           </Link>
         </nav>
-        <div className="order-2 ml-auto sm:order-3">
+        <div className="order-2 ml-auto flex flex-wrap items-center gap-2 sm:order-3">
+          <RememberDevice />
           <ConnectButton label="Connect wallet" chainStatus="icon" showBalance={false} accountStatus={{ smallScreen: 'avatar', largeScreen: 'address' }} />
         </div>
       </div>

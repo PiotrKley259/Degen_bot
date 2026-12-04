@@ -3,8 +3,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useId, useState } from 'react'
+import { deviceRequest, useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
-import type { DenMessage } from '@/lib/api-types'
+import type { DenMessage, DenPostResponse } from '@/lib/api-types'
 import type { Degen } from '@/lib/degens'
 import { shortAddress, timeAgo } from '@/lib/format'
 import { errorText, useDen, useSigner } from '@/lib/hooks'
@@ -64,6 +65,7 @@ function DenItem({ m, names }: { m: DenMessage; names: Record<string, string> })
 
 function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
   const signer = useSigner()
+  const device = useDevice()
   const qc = useQueryClient()
   const toId = useId()
   const textId = useId()
@@ -73,6 +75,9 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
     mutationFn: async () => {
       const target = fixedTo ?? to
       if (!target) throw new Error('Pick a degen to talk to.')
+      if (signer.address && await device.active()) {
+        return deviceRequest<DenPostResponse>('den', { user: signer.address, to: target, text })
+      }
       const { user, auth } = await signer.sign('DenPost', (issuedAt) => denMessage({ to: target, text, issuedAt }))
       return api.postDen({ user, auth, to: target, text })
     },
@@ -108,7 +113,7 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
         )}
         <div className="min-w-48 flex-1">
           <label htmlFor={textId} className="block text-xs text-muted">
-            Message (signed with your wallet)
+            Message
           </label>
           <input
             id={textId}

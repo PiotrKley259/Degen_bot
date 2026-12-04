@@ -60,6 +60,7 @@ class Engine:
         self._wake = asyncio.Event()
         # A price older than this is not traded on: the source is down or backing off.
         self._stale_after = max(120.0, 5 * settings.price_poll_seconds)
+        self.lock = asyncio.Lock()  # held for a whole round of the bot loop
         self.on_call: list[Hook] = []
         self.on_close: list[Hook] = []
 
@@ -104,12 +105,19 @@ class Engine:
             await self.step()
 
     async def step(self) -> None:
-        now = int(self._clock())
-        for bot in self.repo.bots():
-            try:
-                await self.step_bot(bot, now)
-            except Exception:
-                log.exception("bot %s failed this round", bot.label)
+        async with self.lock:
+            now = int(self._clock())
+            for bot in self.repo.bots():
+                try:
+                    await self.step_bot(bot, now)
+                except Exception:
+                    log.exception("bot %s failed this round", bot.label)
+
+    async def close_all(self, bot: BotRow, now: int) -> None:
+        """Close every open call of a bot at the last known price (the bot is retiring)."""
+        persona = persona_for(bot.persona, bot.params)
+        for call in self.repo.open_calls(bot.label):
+            await self._close(bot, persona, call, "closed", self.price(call) or call.entry, now)
 
     async def step_bot(self, bot: BotRow, now: int) -> None:
         persona = persona_for(bot.persona, bot.params)

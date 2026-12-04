@@ -125,8 +125,6 @@ class Fleet:
             if ens_bot.status == "dead" and local.status == "alive":
                 self.repo.update_bot(local.label, status="dead", died_at=now, updated_at=now)
             return
-        if ens_bot.status != "alive":
-            return
         persona = ens_bot.json_record("degen-persona") or {}
         key = persona.get("key")
         try:
@@ -156,6 +154,16 @@ class Fleet:
                 updated_at=now,
             )
         )
+        if ens_bot.status == "dead":
+            # A grave from before this database existed: kept so that its label and
+            # key number are never given out again, and so the graveyard is complete.
+            notes = ens_bot.json_record("degen-inbox") or []
+            last = notes[-1].get("text", "") if notes and isinstance(notes[-1], dict) else ""
+            self.repo.update_bot(
+                ens_bot.label, status="dead", died_at=now, epitaph=last,
+                state={"ens_name": ens_bot.name},
+            )  # fmt: skip
+            return
         log.info("%s taken over from ENS (bot key %d)", ens_bot.name, index)
 
     def _spawn_request(self, bot: BotRow, persona: Persona) -> Spawn:
@@ -205,6 +213,25 @@ class Fleet:
         self._directory_at = 0.0
         log.info("%s registered on ENS as %s (bot key %d)", label, spawned.name, index)
         return bot
+
+    # ------------------------------------------------------------ evolution
+
+    async def retire(self, label: str, epitaph: str) -> str:
+        """Move the bot's name under the graveyard. Returns the new ENS name."""
+        name = await self.ens.retire(label, epitaph)
+        self._dirty.pop(label, None)
+        self._inbox_writer.pop(label, None)
+        self._directory_at = 0.0
+        return name
+
+    async def spawn_child(
+        self, parent: BotRow, label: str, display_name: str, params: dict[str, Any]
+    ) -> BotRow:
+        """A house bot with its parent's personality and venue, and its own parameters."""
+        return await self._spawn(
+            label, self.repo.next_index(), persona_for(parent.persona, params), display_name,
+            parent.venue, None, parent.label, parent.generation + 1,
+        )  # fmt: skip
 
     # ------------------------------------------------------------ adoption
 

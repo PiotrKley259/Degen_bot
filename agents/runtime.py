@@ -3,7 +3,6 @@
 import asyncio
 import contextlib
 import logging
-from dataclasses import dataclass
 
 import httpx2 as httpx
 
@@ -17,21 +16,13 @@ from agents.db import Store
 from agents.den import Den
 from agents.engine import Engine
 from agents.ens.client import Ens, FakeEns, HttpEns
+from agents.evolution import Evolution, Standing
 from agents.fleet import Fleet
 from agents.llm import LLM
 from agents.repo import Repo
 from agents.trading import Trader
 
 log = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class Standing:
-    """A bot's place in the ranking. Empty until the scoring job has run."""
-
-    score: float | None = None
-    rank: int | None = None
-    is_king: bool = False
 
 
 class Runtime:
@@ -83,13 +74,14 @@ class Runtime:
         self.ens = ens
         self.fleet = Fleet(settings, self.repo, ens, self.engine.equity, self.engine.bankroll)
         self.den = Den(settings, self.repo, self.engine, self.fleet, self.llm, self.client)
+        self.evolution = Evolution(settings, self.repo, self.engine, self.fleet)
         self.engine.on_call += [self.trader.on_call, self.fleet.on_call, self.den.on_call]
         self.engine.on_close += [self.trader.on_close, self.fleet.on_close]
         self.watcher.subscribe(self.engine.on_market)
         self._tasks: list[asyncio.Task] = []
 
     def standing(self, label: str) -> Standing:
-        return Standing()
+        return self.evolution.standing(label)
 
     def _spawn(self, name: str, coroutine) -> None:
         task = asyncio.create_task(coroutine, name=name)
@@ -109,6 +101,7 @@ class Runtime:
         self._spawn("market-watcher", self.watcher.run())
         self._spawn("bots", self.engine.run())
         self._spawn("fleet", self.fleet.run())
+        self._spawn("evolution", self.evolution.run())
 
     async def stop(self) -> None:
         for task in self._tasks:

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from agents import accounting
+from agents import accounting, scoring
 from agents.api.errors import ApiError
 from agents.api.models import (
     Action,
@@ -21,12 +21,14 @@ from agents.api.models import (
     DenPostRequest,
     DenPostResponse,
     DenResponse,
+    Grave,
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
     Order,
     Pnl,
     Position,
+    RankRow,
     Receipts,
     VenueLink,
 )
@@ -196,7 +198,48 @@ class LiveBackend(Backend):
         return DenResponse(messages=[self._message(row) for row in rows], next_cursor=next_cursor)
 
     async def leaderboard(self) -> LeaderboardResponse:
-        return LeaderboardResponse(as_of=_now(), window_days=7, king=None, ranking=[], graveyard=[])
+        evolution = self.runtime.evolution
+        project = self.settings.ens_project_name
+        ranking = [
+            RankRow(
+                rank=row.rank,
+                label=row.bot.label,
+                name=f"{row.bot.label}.{project}",
+                display_name=row.bot.display_name,
+                persona=row.bot.persona,
+                venue=row.bot.venue,
+                owner=row.bot.owner,
+                score=row.stats.score,
+                return_pct=row.stats.return_pct,
+                max_drawdown_pct=row.stats.max_drawdown_pct,
+                trades=row.stats.trades,
+                qualified=row.stats.qualified,
+            )
+            for row in evolution.table()
+        ]
+        graveyard = [
+            Grave(
+                label=bot.label,
+                name=bot.state.get("ens_name") or f"{bot.label}.graveyard.{project}",
+                display_name=bot.display_name,
+                persona=bot.persona,
+                venue=bot.venue,
+                born_at=_time(bot.born_at),
+                died_at=_time(bot.died_at or bot.updated_at),
+                final_score=bot.final_score,
+                final_return_pct=bot.final_return_pct or 0.0,
+                epitaph=bot.epitaph or "",
+                successor=bot.successor,
+            )
+            for bot in self.repo.graves()
+        ]
+        return LeaderboardResponse(
+            as_of=_now(),
+            window_days=scoring.WINDOW_DAYS,
+            king=evolution.king(),
+            ranking=ranking,
+            graveyard=graveyard,
+        )
 
     # ------------------------------------------------------------ writes
 

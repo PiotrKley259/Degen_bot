@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     ens_service_token: SecretStr = SecretStr("")
     ens_mock: bool = False
     ens_flush_seconds: float = 300  # how often changed records are written to ENS
+    # Every so many hours the worst house bot is retired and replaced. 0 turns it off.
+    evolution_hours: float = 24
 
     # Storage
     database_path: str = "degenbot.db"

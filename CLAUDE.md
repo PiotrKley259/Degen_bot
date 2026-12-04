@@ -159,3 +159,13 @@ ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
                 official Sepolia deployment, the one the Universal Resolver
                 0xeeee...eeee reads; contracts-v2 main's deployments/sepolia is
                 an older deployment that ENS clients do not see)
+
+web/ (Person B), run inside web/, needs Node 20.12 or newer:
+- Install:      npm ci
+- Dev:          npm run dev       (http://localhost:3000; reads the repo-root .env;
+                                   backend at NEXT_PUBLIC_API_URL, default :8000)
+- Check:        npm run check     (ENS copies and API types in sync, typecheck, tests)
+- Build:        npm run build && npm start
+- ENS code:     npm run sync:ens  (copies the browser-safe modules of ens/src into
+                                   lib/ens; edit ens/src, never lib/ens)
+- API types:    npm run gen:types (lib/api-types.ts from shared/api)

@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Design tokens. The exported designs replace these values; components only use the names. */
+@theme {
+  --color-bg: #0b0d10;
+  --color-panel: #14171c;
+  --color-panel-2: #1b1f26;
+  --color-line: #2a3038;
+  --color-text: #e8eaed;
+  --color-muted: #9aa3ad;
+  --color-gain: #a3e635;
+  --color-loss: #f472b6;
+  --color-crown: #facc15;
+  --color-accent: #a3e635;
+  --color-dead: #6b7280;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-card: 0.9rem;
+}
+
+html {
+  color-scheme: dark;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+}

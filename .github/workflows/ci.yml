@@ -50,3 +50,27 @@ jobs:
       - name: Tests (offline; the BOT_MNEMONIC check is skipped without a secret)
         if: hashFiles('ens/package-lock.json') != ''
         run: npm test
+
+  web:
+    name: web (copies in sync, typecheck, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        if: hashFiles('web/package-lock.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        if: hashFiles('web/package-lock.json') != ''
+        run: npm ci
+      - name: lib/ens matches ens/src, lib/api-types.ts matches shared/api, typecheck, tests
+        if: hashFiles('web/package-lock.json') != ''
+        run: npm run check
+      - name: Build
+        if: hashFiles('web/package-lock.json') != ''
+        run: npx next build

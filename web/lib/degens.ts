@@ -1,0 +1,76 @@
+// One degen = its ENS name (the list and identity) joined with the backend's
+// live numbers by label. ENS decides who exists; the backend only adds numbers.
+import type { Bot } from './api-types'
+import type { EnsBot } from './fleet'
+
+export type PersonaKey = Bot['persona']
+export type Venue = Bot['venue']
+
+export type PersonaRecord = { key: PersonaKey | string; name: string; gen: number; parent: string | null }
+
+export type Degen = {
+  label: string
+  name: string
+  displayName: string
+  persona: PersonaRecord
+  venue: string
+  status: 'alive' | 'dead'
+  owner: string | null
+  ens: EnsBot
+  live: Bot | undefined
+}
+
+export function parsePersona(value: string | undefined, label: string): PersonaRecord {
+  try {
+    const p = JSON.parse(value ?? '') as Partial<PersonaRecord>
+    if (p && typeof p.key === 'string') return { key: p.key, name: p.name || label, gen: Number(p.gen ?? 1), parent: p.parent ?? null }
+  } catch {
+    // fall through
+  }
+  return { key: 'unknown', name: label, gen: 1, parent: null }
+}
+
+export function toDegen(ens: EnsBot, backend: Bot[] | undefined): Degen {
+  const persona = parsePersona(ens.records['degen-persona'], ens.label)
+  const live = ens.status === 'alive' ? backend?.find((b) => b.label === ens.label) : undefined
+  return {
+    label: ens.label,
+    name: ens.name,
+    displayName: persona.name,
+    persona,
+    venue: ens.records['degen-venue'] ?? '',
+    status: ens.status,
+    owner: ens.records['degen-owner'] || null,
+    ens,
+    live,
+  }
+}
+
+/** Notes in degen-inbox: a JSON array of {from, text, t}; tolerant of anything else. */
+export type InboxNote = { from: string; text: string; t: number | null }
+export function parseInbox(value: string | undefined): InboxNote[] {
+  if (!value) return []
+  try {
+    const v: unknown = JSON.parse(value)
+    if (!Array.isArray(v)) return []
+    return v
+      .filter((n): n is Record<string, unknown> => !!n && typeof n === 'object')
+      .map((n) => ({ from: String(n.from ?? ''), text: String(n.text ?? ''), t: typeof n.t === 'number' ? n.t : null }))
+      .filter((n) => n.text)
+  } catch {
+    return [{ from: '', text: value, t: null }]
+  }
+}
+
+/** degen-stats as the bot last wrote it on chain: {score, ret, mdd, trades, t}. */
+export type ChainStats = { score: number | null; ret: number | null; mdd: number | null; trades: number | null; t: number | null }
+export function parseStats(value: string | undefined): ChainStats | null {
+  if (!value) return null
+  try {
+    const v = JSON.parse(value) as Record<string, unknown>
+    const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null)
+    return { score: num(v.score), ret: num(v.ret), mdd: num(v.mdd), trades: num(v.trades), t: num(v.t) }
+  } catch {
+    return null
+  }
+}

@@ -45,8 +45,8 @@ systemctl enable degenbot-agents.service degenbot-health.timer
 systemctl restart degenbot-agents.service
 systemctl restart degenbot-health.timer
 
-sleep 5
-if curl -fsS -m 10 "http://127.0.0.1:$PORT/health"; then
+# A small VM needs several seconds to start Python: retry for up to a minute.
+if curl -fsS -m 10 --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$PORT/health"; then
 	echo
 	echo "degenbot-agents is running on port $PORT."
 else

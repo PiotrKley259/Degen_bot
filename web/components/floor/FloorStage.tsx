@@ -1,6 +1,6 @@
 'use client'
 
-// The exchange hall behind the whole site. Every live bot from ENS stands on the floor;
+// The exchange hall behind the whole site. Live bots from ENS stand on the floor (a cast of at most FLOOR_CAST);
 // open calls from the backend become speech bubbles, and the ticker ribbon runs real crypto prices. The hall stays mounted across pages and the camera moves to each
 // page's spot. On the home page, at the top, the floor is live and clickable;
 // everywhere else it is a dimmed, inert backdrop behind the content panels.
@@ -11,7 +11,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount } from 'wagmi'
 import type { Call } from '@/lib/api-types'
-import { brokerSlots, cameraViewFor, DESKTOP, latestOpenCallPerBot, marketItems, type Screen } from '@/lib/floor'
+import { brokerSlots, cameraViewFor, DESKTOP, floorCast, latestOpenCallPerBot, marketItems, type Screen } from '@/lib/floor'
 import { errorText, useCalls, useDegens, useLeaderboard, useMarket } from '@/lib/hooks'
 import { PitchDialog } from './PitchDialog'
 import { useReducedMotion } from './textures'
@@ -34,7 +34,10 @@ export function FloorStage() {
   const live = home && !scrolled
   const webgl = useWebGL()
 
-  const alive = useMemo(() => degens?.live ?? [], [degens])
+  // at most a floor's worth of bots stand in the hall: the visitor's own, the king, the top of the ranking
+  const ranking = board.data?.ranking
+  const leader = board.data?.king ?? null
+  const alive = useMemo(() => floorCast(degens?.live ?? [], { me: address, king: leader, ranking: ranking?.map((r) => r.label) }), [degens, address, leader, ranking])
   const screen = useScreen()
   const slots = useMemo(() => brokerSlots(alive, screen), [alive, screen])
   const labels = useMemo(() => new Set(alive.map((d) => d.label)), [alive])

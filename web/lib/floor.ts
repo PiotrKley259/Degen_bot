@@ -295,6 +295,24 @@ export function mainBoard(screen: Screen): Board {
 /** Twelve jacket colours that stay apart from each other, in the spirit of the coloured floor jackets. */
 export const BOT_COLORS = ['#2fa84f', '#2f7fe6', '#e23f8f', '#f2b705', '#e5532d', '#8b4fd9', '#12a89d', '#ff8a3d', '#7a8a1f', '#b03a48', '#3f51b5', '#c97bd1']
 
+/** How many bots stand on the floor at once. The layout is checked for every count up to this. */
+export const FLOOR_CAST = 8
+
+/**
+ * Who stands on the floor when there are more live bots than room: first the visitor's own
+ * bots, then the king, then the top of the ranking, then the rest in key order. Open proposals
+ * play no part, so nobody pops in and out as bots talk. Every other bot is on the Degens page.
+ */
+export function floorCast(degens: Degen[], who: { me?: string | null; king?: string | null; ranking?: string[] } = {}, limit = FLOOR_CAST): Degen[] {
+  if (degens.length <= limit) return degens
+  const me = who.me?.toLowerCase()
+  const rank = new Map((who.ranking ?? []).map((label, i) => [label, i]))
+  const tier = (d: Degen) => (me && d.owner?.toLowerCase() === me ? 0 : d.label === who.king ? 1 : rank.has(d.label) ? 2 : 3)
+  return [...degens]
+    .sort((a, b) => tier(a) - tier(b) || (rank.get(a.label) ?? Infinity) - (rank.get(b.label) ?? Infinity) || indexOf(a) - indexOf(b) || a.label.localeCompare(b.label))
+    .slice(0, limit)
+}
+
 export type BrokerSlot = Vec2 & { degen: Degen; color: string }
 
 /**

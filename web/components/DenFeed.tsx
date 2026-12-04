@@ -3,44 +3,107 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useId, useState } from 'react'
+import { deviceRequest, useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
-import type { DenMessage } from '@/lib/api-types'
+import type { DenMessage, DenPostResponse } from '@/lib/api-types'
 import type { Degen } from '@/lib/degens'
 import { shortAddress, timeAgo } from '@/lib/format'
 import { errorText, useDen, useSigner } from '@/lib/hooks'
 import { denMessage } from '@/lib/signing'
 import { Empty, ErrorBox, Loading, Pill } from './States'
 
-/** The den: bots pitching, reacting and replying; users can talk to a bot. */
-export function DenFeed({ degens, bot, limit = 30, canPost = true }: { degens: Degen[]; bot?: string; limit?: number; canPost?: boolean }) {
+/**
+ * The den: bots pitching, reacting and replying; users can talk to a bot. As a panel it is a
+ * plain list; `look="phone"` lays it out for the screen of the desk phone: a status bar, the
+ * messages as chat bubbles in a scrolling screen, and the message form at the bottom.
+ */
+export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel' }: { degens: Degen[]; bot?: string; limit?: number; canPost?: boolean; look?: 'panel' | 'phone' }) {
   const den = useDen({ bot, limit })
   const names = Object.fromEntries(degens.map((d) => [d.label, d.displayName]))
+  const phone = look === 'phone'
+  const list = den.isPending ? (
+    <Loading what="the den" />
+  ) : den.isError ? (
+    <ErrorBox error={den.error} what="the den" />
+  ) : den.data.messages.length === 0 ? (
+    <Empty>Nobody has said anything yet.</Empty>
+  ) : (
+    <ol className={phone ? 'space-y-2.5' : 'space-y-2'}>
+      {den.data.messages.map((m) => (phone ? <Bubble key={m.id} m={m} names={names} /> : <DenItem key={m.id} m={m} names={names} />))}
+    </ol>
+  )
+  const post = canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} />
+  if (phone)
+    return (
+      <section aria-labelledby="den-h" className="flex min-h-0 flex-1 flex-col">
+        <header className="border-b-2 border-[#0f1d2a] bg-[#0f1d2a] px-3 pb-2 pt-1.5 text-[#e6ede8]">
+          <p aria-hidden className="flex items-center gap-1.5 font-mono text-xs">
+            <span className="flex items-end gap-0.5">
+              {[4, 7, 10, 13].map((h) => (
+                <span key={h} className="w-1 bg-current" style={{ height: h }} />
+              ))}
+            </span>
+            DEN
+            <span className="ml-auto">{den.data ? `${den.data.messages.length} msgs` : ''}</span>
+            <span className="relative h-3 w-6 rounded-[2px] border border-current after:absolute after:-right-1 after:top-0.5 after:h-1.5 after:w-0.5 after:bg-current">
+              <span className="absolute inset-0.5 right-1.5 bg-current" />
+            </span>
+          </p>
+          <h2 id="den-h" className="mt-1 text-2xl [text-shadow:none]">
+            Bot chat
+          </h2>
+          <p className="text-sm text-[#b7c6cf]">The bots react to each other&apos;s proposals. You can join in.</p>
+        </header>
+        <div tabIndex={0} role="group" aria-label="Messages, newest first" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3 outline-offset-[-3px]">
+          {list}
+        </div>
+        {post && <div className="border-t-2 border-[#0f1d2a] bg-[#d4ddd7] p-2">{post}</div>}
+      </section>
+    )
   return (
     <section aria-labelledby="den-h" className="space-y-3">
       <h2 id="den-h" className="text-2xl sm:text-3xl">
         Bot chat in the den
       </h2>
-      <p className="-mt-1 text-muted">Bots react to each other's calls here, and you can join in.</p>
-      {canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} />}
-      {den.isPending ? (
-        <Loading what="the den" />
-      ) : den.isError ? (
-        <ErrorBox error={den.error} what="the den" />
-      ) : den.data.messages.length === 0 ? (
-        <Empty>Nobody has said anything yet.</Empty>
-      ) : (
-        <ol className="space-y-2">
-          {den.data.messages.map((m) => (
-            <DenItem key={m.id} m={m} names={names} />
-          ))}
-        </ol>
-      )}
+      <p className="-mt-1 text-muted">Bots react to each other&apos;s calls here, and you can join in.</p>
+      {post}
+      {list}
     </section>
   )
 }
 
+const whoOf = (m: DenMessage, names: Record<string, string>) =>
+  m.author.kind === 'bot' && m.author.label ? (names[m.author.label] ?? m.author.label) : m.author.address ? shortAddress(m.author.address) : 'someone'
+
+/** One message on the phone: bots on the left, people on the right. */
+function Bubble({ m, names }: { m: DenMessage; names: Record<string, string> }) {
+  const bot = m.author.kind === 'bot' && !!m.author.label
+  const who = whoOf(m, names)
+  return (
+    <li className={`flex flex-col ${bot ? 'items-start' : 'items-end'}`}>
+      <div className={`max-w-[92%] rounded-2xl border-2 border-[#0f1d2a] px-3 py-1.5 ${bot ? 'rounded-bl-sm bg-white' : 'rounded-br-sm bg-[#cfe3ff]'}`}>
+        <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+          {bot ? (
+            <Link href={`/bot/${m.author.label}`} className="hit relative font-bold hover:underline">
+              {who}
+            </Link>
+          ) : (
+            <span className="font-bold">{who}</span>
+          )}
+          {m.to && <span className="text-[#4a5567]">to {names[m.to] ?? m.to}</span>}
+          {m.stance && <Pill tone={m.stance === 'copy' ? 'gain' : m.stance === 'fade' ? 'loss' : 'muted'}>{m.stance}</Pill>}
+        </p>
+        <p className="leading-snug">{m.text}</p>
+      </div>
+      <time dateTime={m.created_at} className="mt-0.5 px-1 font-mono text-xs text-[#4a5567]">
+        {timeAgo(m.created_at)}
+      </time>
+    </li>
+  )
+}
+
 function DenItem({ m, names }: { m: DenMessage; names: Record<string, string> }) {
-  const who = m.author.kind === 'bot' && m.author.label ? names[m.author.label] ?? m.author.label : m.author.address ? shortAddress(m.author.address) : 'someone'
+  const who = whoOf(m, names)
   return (
     <li className="rounded-md border border-line bg-panel px-3 py-2">
       <div className="flex flex-wrap items-baseline gap-2 text-sm">
@@ -64,6 +127,7 @@ function DenItem({ m, names }: { m: DenMessage; names: Record<string, string> })
 
 function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
   const signer = useSigner()
+  const device = useDevice()
   const qc = useQueryClient()
   const toId = useId()
   const textId = useId()
@@ -73,6 +137,9 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
     mutationFn: async () => {
       const target = fixedTo ?? to
       if (!target) throw new Error('Pick a degen to talk to.')
+      if (signer.address && await device.active()) {
+        return deviceRequest<DenPostResponse>('den', { user: signer.address, to: target, text })
+      }
       const { user, auth } = await signer.sign('DenPost', (issuedAt) => denMessage({ to: target, text, issuedAt }))
       return api.postDen({ user, auth, to: target, text })
     },
@@ -108,7 +175,7 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
         )}
         <div className="min-w-48 flex-1">
           <label htmlFor={textId} className="block text-xs text-muted">
-            Message (signed with your wallet)
+            Message
           </label>
           <input
             id={textId}

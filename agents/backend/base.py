@@ -8,11 +8,11 @@ from agents.api.models import (
     AdoptResponse,
     Bot,
     BotsResponse,
-    CallActionRequest,
+    CallActionData,
     CallActionResponse,
     CallsResponse,
     CallStatus,
-    DenPostRequest,
+    DenPostData,
     DenPostResponse,
     DenResponse,
     LeaderboardResponse,
@@ -41,7 +41,7 @@ class Backend(ABC):
 
     @abstractmethod
     async def act_on_call(
-        self, call_id: str, action: Action, req: CallActionRequest
+        self, call_id: str, action: Action, req: CallActionData
     ) -> CallActionResponse: ...
 
     @abstractmethod
@@ -50,7 +50,7 @@ class Backend(ABC):
     ) -> DenResponse: ...
 
     @abstractmethod
-    async def post_den(self, req: DenPostRequest) -> DenPostResponse: ...
+    async def post_den(self, req: DenPostData) -> DenPostResponse: ...
 
     @abstractmethod
     async def leaderboard(self) -> LeaderboardResponse: ...

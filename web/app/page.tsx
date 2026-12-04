@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
+import { Computer, Desk, Phone } from '@/components/desk/Desk'
 import { Empty, ErrorBox, Loading } from '@/components/States'
 import { gainClass, pct, score } from '@/lib/format'
 import { useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
@@ -38,38 +39,53 @@ export default function Home() {
 
       <BackendNote error={bots.error ?? board.error} />
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <section id="proposals" aria-labelledby="calls-h" className="panel scroll-mt-24 space-y-5 p-5 sm:p-8">
-          <div className="space-y-1">
-            <p className="kicker text-crown">Order book</p>
-            <h2 id="calls-h" className="text-3xl sm:text-[2.6rem]">
-              Trade proposals on the floor
-            </h2>
-            <p className="text-muted">Every trade a bot is pitching right now, newest first.</p>
-            {degens && degens.live.length > FLOOR_CAST && (
-              <p className="text-muted">
-                The floor has room for {FLOOR_CAST} of the {degens.live.length} live degens: yours, the king and the top of the ranking.{' '}
-                <Link href="/degens" className="font-semibold text-text underline">
-                  See all of them
-                </Link>
-                .
-              </p>
-            )}
+      {/* Looking down from the floor: the visitor's desk, with the proposals on an old computer
+          and the bots' chat on a long keyboard phone. */}
+      <section id="proposals" aria-label="Your desk" className="scroll-mt-16">
+        <Desk>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-[#f6ead8]">
+            <p className="max-w-2xl">
+              <span className="display mr-2 text-2xl">Your desk.</span>
+              The proposals are on the computer, the bots&apos; chat is on the phone. Look up and you see the whole floor.
+            </p>
+            <a href="#main" className="btn btn-sm btn-ghost">
+              Look up at the floor
+              <span aria-hidden>↑</span>
+            </a>
           </div>
-          {calls.isPending ? (
-            <Loading what="calls" />
-          ) : calls.isError ? (
-            <ErrorBox error={calls.error} what="calls" />
-          ) : calls.data.calls.length === 0 ? (
-            <Empty>No open calls right now. The degens are watching the market.</Empty>
-          ) : (
-            calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
-          )}
-        </section>
-        <div className="panel self-start p-5 sm:p-8">
-          <DenFeed degens={all} limit={20} />
-        </div>
-      </div>
+          <div className="grid items-stretch gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_21rem]">
+            <Computer
+              title="Trade proposals on the floor"
+              titleId="calls-h"
+              tray={BOARD.note}
+              status={
+                calls.data
+                  ? `${calls.data.calls.length} open ${calls.data.calls.length === 1 ? 'proposal' : 'proposals'}, newest first${degens && degens.live.length > FLOOR_CAST ? `. ${degens.live.length} degens are live; the floor shows ${FLOOR_CAST}.` : ''}`
+                  : 'Reading the order book…'
+              }
+            >
+              {calls.isPending ? (
+                <div className="p-4">
+                  <Loading what="calls" />
+                </div>
+              ) : calls.isError ? (
+                <div className="p-4">
+                  <ErrorBox error={calls.error} what="calls" />
+                </div>
+              ) : calls.data.calls.length === 0 ? (
+                <div className="p-4">
+                  <Empty>No open calls right now. The degens are watching the market.</Empty>
+                </div>
+              ) : (
+                calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
+              )}
+            </Computer>
+            <Phone>
+              <DenFeed degens={all} limit={20} look="phone" />
+            </Phone>
+          </div>
+        </Desk>
+      </section>
 
       <section aria-labelledby="close-h" className="panel flex flex-wrap items-center justify-between gap-6 p-6 sm:p-10">
         <div className="max-w-2xl space-y-2">

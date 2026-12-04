@@ -9,13 +9,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from agents.api import a2a, admin, routes
+from agents.api import a2a, admin, devices, routes
 from agents.api.auth import SignatureVerifier
 from agents.api.errors import ApiError
 from agents.backend.base import Backend
 from agents.backend.live import LiveBackend
 from agents.backend.mock import MockBackend
 from agents.config import Settings, get_settings
+from agents.db import Store
 from agents.runtime import Runtime
 
 log = logging.getLogger("agents")
@@ -46,6 +47,8 @@ def create_app(
         finally:
             if runtime is not None:
                 await runtime.stop()
+            else:
+                app.state.device_store.close()
 
     app = FastAPI(
         title="DegenBot backend",
@@ -55,6 +58,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.runtime = runtime
+    app.state.device_store = runtime.store if runtime is not None else Store(":memory:")
     app.state.backend = backend or (
         MockBackend(settings) if runtime is None else LiveBackend(runtime)
     )
@@ -67,6 +71,7 @@ def create_app(
         allow_headers=["*"],
     )
     app.include_router(routes.router)
+    app.include_router(devices.router)
     app.include_router(a2a.router)
     app.include_router(admin.router)
 

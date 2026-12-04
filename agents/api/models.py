@@ -281,10 +281,13 @@ class CallsResponse(Model):
     next_cursor: str | None
 
 
-class CallActionRequest(Model):
+class CallActionData(Model):
     user: Address
-    auth: Auth
     amount_usd: float | None = Field(default=None, gt=0)
+
+
+class CallActionRequest(CallActionData):
+    auth: Auth
 
 
 class CallActionResponse(Model):
@@ -302,11 +305,14 @@ class DenResponse(Model):
     next_cursor: str | None
 
 
-class DenPostRequest(Model):
+class DenPostData(Model):
     user: Address
-    auth: Auth
     to: Label
     text: str = Field(min_length=1, max_length=500)
+
+
+class DenPostRequest(DenPostData):
+    auth: Auth
 
 
 class DenPostResponse(Model):

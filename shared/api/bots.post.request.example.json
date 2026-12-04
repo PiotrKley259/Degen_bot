@@ -1,0 +1,15 @@
+{
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "auth": {
+    "issued_at": 1796400000,
+    "signature": "0xe9a2e0d02b8e032c02fc439aea4e58dced05aa1bfbee505d3795a2773d0524d81e88b64598e60e1c58f9e49d6d79feec47a6367b04b350baab8c3f62de600cb11c"
+  },
+  "label": "wagmi-wanda",
+  "persona": "moon",
+  "venue": "derive",
+  "limits": {
+    "bankroll_usd": 250,
+    "max_bet_usd": 25,
+    "mode": "ask_first"
+  }
+}

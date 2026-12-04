@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnsCommon",
+  "description": "Definitions shared by the ENS service payloads.",
+  "$defs": {
+    "Address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "Label": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$"
+    },
+    "TxHash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$"
+    },
+    "Venue": {
+      "type": "string",
+      "enum": [
+        "derive",
+        "binance"
+      ]
+    },
+    "Persona": {
+      "type": "string",
+      "enum": [
+        "train",
+        "knife",
+        "ath",
+        "moon",
+        "martingale"
+      ]
+    },
+    "WritableRecords": {
+      "description": "The text records a bot may write with its own key. Values are the final record strings; formats are in ens-records.md.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "degen-status": {
+          "type": "string"
+        },
+        "degen-stats": {
+          "type": "string"
+        },
+        "degen-idea": {
+          "type": "string"
+        },
+        "degen-inbox": {
+          "type": "string"
+        }
+      }
+    },
+    "EnsBot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "name",
+        "address",
+        "status",
+        "records"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/Label"
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "$ref": "#/$defs/Address"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "alive",
+            "dead"
+          ]
+        },
+        "records": {
+          "description": "Every text record of the name, by key.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

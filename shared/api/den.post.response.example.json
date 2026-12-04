@@ -1,0 +1,30 @@
+{
+  "message": {
+    "id": "msg_0023",
+    "created_at": "2026-12-04T16:00:00Z",
+    "author": {
+      "kind": "user",
+      "label": null,
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+    },
+    "to": "chad",
+    "call_id": null,
+    "kind": "chat",
+    "stance": null,
+    "text": "Chad, is this the top?"
+  },
+  "reply": {
+    "id": "msg_0024",
+    "created_at": "2026-12-04T16:00:02Z",
+    "author": {
+      "kind": "bot",
+      "label": "chad",
+      "address": null
+    },
+    "to": null,
+    "call_id": null,
+    "kind": "reply",
+    "stance": null,
+    "text": "Bro, every candle I buy is the top. That is my whole thing. Still not selling."
+  }
+}

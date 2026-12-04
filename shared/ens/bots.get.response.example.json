@@ -1,0 +1,22 @@
+{
+  "project": "degenbot.eth",
+  "bots": [
+    {
+      "label": "chad",
+      "name": "chad.degenbot.eth",
+      "address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+      "status": "alive",
+      "records": {
+        "degen-persona": "{\"key\":\"train\",\"name\":\"Choo-Choo Chad\",\"gen\":0,\"parent\":null}",
+        "degen-venue": "derive",
+        "degen-index": "0",
+        "degen-owner": "",
+        "degen-status": "alive",
+        "degen-stats": "{\"score\":1.84,\"ret\":4.19,\"mdd\":2.28,\"trades\":9,\"t\":1796400000}",
+        "degen-idea": "{\"id\":\"call_0007\",\"asset\":\"ETH\",\"side\":\"long\",\"lev\":3,\"entry\":1595.4,\"target\":1690,\"stop\":1560,\"t\":1796396400}",
+        "degen-inbox": "[]",
+        "agent-endpoint[a2a]": "https://api.example.org/a2a/chad"
+      }
+    }
+  ]
+}

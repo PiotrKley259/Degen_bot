@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdoptRequest",
+  "description": "POST /bots. Adopt: spawn the user's own bot. Signed as Adopt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth",
+    "label",
+    "persona",
+    "venue",
+    "limits"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    },
+    "label": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "persona": {
+      "$ref": "common.schema.json#/$defs/Persona"
+    },
+    "venue": {
+      "$ref": "common.schema.json#/$defs/Venue"
+    },
+    "limits": {
+      "$ref": "common.schema.json#/$defs/Limits"
+    }
+  }
+}

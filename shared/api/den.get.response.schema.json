@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DenResponse",
+  "description": "GET /den. Degen Den messages, newest first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messages",
+    "next_cursor"
+  ],
+  "properties": {
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/DenMessage"
+      }
+    },
+    "next_cursor": {
+      "description": "Pass as ?cursor= to get the next page. Null on the last page.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

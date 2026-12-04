@@ -1,0 +1,10 @@
+{
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "auth": {
+    "issued_at": 1796400000,
+    "signature": "0xc3a2e969215abf2d9b4eec587845da43708674edfe205781f78731b47cde5392611c6cdea5df61fbd1d14ca4fef8be0b518052edd80313b4fe42168b31ad449c1c"
+  },
+  "bot": "wagmi-wanda",
+  "wallet": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "subaccount_id": 30769
+}

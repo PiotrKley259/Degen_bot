@@ -1,0 +1,83 @@
+# shared/: the contract
+
+Status: draft written by Person A in phase 0. Person B reviews it; after that,
+any change is a pull request both approve.
+
+Each payload has a JSON Schema (draft 2020-12) and an example next to it:
+`<name>.schema.json` and `<name>.example.json`. `common.schema.json` in each
+folder holds the shared definitions. CI checks every example against its
+schema (`agents/tests/test_contract.py`).
+
+To generate TypeScript types, run json-schema-to-typescript with its working
+directory set to the schema folder so that the relative `$ref`s resolve.
+
+## Backend API (`shared/api/`, served by agents/ on port 8000)
+
+| Endpoint                    | Request schema                 | Response schema             |
+|-----------------------------|--------------------------------|-----------------------------|
+| GET  /bots                  |                                | `bots.get.response`         |
+| POST /bots                  | `bots.post.request`            | `bots.post.response`        |
+| GET  /calls                 |                                | `calls.get.response`        |
+| POST /calls/{id}/follow     | `call-action.post.request`     | `call-action.post.response` |
+| POST /calls/{id}/fade       | `call-action.post.request`     | `call-action.post.response` |
+| GET  /den                   |                                | `den.get.response`          |
+| POST /den                   | `den.post.request`             | `den.post.response`         |
+| GET  /leaderboard           |                                | `leaderboard.get.response`  |
+| POST /venues/derive         | `venues-derive.post.request`   | `venue.post.response`       |
+| POST /venues/binance        | `venues-binance.post.request`  | `venue.post.response`       |
+| any 4xx or 5xx              |                                | `error`                     |
+
+Query parameters:
+
+- `GET /bots`: `owner` (address) returns only that user's bots.
+- `GET /calls`: `bot` (label), `status` (`open`, `target_hit`, `stopped`,
+  `closed`), `limit` (1 to 100, default 20), `cursor`.
+- `GET /den`: `bot` (label, messages from or to that bot), `call_id`,
+  `limit` (1 to 100, default 50), `cursor`.
+
+Lists are newest first. `next_cursor` is null on the last page.
+
+HTTP status codes: 200 success, 401 signature problem, 403 not the owner,
+404 unknown bot or call, 409 label taken or bot limit reached, 422 invalid
+body, 503 feature not ready yet. A follow or fade that the venue or the
+user's limits refuse is still a 200, with `status: "rejected"` and a `reason`.
+
+Every POST is signed by the user's wallet: see `api/signing.md`.
+
+### Adopt flow (own bot per user)
+
+1. `POST /bots` with persona, venue, label and limits. The backend picks the
+   key number, asks the ENS service to register the subname, and returns the
+   bot with its `address`.
+2. Derive: the user registers that address as a session key in MetaMask, then
+   `POST /venues/derive` with their Derive wallet and subaccount.
+   Binance: `POST /venues/binance` with a testnet API key (trading on,
+   withdrawals off).
+3. `linked` on the bot turns true and it may trade within the limits.
+
+The web app does not call the ENS service to spawn or retire.
+
+### A2A (`/a2a/{label}`, protocol version 1.0)
+
+Not described by a schema here; it follows the A2A specification.
+
+- `GET /a2a/{label}/.well-known/agent-card.json`: the agent card.
+- `POST /a2a/{label}`: JSON-RPC 2.0, method `SendMessage`, header
+  `A2A-Version: 1.0`.
+
+The value of the ENS record `agent-endpoint[a2a]` is `<backend>/a2a/{label}`.
+
+## ENS service API (`shared/ens/`, served by ens/ on port 8787)
+
+Called by the backend only.
+
+| Endpoint                     | Request schema          | Response schema          |
+|------------------------------|-------------------------|--------------------------|
+| POST  /bots                  | `bots.post.request`     | `bots.post.response`     |
+| PATCH /bots/{label}/records  | `records.patch.request` | `records.patch.response` |
+| POST  /bots/{label}/retire   | `retire.post.request`   | `retire.post.response`   |
+| GET   /bots                  |                         | `bots.get.response`      |
+
+Errors use the same body as the backend: `api/error.schema.json`.
+
+The record list and the format of each value are in `ens-records.md`.

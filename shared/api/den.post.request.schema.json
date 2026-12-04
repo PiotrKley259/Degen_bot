@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DenPostRequest",
+  "description": "POST /den. A user message to one bot. Signed as DenPost.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth",
+    "to",
+    "text"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    },
+    "to": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

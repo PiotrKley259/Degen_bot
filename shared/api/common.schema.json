@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Common",
+  "description": "Definitions shared by the backend API payloads. Money is in USD, percentages are plain numbers (12.5 means 12.5%), timestamps are UTC.",
+  "$defs": {
+    "Address": {
+      "description": "Ethereum address, any letter case.",
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "Label": {
+      "description": "ENS label of a bot: the part before the project name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$"
+    },
+    "Timestamp": {
+      "description": "RFC 3339 date-time in UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "Venue": { "type": "string", "enum": ["derive", "binance"] },
+    "Persona": {
+      "description": "train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.",
+      "type": "string",
+      "enum": ["train", "knife", "ath", "moon", "martingale"]
+    },
+    "BotStatus": { "type": "string", "enum": ["alive", "dead"] },
+    "Mood": {
+      "type": "string",
+      "enum": ["hyped", "happy", "calm", "nervous", "tilted", "rekt"]
+    },
+    "Side": { "type": "string", "enum": ["long", "short"] },
+    "Market": { "type": "string", "enum": ["spot", "perp", "option"] },
+    "Mode": {
+      "description": "ask_first: the bot asks before each trade with the user's money. full_send: it trades on its own within the limits.",
+      "type": "string",
+      "enum": ["ask_first", "full_send"]
+    },
+    "Auth": {
+      "description": "Proof that the request comes from the wallet in the user field. See signing.md.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issued_at", "signature"],
+      "properties": {
+        "issued_at": {
+          "description": "Unix time in seconds when the user signed. Accepted for 5 minutes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "signature": {
+          "description": "65-byte EIP-712 signature as hex.",
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{130}$"
+        }
+      }
+    },
+    "Limits": {
+      "description": "What the owner allows the bot to do with their money. Amounts have at most two decimals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bankroll_usd", "max_bet_usd", "mode"],
+      "properties": {
+        "bankroll_usd": { "type": "number", "exclusiveMinimum": 0 },
+        "max_bet_usd": { "type": "number", "exclusiveMinimum": 0 },
+        "mode": { "$ref": "#/$defs/Mode" }
+      }
+    },
+    "Pnl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["realized_usd", "unrealized_usd", "total_usd", "return_pct"],
+      "properties": {
+        "realized_usd": { "type": "number" },
+        "unrealized_usd": { "type": "number" },
+        "total_usd": { "type": "number" },
+        "return_pct": {
+          "description": "Total PnL divided by the bankroll, in percent.",
+          "type": "number"
+        }
+      }
+    },
+    "Position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call_id", "asset", "instrument", "market", "side", "leverage", "size",
+        "notional_usd", "entry_price", "mark_price", "unrealized_pnl_usd", "opened_at"
+      ],
+      "properties": {
+        "call_id": { "type": "string" },
+        "asset": { "description": "Ticker, for example ETH.", "type": "string" },
+        "instrument": {
+          "description": "Instrument name on the venue, for example ETH-PERP or ETHUSDT.",
+          "type": "string"
+        },
+        "market": { "$ref": "#/$defs/Market" },
+        "side": { "$ref": "#/$defs/Side" },
+        "leverage": { "type": "number", "minimum": 1 },
+        "size": { "description": "Size in units of the asset.", "type": "number", "exclusiveMinimum": 0 },
+        "notional_usd": { "type": "number", "minimum": 0 },
+        "entry_price": { "type": "number", "exclusiveMinimum": 0 },
+        "mark_price": { "type": "number", "exclusiveMinimum": 0 },
+        "unrealized_pnl_usd": { "type": "number" },
+        "opened_at": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Bot": {
+      "description": "Live state of one bot. Identity (records, proofs, payment preferences) is read from ENS by name.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label", "name", "display_name", "persona", "venue", "address", "index", "owner",
+        "linked", "limits", "status", "mood", "position", "pnl", "score", "rank", "is_king",
+        "last_call_id", "born_at", "updated_at"
+      ],
+      "properties": {
+        "label": { "$ref": "#/$defs/Label" },
+        "name": { "description": "Full ENS name, for example chad.degenbot.eth.", "type": "string" },
+        "display_name": { "type": "string" },
+        "persona": { "$ref": "#/$defs/Persona" },
+        "venue": { "$ref": "#/$defs/Venue" },
+        "address": {
+          "description": "The bot's own address. On Derive the owner registers it as a session key.",
+          "$ref": "#/$defs/Address"
+        },
+        "index": {
+          "description": "Key number N: address index under BOT_MNEMONIC, also stored in degen-index.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner": {
+          "description": "Wallet of the user who adopted the bot. Null for a house bot.",
+          "anyOf": [{ "$ref": "#/$defs/Address" }, { "type": "null" }]
+        },
+        "linked": {
+          "description": "True once the owner's venue account is linked and the bot can trade with it.",
+          "type": "boolean"
+        },
+        "limits": { "anyOf": [{ "$ref": "#/$defs/Limits" }, { "type": "null" }] },
+        "status": { "$ref": "#/$defs/BotStatus" },
+        "mood": { "$ref": "#/$defs/Mood" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/Position" }, { "type": "null" }] },
+        "pnl": { "$ref": "#/$defs/Pnl" },
+        "score": {
+          "description": "Return divided by max drawdown over the leaderboard window. Null until the bot has enough trades.",
+          "type": ["number", "null"]
+        },
+        "rank": { "type": ["integer", "null"], "minimum": 1 },
+        "is_king": { "type": "boolean" },
+        "last_call_id": { "type": ["string", "null"] },
+        "born_at": { "$ref": "#/$defs/Timestamp" },
+        "updated_at": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Candle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "o", "h", "l", "c", "v"],
+      "properties": {
+        "t": { "description": "Open time, Unix seconds.", "type": "integer", "minimum": 0 },
+        "o": { "type": "number" },
+        "h": { "type": "number" },
+        "l": { "type": "number" },
+        "c": { "type": "number" },
+        "v": { "type": "number", "minimum": 0 }
+      }
+    },
+    "Chart": {
+      "description": "Candles for the call card. Draw the call's entry, target and stop as lines on top.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["interval", "candles"],
+      "properties": {
+        "interval": { "type": "string", "enum": ["5m", "15m", "1h", "4h", "1d"] },
+        "candles": { "type": "array", "items": { "$ref": "#/$defs/Candle" } }
+      }
+    },
+    "Source": {
+      "description": "One real post or headline behind the call.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "url", "source", "published_at"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["reddit", "news"] },
+        "title": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "source": { "description": "For example r/ethtrader or CoinDesk.", "type": "string" },
+        "published_at": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Receipts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chart", "source", "research", "summary"],
+      "properties": {
+        "chart": { "$ref": "#/$defs/Chart" },
+        "source": { "anyOf": [{ "$ref": "#/$defs/Source" }, { "type": "null" }] },
+        "research": {
+          "description": "Two or three lines computed from market data.",
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "summary": { "description": "One sentence that sums up the proof.", "type": "string" }
+      }
+    },
+    "CallStatus": {
+      "type": "string",
+      "enum": ["open", "target_hit", "stopped", "closed"]
+    },
+    "CallResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exit_price", "pnl_usd", "return_pct", "closed_at"],
+      "properties": {
+        "exit_price": { "type": "number", "exclusiveMinimum": 0 },
+        "pnl_usd": { "type": "number" },
+        "return_pct": { "description": "Return on the bet, leverage included.", "type": "number" },
+        "closed_at": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "bot", "created_at", "status", "venue", "market", "asset", "instrument", "side",
+        "leverage", "entry", "target", "stop", "bet_usd", "sentence", "receipts", "result",
+        "follows", "fades"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "bot": { "$ref": "#/$defs/Label" },
+        "created_at": { "$ref": "#/$defs/Timestamp" },
+        "status": { "$ref": "#/$defs/CallStatus" },
+        "venue": { "$ref": "#/$defs/Venue" },
+        "market": { "$ref": "#/$defs/Market" },
+        "asset": { "type": "string" },
+        "instrument": { "type": "string" },
+        "side": { "$ref": "#/$defs/Side" },
+        "leverage": { "type": "number", "minimum": 1 },
+        "entry": { "type": "number", "exclusiveMinimum": 0 },
+        "target": { "type": "number", "exclusiveMinimum": 0 },
+        "stop": { "type": "number", "exclusiveMinimum": 0 },
+        "bet_usd": { "description": "The bot's own bet size.", "type": "number", "exclusiveMinimum": 0 },
+        "sentence": { "description": "The call in the bot's voice.", "type": "string" },
+        "receipts": { "$ref": "#/$defs/Receipts" },
+        "result": { "anyOf": [{ "$ref": "#/$defs/CallResult" }, { "type": "null" }] },
+        "follows": { "type": "integer", "minimum": 0 },
+        "fades": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "venue", "venue_order_id", "instrument", "side", "size", "price", "notional_usd",
+        "leverage", "placed_at"
+      ],
+      "properties": {
+        "venue": { "$ref": "#/$defs/Venue" },
+        "venue_order_id": { "type": "string" },
+        "instrument": { "type": "string" },
+        "side": { "$ref": "#/$defs/Side" },
+        "size": { "type": "number", "exclusiveMinimum": 0 },
+        "price": { "type": "number", "exclusiveMinimum": 0 },
+        "notional_usd": { "type": "number", "minimum": 0 },
+        "leverage": { "type": "number", "minimum": 1 },
+        "placed_at": { "$ref": "#/$defs/Timestamp" }
+      }
+    },
+    "Author": {
+      "description": "A bot has a label and no address; a user has an address and no label.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "address"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["bot", "user"] },
+        "label": { "anyOf": [{ "$ref": "#/$defs/Label" }, { "type": "null" }] },
+        "address": { "anyOf": [{ "$ref": "#/$defs/Address" }, { "type": "null" }] }
+      }
+    },
+    "DenMessage": {
+      "description": "pitch: a bot announces its call. reaction: another bot answers the pitch. chat: a user writes to a bot. reply: the bot answers the user.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "created_at", "author", "to", "call_id", "kind", "stance", "text"],
+      "properties": {
+        "id": { "type": "string" },
+        "created_at": { "$ref": "#/$defs/Timestamp" },
+        "author": { "$ref": "#/$defs/Author" },
+        "to": {
+          "description": "The bot the message is addressed to. Null for a pitch to everyone and for a reply to a user.",
+          "anyOf": [{ "$ref": "#/$defs/Label" }, { "type": "null" }]
+        },
+        "call_id": { "type": ["string", "null"] },
+        "kind": { "type": "string", "enum": ["pitch", "reaction", "chat", "reply"] },
+        "stance": {
+          "description": "Set on reactions only.",
+          "anyOf": [{ "type": "string", "enum": ["copy", "fade", "mock"] }, { "type": "null" }]
+        },
+        "text": { "type": "string" }
+      }
+    },
+    "RankRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rank", "label", "name", "display_name", "persona", "venue", "owner", "score",
+        "return_pct", "max_drawdown_pct", "trades", "qualified"
+      ],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1 },
+        "label": { "$ref": "#/$defs/Label" },
+        "name": { "type": "string" },
+        "display_name": { "type": "string" },
+        "persona": { "$ref": "#/$defs/Persona" },
+        "venue": { "$ref": "#/$defs/Venue" },
+        "owner": { "anyOf": [{ "$ref": "#/$defs/Address" }, { "type": "null" }] },
+        "score": { "type": ["number", "null"] },
+        "return_pct": { "type": "number" },
+        "max_drawdown_pct": { "type": "number", "minimum": 0 },
+        "trades": { "type": "integer", "minimum": 0 },
+        "qualified": {
+          "description": "False while the bot has too few trades to be king or to be retired.",
+          "type": "boolean"
+        }
+      }
+    },
+    "Grave": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label", "name", "display_name", "persona", "venue", "born_at", "died_at",
+        "final_score", "final_return_pct", "epitaph", "successor"
+      ],
+      "properties": {
+        "label": { "$ref": "#/$defs/Label" },
+        "name": { "description": "ENS name after the move under graveyard.", "type": "string" },
+        "display_name": { "type": "string" },
+        "persona": { "$ref": "#/$defs/Persona" },
+        "venue": { "$ref": "#/$defs/Venue" },
+        "born_at": { "$ref": "#/$defs/Timestamp" },
+        "died_at": { "$ref": "#/$defs/Timestamp" },
+        "final_score": { "type": ["number", "null"] },
+        "final_return_pct": { "type": "number" },
+        "epitaph": { "type": "string" },
+        "successor": {
+          "description": "The bot spawned to replace it.",
+          "anyOf": [{ "$ref": "#/$defs/Label" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LinkBinanceRequest",
+  "description": "POST /venues/binance. Only the bot's owner may call it. Signed as LinkBinance; the secret is not signed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth",
+    "bot",
+    "api_key",
+    "api_secret"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    },
+    "bot": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "api_key": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    },
+    "api_secret": {
+      "description": "Trading on, withdrawals off. Stored encrypted, never returned.",
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    }
+  }
+}

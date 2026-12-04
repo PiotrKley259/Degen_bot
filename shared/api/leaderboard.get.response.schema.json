@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LeaderboardResponse",
+  "description": "GET /leaderboard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "as_of",
+    "window_days",
+    "king",
+    "ranking",
+    "graveyard"
+  ],
+  "properties": {
+    "as_of": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "window_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "king": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Label"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ranking": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/RankRow"
+      }
+    },
+    "graveyard": {
+      "description": "Dead bots, most recent death first.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Grave"
+      }
+    }
+  }
+}

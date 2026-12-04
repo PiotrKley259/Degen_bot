@@ -1,0 +1,142 @@
+# DegenBot
+
+Hackathon project for ETHGlobal Agentic Markets. Target prize: ENS "Best
+Integration of AI Agents with ENSv2".
+
+DegenBot is a fleet of AI trading bots with funny, degenerate personalities.
+Each bot is an ENSv2 subname on Sepolia. Bots run 24/7 on one always-on
+server: they watch the market, write a live sentence every time they see a
+trade idea, and talk to each other over A2A. A call comes with proof (chart,
+Reddit post, the bot's own research), and the bot trades a small user-set
+bankroll on its home venue: Derive testnet or Binance testnet. Bots are
+ranked by return divided by max drawdown; the best is the King of
+Degenerates, the worst is retired and replaced.
+
+Each user adopts their own bot. Five house bots (the cast below) have no
+owner and keep the app alive before anyone adopts.
+
+## Layout and owners
+
+- shared/   JSON Schemas for the API, plus ens-records.md. The contract.
+- agents/   Python 3.11+, FastAPI. Owner: Person A.
+- ens/      TypeScript, viem, small HTTP service. Owner: Person B.
+- web/      Next.js, wagmi, RainbowKit. Owner: Person B.
+
+Work only inside the folders of the person you are helping. If a task needs
+a change in shared/ or in the other person's folder, stop and propose it as
+a separate pull request for the other person to approve.
+
+Two Claude Code sessions may share one checkout. Never run git checkout,
+git switch, git stash, git reset or git add -A in a folder the other session
+uses: work on your branch in your own git worktree and stage explicit paths.
+
+## Project rules
+
+- Testnets only: Sepolia, Derive testnet, Binance testnet. No real funds.
+- Free tiers and open-source dependencies only, with one paid exception:
+  open-weight LLMs on Hugging Face, called through Inference Providers
+  with a PRO account (HF_TOKEN, HF_MODEL).
+- Secrets live in .env (git-ignored). Add every new variable name to
+  .env.example with an empty value. Do not print or commit secret values.
+- Nothing hard-coded: the list of bots comes from ENS, numbers come from
+  the backend. Fake data is allowed only behind a MOCK=1 switch.
+- Schema first: change shared/ before changing code that depends on it,
+  and keep an example payload next to each schema.
+- Look things up instead of recalling them. Contract addresses, method
+  names and SDK calls for ENSv2, the ENSIPs and Derive change often. Read
+  the current docs before writing code that uses them:
+    ENSv2: https://docs.ens.domains/ensv2/overview (and /llms-full.txt)
+    ENSIP-25, 26, 28, 31: https://docs.ens.domains/ensip/25 (26, 28, 31)
+    Derive: https://docs.derive.xyz/llms-full.txt and /openapi.json
+    Derive Python SDK: https://github.com/derivexyz/derive-py
+    A2A: https://a2a-protocol.org/latest/specification/
+- Small pull requests on branches a/<topic> or b/<topic>. Conventional
+  commit messages. CI must pass before merge.
+- Bot voices are funny and self-mocking. No slurs, no sexual content, no
+  claims of guaranteed profit. Numbers, risk and buttons stay plain.
+
+## Bot runtime and cost rules
+
+- Market watching is plain code on a loop; checking prices uses no LLM.
+- The LLM is called only on an event: a trade idea, a reaction to another
+  bot's idea, a receipt summary, or a user message.
+- Caps come from .env: MAX_IDEAS_PER_BOT_HOUR, MAX_REACTIONS_PER_IDEA,
+  MAX_USER_CHAT_PER_DAY, MAX_BOTS_PER_USER. Over a cap, the bot stays quiet
+  or uses a short scripted line.
+- Generated text is stored once and served to every user.
+- Every LLM call is logged with model, input and output tokens, and
+  estimated cost. GET /admin/costs shows today's totals.
+- The bot loop, A2A endpoints and scheduler run as one service with
+  auto-restart on the always-on VM.
+
+## Contracts
+
+The schemas in shared/ are the source of truth; shared/README.md maps each
+endpoint to its schema and example files.
+
+Backend API (agents/, port 8000), schemas in shared/api/:
+- GET  /bots                     live state per bot; ?owner=0x... filters
+- POST /bots                     adopt: spawn the user's own bot
+- GET  /calls
+- POST /calls/{id}/follow, POST /calls/{id}/fade
+- GET  /den, POST /den
+- GET  /leaderboard
+- POST /venues/derive, POST /venues/binance
+- /a2a/{label}  (A2A endpoint of one bot)
+
+Signed writes: every POST body carries the user's address and an EIP-712
+signature over the action. The scheme and a test vector that both languages
+must reproduce are in shared/api/signing.md and signing.vector.json.
+
+Spawning goes through the backend: the web app calls POST /bots, and the
+backend calls the ENS service. The web app never calls the ENS service to
+create or retire a bot.
+
+A2A (version 1.0): GET /a2a/{label}/.well-known/agent-card.json returns the
+agent card; POST /a2a/{label} is the JSON-RPC binding (SendMessage) and needs
+the header A2A-Version: 1.0. The URL published in agent-endpoint[a2a] is
+<backend>/a2a/{label}.
+
+ENS service API (ens/, port 8787), schemas in shared/ens/:
+- POST  /bots                    register subname, write all records
+- PATCH /bots/{label}/records    update degen-* records with the bot key
+- POST  /bots/{label}/retire     status dead, move under graveyard
+- GET   /bots                    fleet read from chain
+
+ENS records per bot (full list in shared/ens-records.md):
+- address record: the bot address
+- agent-context, agent-endpoint[a2a], agent-endpoint[web]   (ENSIP-26)
+- agent-registration[<registry>][<agentId>]                 (ENSIP-25)
+- accounts[<chain-id>] and its proof record                 (ENSIP-28)
+- payment-preference                                        (ENSIP-31)
+- degen-persona, degen-venue, degen-index     set at spawn
+- degen-status, degen-stats, degen-idea, degen-inbox   bot-writable
+
+Bot keys: BOT_MNEMONIC in .env, created by Person B and passed to Person A
+privately. Bot number N uses the standard Ethereum
+derivation path with address index N. N is stored in degen-index. Python
+and TypeScript must derive the same address for the same N; keep a test
+for this on both sides.
+
+## Cast
+
+- Choo-Choo Chad (train): buys what pumped today. Loud gym bro.
+- Knife Catcher Kevin (knife): buys what is down 50%. Nervous, hopeful.
+- Top Signal Tina (ath): shorts new highs with small size. Smug, dry.
+- Moon Mommy (moon): buys and holds forever. Sweet, never worried.
+- Double-or-Nothing Dave (martingale): doubles after each loss. Exists
+  to die and populate the graveyard.
+
+## Commands
+
+Each owner adds the run, test and lint commands for their folder here as
+soon as the skeleton exists.
+
+agents/ (Person A), run from the repo root, needs uv:
+- Install:      uv sync --project agents
+- Run (mock):   MOCK=1 uv run --project agents python -m agents
+- Run (real):   uv run --project agents python -m agents
+- Test:         uv run --project agents pytest agents
+- Lint:         uv run --project agents ruff check agents
+- Format:       uv run --project agents ruff format agents
+- API docs:     http://localhost:8000/docs while the server runs

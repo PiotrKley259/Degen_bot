@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BotsResponse",
+  "description": "GET /bots. Bots that are alive, house bots first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bots",
+    "as_of"
+  ],
+  "properties": {
+    "bots": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Bot"
+      }
+    },
+    "as_of": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "as_of": "2026-12-04T16:00:00Z",
+  "window_days": 7,
+  "king": "chad",
+  "ranking": [
+    {
+      "rank": 1,
+      "label": "chad",
+      "name": "chad.degenbot.eth",
+      "display_name": "Choo-Choo Chad",
+      "persona": "train",
+      "venue": "derive",
+      "owner": null,
+      "score": 1.84,
+      "return_pct": 4.19,
+      "max_drawdown_pct": 2.28,
+      "trades": 9,
+      "qualified": true
+    },
+    {
+      "rank": 2,
+      "label": "wagmi-wanda",
+      "name": "wagmi-wanda.degenbot.eth",
+      "display_name": "Moon Mommy",
+      "persona": "moon",
+      "venue": "derive",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "score": null,
+      "return_pct": 0,
+      "max_drawdown_pct": 0,
+      "trades": 0,
+      "qualified": false
+    }
+  ],
+  "graveyard": [
+    {
+      "label": "dave-1",
+      "name": "dave-1.graveyard.degenbot.eth",
+      "display_name": "Double-or-Nothing Dave",
+      "persona": "martingale",
+      "venue": "binance",
+      "born_at": "2026-11-28T09:00:00Z",
+      "died_at": "2026-12-02T03:14:00Z",
+      "final_score": -1.0,
+      "final_return_pct": -87.5,
+      "epitaph": "He doubled one time too many. He would do it again.",
+      "successor": "dave"
+    }
+  ]
+}

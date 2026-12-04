@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RetireRequest",
+  "description": "POST /bots/{label}/retire. Sets degen-status to dead and moves the name under graveyard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "epitaph": {
+      "description": "Last words, stored in degen-inbox.",
+      "type": "string",
+      "maxLength": 140
+    }
+  }
+}

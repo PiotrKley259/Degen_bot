@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DenPostResponse",
+  "description": "The stored user message and the bot's reply.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message",
+    "reply"
+  ],
+  "properties": {
+    "message": {
+      "$ref": "common.schema.json#/$defs/DenMessage"
+    },
+    "reply": {
+      "$ref": "common.schema.json#/$defs/DenMessage"
+    }
+  }
+}

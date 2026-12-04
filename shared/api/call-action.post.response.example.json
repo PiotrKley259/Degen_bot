@@ -1,0 +1,19 @@
+{
+  "id": "act_0003",
+  "call_id": "call_0007",
+  "action": "follow",
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "status": "placed",
+  "reason": null,
+  "order": {
+    "venue": "derive",
+    "venue_order_id": "0x8f3a-mock",
+    "instrument": "ETH-PERP",
+    "side": "long",
+    "size": 0.0376,
+    "price": 1595.4,
+    "notional_usd": 59.97,
+    "leverage": 3,
+    "placed_at": "2026-12-04T16:00:00Z"
+  }
+}

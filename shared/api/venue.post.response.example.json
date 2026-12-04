@@ -1,0 +1,10 @@
+{
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "bot": "wagmi-wanda",
+  "venue": "derive",
+  "status": "linked",
+  "session_key": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+  "can_trade": true,
+  "can_withdraw": false,
+  "message": "Session key found on Derive. The bot can trade and cannot withdraw."
+}

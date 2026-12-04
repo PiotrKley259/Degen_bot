@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VenueLink",
+  "description": "Result of linking a venue account to a bot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "bot",
+    "venue",
+    "status",
+    "session_key",
+    "can_trade",
+    "can_withdraw",
+    "message"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "bot": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "venue": {
+      "$ref": "common.schema.json#/$defs/Venue"
+    },
+    "status": {
+      "description": "pending: Derive does not list the bot address as a session key yet.",
+      "type": "string",
+      "enum": [
+        "linked",
+        "pending",
+        "rejected"
+      ]
+    },
+    "session_key": {
+      "description": "Derive only: the bot address to register.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Address"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "can_trade": {
+      "type": "boolean"
+    },
+    "can_withdraw": {
+      "description": "Must be false. Null when the venue does not report it.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

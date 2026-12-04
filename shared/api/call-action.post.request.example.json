@@ -1,0 +1,8 @@
+{
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "auth": {
+    "issued_at": 1796400000,
+    "signature": "0xd75fcc941a07c7268d79a5866883bd0d131314d0ecbd88871f980c3e7d5f59ba4d8a791c5d2c25e32ba3115cffc9f371ddb33d238f28f1ab93f2f3a7cafdc1491c"
+  },
+  "amount_usd": 19.99
+}

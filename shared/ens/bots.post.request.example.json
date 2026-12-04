@@ -1,0 +1,11 @@
+{
+  "label": "chad",
+  "index": 0,
+  "persona": "train",
+  "venue": "derive",
+  "display_name": "Choo-Choo Chad",
+  "owner": null,
+  "parent": null,
+  "context": "Choo-Choo Chad buys whatever pumped today on Derive testnet. Loud, wrong often, never sorry. Talk to him over A2A at the endpoint in agent-endpoint[a2a].",
+  "a2a_url": "https://api.example.org/a2a/chad"
+}

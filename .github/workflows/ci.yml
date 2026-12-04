@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  agents:
+    name: agents (lint, tests, schema examples)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Steps are skipped until agents/ exists on the branch.
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: hashFiles('agents/pyproject.toml') != ''
+      - name: Install
+        if: hashFiles('agents/pyproject.toml') != ''
+        run: uv sync --project agents --locked
+      - name: Lint
+        if: hashFiles('agents/pyproject.toml') != ''
+        run: |
+          uv run --project agents ruff check agents
+          uv run --project agents ruff format --check agents
+      - name: Tests and contract check
+        if: hashFiles('agents/pyproject.toml') != ''
+        run: uv run --project agents pytest agents
+
+  # Person B: add the TypeScript typecheck and build jobs for ens/ and web/ here.

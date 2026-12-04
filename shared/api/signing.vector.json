@@ -1,0 +1,170 @@
+{
+  "description": "Signatures both languages must reproduce. The signer is account 0 of the public test mnemonic below (the default Hardhat and Anvil mnemonic). Never fund it.",
+  "mnemonic": "test test test test test test test test test test test junk",
+  "path": "m/44'/60'/0'/0/0",
+  "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "domain": {
+    "name": "DegenBot",
+    "version": "1",
+    "chainId": 11155111
+  },
+  "types": {
+    "Adopt": [
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "persona",
+        "type": "string"
+      },
+      {
+        "name": "venue",
+        "type": "string"
+      },
+      {
+        "name": "bankrollCents",
+        "type": "uint256"
+      },
+      {
+        "name": "maxBetCents",
+        "type": "uint256"
+      },
+      {
+        "name": "mode",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ],
+    "LinkDerive": [
+      {
+        "name": "bot",
+        "type": "string"
+      },
+      {
+        "name": "wallet",
+        "type": "address"
+      },
+      {
+        "name": "subaccountId",
+        "type": "uint256"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ],
+    "LinkBinance": [
+      {
+        "name": "bot",
+        "type": "string"
+      },
+      {
+        "name": "apiKey",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ],
+    "CallAction": [
+      {
+        "name": "callId",
+        "type": "string"
+      },
+      {
+        "name": "action",
+        "type": "string"
+      },
+      {
+        "name": "amountCents",
+        "type": "uint256"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ],
+    "DenPost": [
+      {
+        "name": "to",
+        "type": "string"
+      },
+      {
+        "name": "text",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "primaryType": "Adopt",
+      "message": {
+        "label": "wagmi-wanda",
+        "persona": "moon",
+        "venue": "derive",
+        "bankrollCents": 25000,
+        "maxBetCents": 2500,
+        "mode": "ask_first",
+        "issuedAt": 1796400000
+      },
+      "signature": "0xe9a2e0d02b8e032c02fc439aea4e58dced05aa1bfbee505d3795a2773d0524d81e88b64598e60e1c58f9e49d6d79feec47a6367b04b350baab8c3f62de600cb11c"
+    },
+    {
+      "primaryType": "LinkDerive",
+      "message": {
+        "bot": "wagmi-wanda",
+        "wallet": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "subaccountId": 30769,
+        "issuedAt": 1796400000
+      },
+      "signature": "0xc3a2e969215abf2d9b4eec587845da43708674edfe205781f78731b47cde5392611c6cdea5df61fbd1d14ca4fef8be0b518052edd80313b4fe42168b31ad449c1c"
+    },
+    {
+      "primaryType": "LinkBinance",
+      "message": {
+        "bot": "wagmi-wanda",
+        "apiKey": "EXAMPLEKEY0000000000000000000000000000000000000000000000000000000",
+        "issuedAt": 1796400000
+      },
+      "signature": "0x14f32fcc55028d79aeb5c8d4805894479466514740ed30ec286f8cd8ceb3d09839994d2f76aec71a5b3b788262e4791a085c1000438e1cbff5ec13c3454a0ca11b"
+    },
+    {
+      "primaryType": "CallAction",
+      "message": {
+        "callId": "call_0007",
+        "action": "follow",
+        "amountCents": 1999,
+        "issuedAt": 1796400000
+      },
+      "signature": "0xd75fcc941a07c7268d79a5866883bd0d131314d0ecbd88871f980c3e7d5f59ba4d8a791c5d2c25e32ba3115cffc9f371ddb33d238f28f1ab93f2f3a7cafdc1491c"
+    },
+    {
+      "primaryType": "DenPost",
+      "message": {
+        "to": "chad",
+        "text": "Chad, is this the top?",
+        "issuedAt": 1796400000
+      },
+      "signature": "0x877001440256710ff7c1e02686f31fc1f9af40b9a7214b87468988bc104a9e3f7e8aef3578cf232ec4be31d4146fdf131c3268c5f528787d9e01b9073cd4ce161c"
+    },
+    {
+      "primaryType": "CallAction",
+      "message": {
+        "callId": "call_0007",
+        "action": "fade",
+        "amountCents": 0,
+        "issuedAt": 1796400000
+      },
+      "signature": "0x30a314eb8ceb683d1b0346353e109d6f3a6768f17efcfa16ba5eefd7f42e1b6133f22f2aa7cc399fa2d6461b9c5f378e3f6e1399b26e29ad57bedd1e3c7ad93c1c"
+    }
+  ]
+}

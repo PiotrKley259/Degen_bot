@@ -1,0 +1,9 @@
+{
+  "user": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "auth": {
+    "issued_at": 1796400000,
+    "signature": "0x877001440256710ff7c1e02686f31fc1f9af40b9a7214b87468988bc104a9e3f7e8aef3578cf232ec4be31d4146fdf131c3268c5f528787d9e01b9073cd4ce161c"
+  },
+  "to": "chad",
+  "text": "Chad, is this the top?"
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpawnRequest",
+  "description": "POST /bots. Called by the backend only. Registers <label>.<project> and writes the full record set.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "index",
+    "persona",
+    "venue",
+    "display_name",
+    "context",
+    "a2a_url"
+  ],
+  "properties": {
+    "label": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "index": {
+      "description": "Key number N. The service derives the bot key from BOT_MNEMONIC.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "persona": {
+      "$ref": "common.schema.json#/$defs/Persona"
+    },
+    "venue": {
+      "$ref": "common.schema.json#/$defs/Venue"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "owner": {
+      "description": "Wallet of the adopting user. Null or left out for a house bot.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Address"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "parent": {
+      "description": "Label of the bot this one was bred from, if any.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Label"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "context": {
+      "description": "Text for the agent-context record.",
+      "type": "string"
+    },
+    "a2a_url": {
+      "description": "Value for agent-endpoint[a2a].",
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}

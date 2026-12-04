@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RecordsPatchResponse",
+  "description": "The transaction that wrote the records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "name",
+    "tx_hash"
+  ],
+  "properties": {
+    "label": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "name": {
+      "type": "string"
+    },
+    "tx_hash": {
+      "$ref": "common.schema.json#/$defs/TxHash"
+    }
+  }
+}

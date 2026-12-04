@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CallActionRequest",
+  "description": "POST /calls/{id}/follow and POST /calls/{id}/fade. Signed as CallAction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    },
+    "amount_usd": {
+      "description": "Bet size, at most two decimals. Left out: the user's max bet.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

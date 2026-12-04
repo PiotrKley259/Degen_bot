@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdoptResponse",
+  "description": "The new bot. Its address is the session key to register on Derive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bot"
+  ],
+  "properties": {
+    "bot": {
+      "$ref": "common.schema.json#/$defs/Bot"
+    }
+  }
+}

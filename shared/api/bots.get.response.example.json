@@ -1,0 +1,76 @@
+{
+  "bots": [
+    {
+      "label": "chad",
+      "name": "chad.degenbot.eth",
+      "display_name": "Choo-Choo Chad",
+      "persona": "train",
+      "venue": "derive",
+      "address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+      "index": 0,
+      "owner": null,
+      "linked": false,
+      "limits": null,
+      "status": "alive",
+      "mood": "hyped",
+      "position": {
+        "call_id": "call_0007",
+        "asset": "ETH",
+        "instrument": "ETH-PERP",
+        "market": "perp",
+        "side": "long",
+        "leverage": 3,
+        "size": 0.047,
+        "notional_usd": 75.0,
+        "entry_price": 1595.4,
+        "mark_price": 1611.2,
+        "unrealized_pnl_usd": 0.74,
+        "opened_at": "2026-12-04T15:00:00Z"
+      },
+      "pnl": {
+        "realized_usd": 41.2,
+        "unrealized_usd": 0.74,
+        "total_usd": 41.94,
+        "return_pct": 4.19
+      },
+      "score": 1.84,
+      "rank": 1,
+      "is_king": true,
+      "last_call_id": "call_0007",
+      "born_at": "2026-11-28T09:00:00Z",
+      "updated_at": "2026-12-04T16:00:00Z"
+    },
+    {
+      "label": "wagmi-wanda",
+      "name": "wagmi-wanda.degenbot.eth",
+      "display_name": "Moon Mommy",
+      "persona": "moon",
+      "venue": "derive",
+      "address": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+      "index": 5,
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "linked": false,
+      "limits": {
+        "bankroll_usd": 250,
+        "max_bet_usd": 25,
+        "mode": "ask_first"
+      },
+      "status": "alive",
+      "mood": "calm",
+      "position": null,
+      "pnl": {
+        "realized_usd": 0,
+        "unrealized_usd": 0,
+        "total_usd": 0,
+        "return_pct": 0
+      },
+      "score": null,
+      "rank": null,
+      "is_king": false,
+      "last_call_id": null,
+      "born_at": "2026-12-04T16:00:00Z",
+      "updated_at": "2026-12-04T16:00:00Z"
+    }
+  ],
+  "as_of": "2026-12-04T16:00:00Z"
+}

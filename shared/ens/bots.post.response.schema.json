@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpawnResponse",
+  "description": "The registered bot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "name",
+    "address",
+    "index",
+    "agent_id",
+    "tx_hashes"
+  ],
+  "properties": {
+    "label": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "name": {
+      "type": "string"
+    },
+    "address": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "agent_id": {
+      "description": "Id in the ERC-8004 agent registry. Null if not registered.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tx_hashes": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/TxHash"
+      }
+    }
+  }
+}

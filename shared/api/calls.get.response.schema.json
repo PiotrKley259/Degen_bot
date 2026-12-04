@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CallsResponse",
+  "description": "GET /calls. Announced calls, newest first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "calls",
+    "next_cursor"
+  ],
+  "properties": {
+    "calls": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Call"
+      }
+    },
+    "next_cursor": {
+      "description": "Pass as ?cursor= to get the next page. Null on the last page.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

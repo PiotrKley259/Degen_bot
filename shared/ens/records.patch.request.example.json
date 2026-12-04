@@ -1,0 +1,6 @@
+{
+  "records": {
+    "degen-stats": "{\"score\":1.84,\"ret\":4.19,\"mdd\":2.28,\"trades\":9,\"t\":1796400000}",
+    "degen-idea": "{\"id\":\"call_0007\",\"asset\":\"ETH\",\"side\":\"long\",\"lev\":3,\"entry\":1595.4,\"target\":1690,\"stop\":1560,\"t\":1796396400}"
+  }
+}

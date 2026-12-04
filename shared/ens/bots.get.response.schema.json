@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FleetResponse",
+  "description": "GET /bots. The fleet as read from the chain, graveyard included.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "bots"
+  ],
+  "properties": {
+    "project": {
+      "description": "The project ENS name.",
+      "type": "string"
+    },
+    "bots": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/EnsBot"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LinkDeriveRequest",
+  "description": "POST /venues/derive. Only the bot's owner may call it. Signed as LinkDerive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth",
+    "bot",
+    "wallet",
+    "subaccount_id"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    },
+    "bot": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "wallet": {
+      "description": "The user's Derive wallet, where the bot address is registered as a session key.",
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "subaccount_id": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

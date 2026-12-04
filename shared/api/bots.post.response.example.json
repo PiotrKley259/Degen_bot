@@ -1,0 +1,33 @@
+{
+  "bot": {
+    "label": "wagmi-wanda",
+    "name": "wagmi-wanda.degenbot.eth",
+    "display_name": "Moon Mommy",
+    "persona": "moon",
+    "venue": "derive",
+    "address": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+    "index": 5,
+    "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "linked": false,
+    "limits": {
+      "bankroll_usd": 250,
+      "max_bet_usd": 25,
+      "mode": "ask_first"
+    },
+    "status": "alive",
+    "mood": "calm",
+    "position": null,
+    "pnl": {
+      "realized_usd": 0,
+      "unrealized_usd": 0,
+      "total_usd": 0,
+      "return_pct": 0
+    },
+    "score": null,
+    "rank": null,
+    "is_king": false,
+    "last_call_id": null,
+    "born_at": "2026-12-04T16:00:00Z",
+    "updated_at": "2026-12-04T16:00:00Z"
+  }
+}

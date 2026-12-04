@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CallActionResponse",
+  "description": "The outcome of a follow or fade.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "call_id",
+    "action",
+    "user",
+    "status",
+    "reason",
+    "order"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "call_id": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "follow",
+        "fade"
+      ]
+    },
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "placed",
+        "rejected"
+      ]
+    },
+    "reason": {
+      "description": "Why the trade was rejected. Null when placed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "order": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Order"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

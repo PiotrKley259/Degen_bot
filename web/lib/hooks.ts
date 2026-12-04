@@ -17,7 +17,15 @@ const REFRESH = 30_000
 export const useEnsFleet = () => useQuery({ queryKey: ['ens', 'fleet'], queryFn: () => readFleet(ensClient()), staleTime: REFRESH, refetchInterval: 60_000 })
 export const useBackendBots = () => useQuery({ queryKey: ['api', 'bots'], queryFn: () => api.bots(), refetchInterval: REFRESH })
 /** What can be adopted right now: personalities, the assets each venue lists, and the caps. */
-export const useOptions = () => useQuery({ queryKey: ['api', 'options'], queryFn: () => api.options(), staleTime: 5 * 60_000, retry: 1 })
+/** What can be chosen at adoption. Just after a backend restart the asset lists are empty until prices load: ask again until they are there. */
+export const useOptions = () =>
+  useQuery({
+    queryKey: ['api', 'options'],
+    queryFn: () => api.options(),
+    staleTime: 5 * 60_000,
+    retry: 1,
+    refetchInterval: (q) => (q.state.data?.venues.some((v) => v.assets.length === 0) ? 20_000 : false),
+  })
 export const useLeaderboard = () => useQuery({ queryKey: ['api', 'leaderboard'], queryFn: () => api.leaderboard(), refetchInterval: REFRESH })
 export const useCalls = (q: Parameters<typeof api.calls>[0] = {}) =>
   useQuery({ queryKey: ['api', 'calls', q], queryFn: () => api.calls(q), refetchInterval: REFRESH })

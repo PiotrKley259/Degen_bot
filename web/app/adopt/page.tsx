@@ -233,7 +233,9 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
           <fieldset>
             <legend className="text-sm font-medium">What it watches</legend>
             {listed.length === 0 ? (
-              <p className="mt-1 text-sm text-muted">This venue lists nothing to choose from right now: it watches whatever the venue offers.</p>
+              <p className="mt-1 text-sm text-muted" role="status">
+                The list for this venue is not loaded yet; it usually takes a minute after the backend restarts and appears here by itself. Adopt now and your degen watches everything the venue offers.
+              </p>
             ) : (
               <>
                 <div className="mt-2 flex flex-wrap gap-2">

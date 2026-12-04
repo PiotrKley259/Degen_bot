@@ -92,15 +92,16 @@ async def test_derive_tiny_order_round_trip():
             access = await venue.access()
             assert access.can_trade, access.detail
             assert access.can_withdraw is False, access.detail
-            price = await venue.get_price("ETH-PERP")
-            before = held(await venue.get_positions(), "ETH-PERP")
-            # Derive's minimum is 0.1 ETH: the smallest order there is.
-            order = await venue.place_order("ETH-PERP", "perp", "long", 0.105 * price, 1)
-            assert order.size >= 0.1
-            assert held(await venue.get_positions(), "ETH-PERP") == pytest.approx(
-                before + order.size
-            )
-            await venue.close_position("ETH-PERP", "perp", "long", order.size)
-            assert held(await venue.get_positions(), "ETH-PERP") == pytest.approx(before)
+            market = SETTINGS.derive_test_instrument
+            price = await venue.get_price(market)
+            before = held(await venue.get_positions(), market)
+            # A little above the minimum order size (0.1 ETH on ETH-PERP, 0.1 NVDA on NVDA-PERP).
+            details = await venue._rpc("public/get_instrument", {"instrument_name": market})
+            minimum = float(details["minimum_amount"])
+            order = await venue.place_order(market, "perp", "long", 1.05 * minimum * price, 1)
+            assert order.size >= minimum
+            assert held(await venue.get_positions(), market) == pytest.approx(before + order.size)
+            await venue.close_position(market, "perp", "long", order.size)
+            assert held(await venue.get_positions(), market) == pytest.approx(before)
         finally:
             await venue.close()

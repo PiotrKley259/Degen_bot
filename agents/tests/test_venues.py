@@ -304,6 +304,7 @@ class DeriveApi:
         self.requests: list[httpx.Request] = []
         self.wallets = [WALLET]
         self.keys = [self.key(["trade:orderbook:perp"])]
+        self.universe = 1  # of the subaccount; the instruments are in universe 1
 
     def key(self, scopes, subaccounts=(), expiry=None, address=None):
         return {
@@ -325,7 +326,13 @@ class DeriveApi:
         if method == "public/get_ticker":
             return ok({"M": "1552.84", "I": "1552.56", "minp": "1522.41", "maxp": "1583.9"})
         if method == "public/get_instrument":
-            return ok({"amount_step": "0.001", "minimum_amount": "0.1", "tick_size": "0.01"})
+            return ok(
+                {"amount_step": "0.001", "minimum_amount": "0.1", "tick_size": "0.01",
+                 "risk_universe_id": 1}
+            )  # fmt: skip
+        if method == "public/get_risk_universes":
+            return ok([{"risk_universe_id": 1, "name": "PRIME"},
+                       {"risk_universe_id": 4, "name": "RWA"}])  # fmt: skip
         if method == "public/get_wallets_from_session_key":
             assert body == {"public_session_key": self.signer.address}
             if not self.wallets:
@@ -341,7 +348,9 @@ class DeriveApi:
                  "average_price": "0", "mark_price": "50000", "unrealized_pnl": "0"},
             ]})  # fmt: skip
         if method == "private/get_subaccount":
-            return ok({"subaccount_id": 9, "subaccount_value": "812.5"})
+            return ok(
+                {"subaccount_id": 9, "subaccount_value": "812.5", "risk_universe_id": self.universe}
+            )
         return httpx.Response(200, json={"error": {"code": -32601, "message": "Method not found"}})
 
 
@@ -404,7 +413,8 @@ async def test_derive_reads_the_session_key_scopes(
     access = await derive.access()
     assert (access.can_trade, access.can_withdraw) == (can_trade, can_withdraw)
     assert word in access.detail
-    assert derive_api.requests[-1].headers["X-DeriveWallet"] == WALLET  # a private call
+    listed = next(r for r in derive_api.requests if r.url.path.endswith("private/session_keys"))
+    assert listed.headers["X-DeriveWallet"] == WALLET  # a private call
 
 
 async def test_derive_rejects_a_key_for_another_subaccount_or_an_expired_one(derive, derive_api):
@@ -431,6 +441,24 @@ async def test_derive_market_order_is_sized_and_capped_at_one_percent(derive, sd
     await derive.place_order("ETH-PERP", "perp", "short", 200.0, 3)
     assert sdk.orders[-1]["direction"] == "sell"
     assert sdk.orders[-1]["limit_price"] == Decimal("1552.84") * Decimal("0.99")
+
+
+async def test_derive_refuses_a_market_outside_the_subaccounts_risk_universe(
+    derive, derive_api, sdk
+):
+    derive_api.universe = 4  # seen for real: an RWA subaccount asked to trade ETH-PERP
+    with pytest.raises(VenueError) as caught:
+        await derive.place_order("ETH-PERP", "perp", "long", 200.0, 3)
+    assert str(caught.value) == (
+        "Derive subaccount 9 is in the RWA risk universe and cannot trade ETH-PERP, which is "
+        "in the PRIME universe. Link a subaccount of the PRIME universe to trade it."
+    )
+    assert sdk.orders == []  # nothing was sent to the exchange
+    access = await derive.access()
+    assert access.can_trade and "Derive's RWA risk universe" in access.detail
+
+    derive_api.universe = 1
+    assert (await derive.place_order("ETH-PERP", "perp", "long", 200.0, 3)).size > 0
 
 
 async def test_derive_minimum_order_and_unfilled_orders(derive, sdk):

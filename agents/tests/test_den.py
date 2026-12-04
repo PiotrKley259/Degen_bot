@@ -137,6 +137,16 @@ async def test_without_the_llm_reactions_are_scripted(world):
     assert reactions[0].text == "Not touching that, Choo-Choo Chad, but I do admire the confidence."
 
 
+async def test_a_reaction_with_invented_numbers_is_replaced(world):
+    world.model.reaction = "Sweet of you. 5,065.2 is cute."  # seen live: a mangled price
+    await world.step("chad")
+    await world.runtime.den.idle()
+    reactions = world.repo.reactions(world.repo.last_call("chad").id)
+    assert {r.text for r in reactions} == {
+        "Not touching that, Choo-Choo Chad, but I do admire the confidence."
+    }
+
+
 async def test_bots_missing_from_ens_or_unreachable_are_skipped(world):
     await world.ens.retire("kevin")
     world.ens.bots["tina"].records["agent-endpoint[a2a]"] = "http://test/a2a/nobody-home"

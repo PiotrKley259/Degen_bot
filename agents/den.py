@@ -25,7 +25,7 @@ from agents.api.errors import not_found
 from agents.bots import persona_for
 from agents.bots import voice as voices
 from agents.config import Settings
-from agents.engine import Engine
+from agents.engine import Engine, numbers_ok
 from agents.ens.client import EnsBot, EnsError
 from agents.fleet import Fleet
 from agents.keys import bot_account
@@ -89,6 +89,16 @@ class Den:
         self._clock = clock
         self._mnemonic = settings.bot_mnemonic.get_secret_value()
         self._tasks: set[asyncio.Task] = set()
+
+    async def _say(self, bot: str, purpose: str, messages: list[dict[str, str]]) -> str | None:
+        """The LLM's line, or None if it is unusable or uses numbers it was not given."""
+        said = voices.clean(await self.llm.say(bot, purpose, messages))
+        if said and not numbers_ok(said, messages[1]["content"]):
+            log.info(
+                "%s: the LLM used numbers it was not given in a %s; line dropped", bot, purpose
+            )
+            return None
+        return said
 
     # ------------------------------------------------------------ pitching
 
@@ -213,12 +223,10 @@ class Den:
         theirs = sender.json_record("degen-stats")
         stance = choose_stance(self.fleet.stats_of(bot), theirs if isinstance(theirs, dict) else {})
         sender_name = (sender.json_record("degen-persona") or {}).get("name") or sender.label
-        said = voices.clean(
-            await self.llm.say(
-                label,
-                "reaction",
-                voices.reaction_messages(persona, stance, text, sender_name, record_text(theirs)),
-            )
+        said = await self._say(
+            label,
+            "reaction",
+            voices.reaction_messages(persona, stance, text, sender_name, record_text(theirs)),
         )
         line = said or voices.scripted_reaction(stance, sender_name)
         now = int(self._clock())
@@ -259,12 +267,8 @@ class Den:
         message = self.repo.add_message(now, "chat", text, author_address=user, to_label=to)
         reply = None
         if used < self.settings.max_user_chat_per_day:
-            reply = voices.clean(
-                await self.llm.say(
-                    bot.label,
-                    "chat",
-                    voices.reply_messages(persona, text, self._situation(bot)),
-                )
+            reply = await self._say(
+                bot.label, "chat", voices.reply_messages(persona, text, self._situation(bot))
             )
         answer = self.repo.add_message(
             int(self._clock()), "reply", reply or voices.scripted_line(persona, text),

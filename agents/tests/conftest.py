@@ -38,3 +38,8 @@ def alice() -> Signer:
 @pytest.fixture(scope="session")
 def bob() -> Signer:
     return Signer(1)
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"

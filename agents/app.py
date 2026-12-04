@@ -1,6 +1,7 @@
 """The FastAPI application: routes, CORS and error bodies in the shared shape."""
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +16,7 @@ from agents.backend.base import Backend
 from agents.backend.live import LiveBackend
 from agents.backend.mock import MockBackend
 from agents.config import Settings, get_settings
+from agents.runtime import Runtime
 
 log = logging.getLogger("agents")
 
@@ -29,12 +31,28 @@ def create_app(
     verifier: SignatureVerifier | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Live mode only: the market watcher and, later, the bots. MOCK=1 runs nothing.
+        runtime = None if settings.mock else Runtime(settings)
+        app.state.runtime = runtime
+        if runtime is not None:
+            await runtime.start()
+        try:
+            yield
+        finally:
+            if runtime is not None:
+                await runtime.stop()
+
     app = FastAPI(
         title="DegenBot backend",
         version="0.1.0",
         description="Contract: shared/api/ in the repository. Writes are signed: signing.md.",
+        lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.runtime = None
     app.state.backend = backend or (MockBackend(settings) if settings.mock else LiveBackend())
     app.state.verifier = verifier or SignatureVerifier()
 

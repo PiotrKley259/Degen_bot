@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "eth-account>=0.14.0",
     "fastapi>=0.165.1",
+    "httpx2>=2.18.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "uvicorn[standard]>=0.55.0",
@@ -13,7 +14,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.0",
     "jsonschema>=4.26.0",
     "pytest>=9.2.0",
     "rfc3339-validator>=0.1.4",

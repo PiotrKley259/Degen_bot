@@ -45,8 +45,15 @@ CursorQuery = Annotated[str | None, Query(max_length=64)]
 
 
 @router.get("/health", tags=["service"])
-async def health(request: Request) -> dict[str, str | bool]:
-    return {"status": "ok", "mock": request.app.state.settings.mock}
+async def health(request: Request) -> dict:
+    """Liveness plus, in live mode, the state of every background task and data source."""
+    body: dict = {"status": "ok", "mock": request.app.state.settings.mock}
+    runtime = request.app.state.runtime
+    if runtime is not None:
+        body.update(runtime.health())
+        if not all(body["tasks"].values()):
+            body["status"] = "degraded"
+    return body
 
 
 # ---------------------------------------------------------------- bots

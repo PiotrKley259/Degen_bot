@@ -29,14 +29,16 @@ def create_app(
     settings: Settings | None = None,
     backend: Backend | None = None,
     verifier: SignatureVerifier | None = None,
+    runtime: Runtime | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
 
+    # Live mode only: the market watcher and the bots. MOCK=1 runs nothing.
+    if runtime is None and backend is None and not settings.mock:
+        runtime = Runtime(settings)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # Live mode only: the market watcher and, later, the bots. MOCK=1 runs nothing.
-        runtime = None if settings.mock else Runtime(settings)
-        app.state.runtime = runtime
         if runtime is not None:
             await runtime.start()
         try:
@@ -52,8 +54,10 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = settings
-    app.state.runtime = None
-    app.state.backend = backend or (MockBackend(settings) if settings.mock else LiveBackend())
+    app.state.runtime = runtime
+    app.state.backend = backend or (
+        MockBackend(settings) if runtime is None else LiveBackend(runtime)
+    )
     app.state.verifier = verifier or SignatureVerifier()
 
     app.add_middleware(

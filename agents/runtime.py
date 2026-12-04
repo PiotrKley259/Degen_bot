@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+from dataclasses import dataclass
 
 import httpx2 as httpx
 
@@ -13,8 +14,20 @@ from agents.data.http import new_client
 from agents.data.market import ChartSource, MarketState, MarketWatcher
 from agents.data.posts import CryptoPanic, NewsFeeds, PostFinder, Reddit
 from agents.db import Store
+from agents.engine import Engine
+from agents.llm import LLM
+from agents.repo import Repo
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Standing:
+    """A bot's place in the ranking. Empty until the scoring job has run."""
+
+    score: float | None = None
+    rank: int | None = None
+    is_king: bool = False
 
 
 class Runtime:
@@ -24,6 +37,7 @@ class Runtime:
         self.settings = settings
         self.client = client or new_client()
         self.store = Store(settings.database_file)
+        self.repo = Repo(self.store)
         self.market = MarketState()
         binance = BinanceMarketData(
             self.client, settings.binance_spot_base_url, settings.binance_futures_base_url
@@ -43,7 +57,13 @@ class Runtime:
             CryptoPanic(self.client, settings.cryptopanic_token),
             NewsFeeds(self.client, settings.news_feed_list),
         )
+        self.llm = LLM(settings, self.repo, http=self.client)
+        self.engine = Engine(settings, self.repo, self.market, self.charts, self.posts, self.llm)
+        self.watcher.subscribe(self.engine.on_market)
         self._tasks: list[asyncio.Task] = []
+
+    def standing(self, label: str) -> Standing:
+        return Standing()
 
     def _spawn(self, name: str, coroutine) -> None:
         task = asyncio.create_task(coroutine, name=name)
@@ -56,7 +76,11 @@ class Runtime:
             log.error("background task %s died", task.get_name(), exc_info=task.exception())
 
     async def start(self) -> None:
+        self.engine.seed_house_bots()
+        if not self.llm.enabled:
+            log.warning("HF_TOKEN is not set: bots speak in scripted lines only")
         self._spawn("market-watcher", self.watcher.run())
+        self._spawn("bots", self.engine.run())
 
     async def stop(self) -> None:
         for task in self._tasks:

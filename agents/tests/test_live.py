@@ -5,7 +5,9 @@ from agents.tests.helpers import API
 
 def test_health_reports_the_mode(client, live_client):
     assert client.get("/health").json() == {"status": "ok", "mock": True}
-    assert live_client.get("/health").json() == {"status": "ok", "mock": False}
+    live = live_client.get("/health").json()
+    assert (live["status"], live["mock"]) == ("ok", False)
+    assert "binance-perp" in live["sources"] and live["tasks"] == {}  # nothing started yet
 
 
 def test_reads_are_empty_and_valid(live_client):

@@ -36,6 +36,93 @@ CREATE TABLE IF NOT EXISTS bars (
     v REAL NOT NULL,
     PRIMARY KEY (venue, market, asset, interval, t)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS bots (
+    label TEXT PRIMARY KEY,
+    idx INTEGER NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    persona TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    address TEXT NOT NULL,
+    owner TEXT,
+    linked INTEGER NOT NULL DEFAULT 0,
+    limits TEXT,
+    status TEXT NOT NULL DEFAULT 'alive',
+    mood TEXT NOT NULL DEFAULT 'calm',
+    params TEXT NOT NULL DEFAULT '{}',
+    state TEXT NOT NULL DEFAULT '{}',
+    parent TEXT,
+    generation INTEGER NOT NULL DEFAULT 0,
+    born_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    died_at INTEGER,
+    epitaph TEXT,
+    successor TEXT,
+    final_score REAL,
+    final_return_pct REAL
+);
+
+CREATE TABLE IF NOT EXISTS calls (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT UNIQUE,
+    bot TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    market TEXT NOT NULL,
+    asset TEXT NOT NULL,
+    instrument TEXT NOT NULL,
+    side TEXT NOT NULL,
+    leverage REAL NOT NULL,
+    entry REAL NOT NULL,
+    target REAL NOT NULL,
+    stop REAL NOT NULL,
+    bet_usd REAL NOT NULL,
+    sentence TEXT NOT NULL,
+    receipts TEXT NOT NULL,
+    announced INTEGER NOT NULL DEFAULT 1,
+    exit_price REAL,
+    pnl_usd REAL,
+    return_pct REAL,
+    closed_at INTEGER,
+    follows INTEGER NOT NULL DEFAULT 0,
+    fades INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS calls_bot ON calls (bot, status);
+
+CREATE TABLE IF NOT EXISTS den (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at INTEGER NOT NULL,
+    author_kind TEXT NOT NULL,
+    author_label TEXT,
+    author_address TEXT,
+    to_label TEXT,
+    call_id TEXT,
+    kind TEXT NOT NULL,
+    stance TEXT,
+    text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS den_call ON den (call_id);
+
+CREATE TABLE IF NOT EXISTS equity (
+    bot TEXT NOT NULL,
+    ts INTEGER NOT NULL,
+    equity REAL NOT NULL,
+    PRIMARY KEY (bot, ts)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS llm_calls (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts INTEGER NOT NULL,
+    bot TEXT,
+    purpose TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost_usd REAL NOT NULL,
+    ok INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS llm_calls_ts ON llm_calls (ts);
 """
 
 

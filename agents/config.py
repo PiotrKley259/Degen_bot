@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_ignore_empty=True,
         extra="ignore",
+        populate_by_name=True,
     )
 
     mock: bool = False
@@ -41,7 +42,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
     cors_origins: str = "http://localhost:3000"
     public_base_url: str = ""
-    ens_project_name: str = "degenbot.eth"
+    ens_project_name: str = "degenbots.eth"
     max_bots_per_user: int = 1
 
     # Storage
@@ -59,6 +60,23 @@ class Settings(BaseSettings):
     reddit_client_id: str = ""
     reddit_client_secret: str = ""
     cryptopanic_token: str = ""
+
+    # Bots
+    bot_mnemonic: SecretStr = SecretStr("")
+    house_bankroll_usd: float = 1000.0
+
+    # LLM: open-weight models on Hugging Face Inference Providers.
+    # HF_MODEL is "<repo>" or "<repo>:<provider>".
+    hf_token: SecretStr = Field(
+        default=SecretStr(""), validation_alias=AliasChoices("HF_TOKEN", "HUGGING_FACE_TOKEN")
+    )
+    hf_model: str = "meta-llama/Llama-3.1-8B-Instruct:deepinfra"
+    hf_price_input_per_m: float | None = None
+    hf_price_output_per_m: float | None = None
+    max_ideas_per_bot_hour: int = 2
+    max_reactions_per_idea: int = 3
+    max_user_chat_per_day: int = 10
+    daily_llm_budget_usd: float = 1.0
 
     @model_validator(mode="after")
     def _testnets_only(self) -> "Settings":
@@ -82,7 +100,9 @@ class Settings(BaseSettings):
         return _split(self.news_feeds)
 
     @property
-    def database_file(self) -> Path:
+    def database_file(self) -> Path | str:
+        if self.database_path == ":memory:":
+            return self.database_path
         path = Path(self.database_path)
         return path if path.is_absolute() else REPO_ROOT / path
 

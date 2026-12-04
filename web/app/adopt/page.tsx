@@ -5,15 +5,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { plainName } from '@/lib/degens'
 import { useState, type FormEvent } from 'react'
-import { isAddress } from 'viem'
+import { VenueConnection } from '@/components/VenueConnection'
 import { Avatar } from '@/components/Avatar'
 import { Card } from '@/components/States'
 import { api } from '@/lib/api'
-import { ENUMS, type Bot, type Limits, type VenueLink } from '@/lib/api-types'
+import { ENUMS, type Bot, type Limits } from '@/lib/api-types'
 import { PROJECT } from '@/lib/config'
 import { RESERVED_LABELS } from '@/lib/ens/records'
 import { errorText, useDegens, useSigner } from '@/lib/hooks'
-import { adoptMessage, linkBinanceMessage, linkDeriveMessage } from '@/lib/signing'
+import { adoptMessage } from '@/lib/signing'
 
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/
 
@@ -37,14 +37,14 @@ export default function AdoptPage() {
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Adopt a degen</h1>
         <p className="text-muted">
-          Your degen gets its own ENS name under {PROJECT}, its own wallet and an ERC-8004 agent registration. It trades only the testnet bankroll you set here. Signing is free: no transaction, no gas.
+          Your degen gets its own ENS name under {PROJECT}, its own wallet and an ERC-8004 agent registration. It starts with paper trades. Connect a test account when you want it to place orders within your limits. Signing is free: no transaction, no gas.
         </p>
       </header>
       <ol className="space-y-8">
         <li>
           <AdoptForm onAdopted={setBot} done={bot} />
         </li>
-        <li>{bot ? <LinkVenue bot={bot} /> : <StepTitle n={2} title="Link a venue" muted />}</li>
+        <li>{bot ? <VenueConnection key={bot.label} bot={bot} /> : <StepTitle n={2} title="Optional test account" muted />}</li>
       </ol>
     </div>
   )
@@ -85,7 +85,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
     },
     onSuccess: (res) => {
       onAdopted(res.bot)
-      return qc.invalidateQueries({ queryKey: ['ens'] })
+      return Promise.all([qc.invalidateQueries({ queryKey: ['ens'] }), qc.invalidateQueries({ queryKey: ['api', 'bots'] })])
     },
   })
 
@@ -207,98 +207,6 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
       <p role="status" aria-live="polite" className="text-sm">
         {adopt.error ? <span className="text-loss">{errorText(adopt.error)}</span> : adopt.isPending ? 'Registering the ENS name and agent on Sepolia. Keep this page open.' : null}
       </p>
-    </form>
-  )
-}
-
-function LinkVenue({ bot }: { bot: Bot }) {
-  const signer = useSigner()
-  const [wallet, setWallet] = useState(signer.address ?? '')
-  const [subaccount, setSubaccount] = useState('')
-  const [apiKey, setApiKey] = useState('')
-  const [apiSecret, setApiSecret] = useState('')
-  const link = useMutation({
-    mutationFn: async (): Promise<VenueLink> => {
-      if (bot.venue === 'derive') {
-        if (!isAddress(wallet)) throw new Error('Enter your Derive wallet address (0x…).')
-        const id = Number(subaccount)
-        if (!Number.isInteger(id) || id < 0) throw new Error('Enter your Derive subaccount id (a whole number).')
-        const { user, auth } = await signer.sign('LinkDerive', (issuedAt) => linkDeriveMessage({ bot: bot.label, wallet, subaccountId: id, issuedAt }))
-        return api.linkDerive({ user, auth, bot: bot.label, wallet, subaccount_id: id })
-      }
-      if (!apiKey.trim() || !apiSecret.trim()) throw new Error('Enter the API key and secret.')
-      const { user, auth } = await signer.sign('LinkBinance', (issuedAt) => linkBinanceMessage({ bot: bot.label, apiKey: apiKey.trim(), issuedAt }))
-      return api.linkBinance({ user, auth, bot: bot.label, api_key: apiKey.trim(), api_secret: apiSecret.trim() })
-    },
-  })
-  return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        link.mutate()
-      }}
-    >
-      <StepTitle n={2} title={`Link ${bot.venue === 'derive' ? 'Derive testnet' : 'Binance testnet'}`} />
-      {bot.venue === 'derive' ? (
-        <>
-          <p className="text-sm text-muted">
-            In the Derive testnet app, add this bot wallet as a session key with trade scope on one of your subaccounts:{' '}
-            <code className="break-all rounded bg-panel-2 px-1 font-mono text-text">{bot.address}</code>. It can trade and cannot withdraw. Then enter the wallet and subaccount below.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-            <div>
-              <label htmlFor="wallet" className="block text-sm font-medium">
-                Derive wallet
-              </label>
-              <input id="wallet" value={wallet} onChange={(e) => setWallet(e.target.value.trim())} spellCheck={false} className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-sm" />
-            </div>
-            <div>
-              <label htmlFor="sub" className="block text-sm font-medium">
-                Subaccount id
-              </label>
-              <input id="sub" inputMode="numeric" value={subaccount} onChange={(e) => setSubaccount(e.target.value.trim())} className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-sm" />
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-muted">
-            Create an API key on the Binance Spot testnet with trading on and withdrawals off. Testnet keys only. The key is signed with your wallet; the secret goes only to our backend.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="apikey" className="block text-sm font-medium">
-                API key
-              </label>
-              <input id="apikey" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" spellCheck={false} className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-sm" />
-            </div>
-            <div>
-              <label htmlFor="apisecret" className="block text-sm font-medium">
-                API secret
-              </label>
-              <input id="apisecret" type="password" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} autoComplete="off" className="mt-1 w-full rounded-md border border-line bg-bg px-3 py-2 font-mono text-sm" />
-            </div>
-          </div>
-        </>
-      )}
-      <button type="submit" disabled={link.isPending || !signer.address} className="btn btn-primary">
-        {link.isPending ? 'Checking…' : 'Sign and link'}
-      </button>
-      <p role="status" aria-live="polite" className="text-sm">
-        {link.error ? (
-          <span className="text-loss">{errorText(link.error)}</span>
-        ) : link.data ? (
-          <span className={link.data.status === 'linked' ? 'text-gain' : link.data.status === 'rejected' ? 'text-loss' : ''}>
-            {link.data.status}: {link.data.message}
-          </span>
-        ) : null}
-      </p>
-      {link.data?.status === 'linked' && (
-        <Link href={`/bot/${bot.label}`} className="btn btn-ghost">
-          Go to {plainName(bot.display_name, bot.label)}
-        </Link>
-      )}
     </form>
   )
 }

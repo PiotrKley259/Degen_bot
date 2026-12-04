@@ -23,17 +23,14 @@ import { botAccount, ownerAccount } from './keys'
 import { labelId, readEntry, readName } from './read'
 import {
   ACCOUNTS_CHAIN_ID,
-  agentRegistrationRecordKey,
   agentTexts,
   CONSENT_LIFETIME_S,
-  dataKeys,
   FLEET_INDEX_KEY,
   GRAVEYARD_INDEX_KEY,
   parseLabels,
   RESERVED_LABELS,
   spawnData,
   spawnTexts,
-  TEXT_KEYS,
   WRITABLE_KEYS,
   type WritableKey,
 } from './records'
@@ -50,7 +47,7 @@ import {
 } from './resolver'
 import { ALL_ROLES } from './roles'
 import { StateFile } from './state'
-import { checkEnsip25, checkEnsip28, checkEnsip31, checkStatus, liveLabelOf, type EnsBot, type VerifyCheck } from './verify'
+import { checkEnsip25, checkEnsip28, checkEnsip31, checkStatus, liveLabelOf, readEnsBot, type EnsBot, type VerifyCheck } from './verify'
 
 /** An error with an HTTP status and a stable code (shared/api/error.schema.json). */
 export class ApiError extends Error {
@@ -192,26 +189,11 @@ export class Fleet {
     return { project: infra.project, bots }
   }
 
-  /** One bot as any ENS client resolves it: two eth_calls through the Universal Resolver. */
+  /** One bot as any ENS client resolves it (shared with the web app: verify.ts). */
   async readBot(label: string, name: string, dead = false): Promise<EnsBot | undefined> {
-    const first = await readName(this.client, name, TEXT_KEYS)
-    if (first.resolver === zeroAddress || !first.address) {
-      this.log(`  ${name} is listed but does not resolve; skipped`)
-      return undefined
-    }
-    const agentId = first.texts['degen-agent-id'] ?? null
-    const second = await readName(this.client, name, agentId ? [agentRegistrationRecordKey(agentId)] : [], dataKeys(first.address))
-    const records = { ...first.texts, ...second.texts }
-    return {
-      label,
-      name,
-      address: first.address,
-      status: dead || records['degen-status'] === 'dead' ? 'dead' : 'alive',
-      resolver: first.resolver,
-      agent_id: agentId,
-      records,
-      data: second.data,
-    }
+    const bot = await readEnsBot(this.client, label, name, dead)
+    if (!bot) this.log(`  ${name} is listed but does not resolve; skipped`)
+    return bot
   }
 
   // ---------------------------------------------------------------- POST /bots

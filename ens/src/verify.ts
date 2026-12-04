@@ -4,7 +4,8 @@ import { recoverTypedDataAddress, zeroAddress, type Address, type Hex, type Publ
 import { sepoliaAddresses as A } from './deployments/sepolia'
 import { accountProofKey, accountsKey, consentTypedData, decodeAccountProof, decodeAccounts, parseErc7930List, SEPOLIA_CHAIN_ID } from './encoding'
 import { fromDataUri, identityRegistry } from './erc8004'
-import { ACCOUNTS_CHAIN_ID, agentRegistrationRecordKey } from './records'
+import { readName } from './read'
+import { ACCOUNTS_CHAIN_ID, agentRegistrationRecordKey, dataKeys, parseLabels, TEXT_KEYS } from './records'
 
 /** A bot name as read through the Universal Resolver (shared/ens EnsBot). */
 export type EnsBot = {
@@ -19,6 +20,31 @@ export type EnsBot = {
 }
 
 export type VerifyCheck = { check: 'address' | 'ensip25' | 'ensip28' | 'ensip31' | 'status'; ok: boolean; detail: string }
+
+/** Labels in an index record (degen-fleet on the project, degen-graveyard on graveyard.<project>). */
+export async function readIndexLabels(client: PublicClient, name: string, key: string): Promise<string[]> {
+  const r = await readName(client, name, [key])
+  return parseLabels(r.texts[key])
+}
+
+/** One bot as any ENS client resolves it: two eth_calls through the Universal Resolver. Undefined if the name does not resolve. */
+export async function readEnsBot(client: PublicClient, label: string, name: string, dead = false): Promise<EnsBot | undefined> {
+  const first = await readName(client, name, TEXT_KEYS)
+  if (first.resolver === zeroAddress || !first.address) return undefined
+  const agentId = first.texts['degen-agent-id'] ?? null
+  const second = await readName(client, name, agentId ? [agentRegistrationRecordKey(agentId)] : [], dataKeys(first.address))
+  const records = { ...first.texts, ...second.texts }
+  return {
+    label,
+    name,
+    address: first.address,
+    status: dead || records['degen-status'] === 'dead' ? 'dead' : 'alive',
+    resolver: first.resolver,
+    agent_id: agentId,
+    records,
+    data: second.data,
+  }
+}
 
 /** Graveyard labels may carry -n<index> when the plain label was taken: the live label without it. */
 export const liveLabelOf = (label: string) => label.replace(/-n\d+$/, '')

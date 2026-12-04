@@ -1,13 +1,13 @@
 'use client'
 
-// The ticker ribbon that runs along the balcony fronts of the model, where the stock prices
-// would run. The stretch facing the gallery spells out what DegenBot is; the two side stretches
-// run the live market (the bots as tickers and the assets they are calling, from the backend).
+// The lit boards of the hall. The big screen hanging over the floor presents the project:
+// what DegenBot is and how to play. The ticker ribbon along the balcony fronts, where the
+// stock prices would run, runs real crypto prices on all three sides (app/api/market).
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
-import { RepeatWrapping } from 'three'
-import { BOARD, EXPLANATION, type TickerItem } from '@/lib/floor'
-import { GAIN, led, LOSS, useCanvasTexture, useLedFont } from './textures'
+import { PlaneGeometry, RepeatWrapping } from 'three'
+import { BOARD, changeText, type Board, type TickerItem } from '@/lib/floor'
+import { GAIN, GOLD, led, LOSS, useCanvasTexture, useLedFont } from './textures'
 
 // The model's ticker panels: a band on the balcony fronts, 5.1 to 5.64 m up, on three sides.
 const Y = 5.37
@@ -19,124 +19,165 @@ const REAR_W = SIDE_X * 2
 const SIDE_W = SOUTH_Z - REAR_Z
 const SCREEN = '#05070b'
 const WHITE = '#f4f7fb'
+const DIM = '#c3cedd'
 const BLUE = '#6fb6ff'
 
-/** `run`: the stretch facing the gallery scrolls (screens too narrow to show the whole line at once). */
-export function Ribbon({ items, still, run }: { items: TickerItem[]; still: boolean; run: boolean }) {
+/** `note`: what the tape says while it has no prices. */
+export function Ribbon({ items, note, still, board }: { items: TickerItem[]; note: string; still: boolean; board: Board }) {
   return (
     <group>
-      <Explanation run={run && !still} />
-      <Tape items={items} still={still} />
-      <HangingBoard />
+      <Tape items={items} note={note} still={still} />
+      <MainBoard board={board} />
     </group>
   )
 }
 
-// The screen of the model's central hanging array that faces the gallery.
-const BOARD_W = 4.52
-const BOARD_H = 2.38
-
-/** The big hanging board: what DegenBot is, as a title and three steps. */
-function HangingBoard() {
-  const font = useLedFont()
-  const texture = useCanvasTexture(
-    1024,
-    540,
-    (ctx, w, h) => {
-      ctx.fillStyle = SCREEN
-      ctx.fillRect(0, 0, w, h)
-      ctx.textBaseline = 'middle'
-      ctx.fillStyle = '#0b4ea2'
-      ctx.fillRect(0, 0, w, 84)
-      ctx.font = led(60)
-      ctx.fillStyle = WHITE
-      ctx.fillText('DEGENBOT EXCHANGE', 36, 46)
-      ctx.textAlign = 'right'
-      ctx.fillStyle = '#b9f5cb'
-      ctx.fillText('TESTNET', w - 36, 46)
-      ctx.textAlign = 'left'
-      const fit = (text: string, px: number) => {
-        do ctx.font = led(px)
-        while (ctx.measureText(text).width > w - 72 && (px -= 2) > 30)
-      }
-      const title = BOARD.title.toUpperCase()
-      fit(title, 86)
-      ctx.fillStyle = BLUE
-      ctx.fillText(title, 36, 150)
-      BOARD.steps.forEach((step, i) => {
-        const y = 256 + i * 92
-        ctx.fillStyle = GAIN
-        ctx.font = led(70)
-        ctx.fillText(String(i + 1), 36, y)
-        const text = step.toUpperCase()
-        fit(`00${text}`, 70)
-        ctx.fillStyle = WHITE
-        ctx.fillText(text, 96, y)
-      })
-    },
-    [font],
-  )
-  return (
-    <mesh position={[0, 8.1, 2.475]}>
-      <planeGeometry args={[BOARD_W, BOARD_H]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
-  )
+/** Lines of `text` no wider than `width`, in the current font. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (line && ctx.measureText(next).width > width) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  if (line) lines.push(line)
+  return lines
 }
 
-function Explanation({ run }: { run: boolean }) {
+/** The big screen over the floor: the project in one headline and three steps. */
+function MainBoard({ board }: { board: Board }) {
   const font = useLedFont()
-  const height = 128
-  const width = Math.round((REAR_W / H) * height)
+  const cw = board.tall ? 1024 : 2048
+  const ch = Math.round((cw * board.height) / board.width)
   const texture = useCanvasTexture(
-    width,
-    height,
+    cw,
+    ch,
     (ctx, w, h) => {
+      const pad = Math.round(w * 0.028)
       ctx.fillStyle = SCREEN
       ctx.fillRect(0, 0, w, h)
       ctx.textBaseline = 'middle'
-      const gap = 150
-      let px = 112
-      const total = () => {
-        ctx.font = led(px)
-        return EXPLANATION.reduce((sum, t) => sum + ctx.measureText(t.toUpperCase()).width, 0) + gap * (EXPLANATION.length - 1)
-      }
-      while (total() > w - 160 && px > 40) px -= 4
-      let x = (w - total()) / 2
-      EXPLANATION.forEach((t, i) => {
-        const text = t.toUpperCase()
-        ctx.fillStyle = i === 0 ? BLUE : WHITE
-        ctx.fillText(text, x, h / 2 + 4)
-        x += ctx.measureText(text).width
-        if (i < EXPLANATION.length - 1) {
-          ctx.fillStyle = GAIN
-          ctx.fillRect(x + gap / 2 - 14, h / 2 - 14, 28, 28)
-          x += gap
+      ctx.textAlign = 'left'
+      // the name bar
+      const bar = Math.round(Math.min(h * 0.15, w * 0.045))
+      ctx.fillStyle = '#0b4ea2'
+      ctx.fillRect(0, 0, w, bar)
+      ctx.font = led(Math.round(bar * 0.8))
+      ctx.fillStyle = WHITE
+      ctx.fillText(BOARD.name.toUpperCase(), pad, bar / 2 + 2)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = '#b9f5cb'
+      ctx.fillText(BOARD.note.toUpperCase(), w - pad, bar / 2 + 2)
+      ctx.textAlign = 'left'
+
+      const top = bar + pad * 0.7
+      const room = h - top - pad * 0.7
+      const headline = BOARD.headline.map((l) => l.toUpperCase())
+      const steps = BOARD.steps.map((s) => s.toUpperCase())
+      // the biggest lettering whose lines fit a box
+      const fit = (lines: string[], width: number, height: number, leading: number) => {
+        let px = Math.floor(height / (lines.length * leading))
+        for (; px > 20; px -= 2) {
+          ctx.font = led(px)
+          if (lines.every((l) => ctx.measureText(l).width <= width)) break
         }
+        return px
+      }
+      const drawHeadline = (x: number, y: number, width: number, height: number) => {
+        const px = fit(headline, width, height, 0.92)
+        const step = px * 0.92
+        const start = y + (height - step * headline.length) / 2
+        ctx.font = led(px)
+        headline.forEach((line, i) => {
+          ctx.fillStyle = i === headline.length - 1 ? GOLD : WHITE
+          ctx.fillText(line, x, start + step * (i + 0.5))
+        })
+      }
+      if (board.tall) {
+        // narrow screens: the headline, and the one thing to do
+        const foot = Math.round(room * 0.2)
+        drawHeadline(pad, top, w - pad * 2, room - foot)
+        const px = fit([steps[1]!], w - pad * 2, foot, 1)
+        ctx.font = led(px)
+        ctx.fillStyle = BLUE
+        ctx.fillText(steps[1]!, pad, h - pad * 0.7 - foot / 2)
+        return
+      }
+      const split = Math.round(w * 0.5)
+      drawHeadline(pad, top, split - pad * 1.6, room)
+      // the three steps, numbered, each on one or two lines
+      const x = split + pad * 0.4
+      const width = w - x - pad
+      let px = 72
+      let blocks: string[][] = []
+      const gap = () => px * 0.55
+      const height = () => blocks.reduce((sum, b) => sum + b.length * px * 0.92, 0) + gap() * (blocks.length - 1)
+      for (; px > 26; px -= 2) {
+        ctx.font = led(px)
+        blocks = steps.map((s) => wrap(ctx, s, width - px * 1.5))
+        if (blocks.every((b) => b.length <= 2) && height() <= room) break
+      }
+      let y = top + (room - height()) / 2
+      blocks.forEach((lines, i) => {
+        ctx.fillStyle = GAIN
+        ctx.fillRect(x, y + px * 0.1, px * 0.95, px * 0.78)
+        ctx.fillStyle = SCREEN
+        ctx.textAlign = 'center'
+        ctx.fillText(String(i + 1), x + px * 0.475, y + px * 0.5)
+        ctx.textAlign = 'left'
+        ctx.fillStyle = i === 1 ? BLUE : WHITE
+        lines.forEach((line, k) => ctx.fillText(line, x + px * 1.5, y + px * 0.92 * (k + 0.5)))
+        y += lines.length * px * 0.92 + gap()
       })
     },
-    [font],
+    [font, board.tall],
   )
-  texture.wrapS = RepeatWrapping
-  useFrame((_, delta) => {
-    if (run) texture.offset.x = (texture.offset.x + (delta * 0.9) / REAR_W) % 1
-    else if (texture.offset.x !== 0) texture.offset.x = 0
-  })
+  const mid = (board.top + board.bottom) / 2
+  const rods = [-0.36, 0.36].map((k) => k * board.width)
   return (
-    <group position={[0, Y, REAR_Z + 0.06]}>
-      <mesh position={[0, 0, -0.03]}>
-        <boxGeometry args={[REAR_W, H + 0.16, 0.05]} />
+    <group position={[0, mid, board.z]}>
+      {/* the casing and the rods it hangs from */}
+      <mesh position={[0, 0, -0.09]}>
+        <boxGeometry args={[board.width + 0.3, board.height + 0.3, 0.16]} />
         <meshStandardMaterial color="#12161d" roughness={0.6} />
       </mesh>
+      {rods.map((x) => (
+        <mesh key={x} position={[x, board.height / 2 + (14.6 - board.top) / 2, -0.09]}>
+          <boxGeometry args={[0.08, 14.6 - board.top, 0.08]} />
+          <meshStandardMaterial color="#12161d" roughness={0.6} />
+        </mesh>
+      ))}
       <mesh>
-        <planeGeometry args={[REAR_W - 0.12, H]} />
+        <planeGeometry args={[board.width, board.height]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
-function Tape({ items, still }: { items: TickerItem[]; still: boolean }) {
+/** A strip of the ribbon: the tape's texture repeated along its length. */
+function Strip({ width, repeat, children }: { width: number; repeat: number; children: React.ReactNode }) {
+  const geometry = useMemo(() => {
+    const g = new PlaneGeometry(width, H)
+    const uv = g.attributes.uv!
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * repeat)
+    return g
+  }, [width, repeat])
+  return (
+    <>
+      <mesh position={[0, 0, -0.03]}>
+        <boxGeometry args={[width + 0.12, H + 0.16, 0.05]} />
+        <meshStandardMaterial color="#12161d" roughness={0.6} />
+      </mesh>
+      <mesh geometry={geometry}>{children}</mesh>
+    </>
+  )
+}
+
+function Tape({ items, note, still }: { items: TickerItem[]; note: string; still: boolean }) {
   const font = useLedFont()
   const height = 96
   // Measure every item in the LED font, then draw them one after another on a strip that repeats seamlessly.
@@ -145,15 +186,17 @@ function Tape({ items, still }: { items: TickerItem[]; still: boolean }) {
     ctx.font = led(78)
     let x = 40
     const parts = items.map((it) => {
-      const up = (it.change ?? 0) >= 0
-      const value = `${it.change === null ? '' : up ? '▲ ' : '▼ '}${it.value}`
-      const part = { it, value, x, vx: x + ctx.measureText(it.symbol).width + 18, up }
-      x = part.vx + ctx.measureText(value).width + 90
+      const change = it.change === null ? '' : changeText(it.change)
+      const vx = x + ctx.measureText(it.symbol).width + 20
+      const cx = vx + ctx.measureText(it.value).width + 20
+      const part = { it, change, x, vx, cx }
+      x = cx + ctx.measureText(change).width + 96
       return part
     })
+    if (parts.length === 0) x += ctx.measureText(note).width + 200
     return { parts, width: Math.min(8192, Math.max(1024, Math.ceil(x))) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, font])
+  }, [items, note, font])
   const texture = useCanvasTexture(
     layout.width,
     height,
@@ -163,36 +206,40 @@ function Tape({ items, still }: { items: TickerItem[]; still: boolean }) {
       ctx.textBaseline = 'middle'
       ctx.font = led(78)
       if (layout.parts.length === 0) {
-        ctx.fillStyle = '#64748b'
-        ctx.fillText('WAITING FOR THE MARKET', 40, h / 2 + 3)
+        ctx.fillStyle = '#8fa0b5'
+        ctx.fillText(note, 40, h / 2 + 3)
         return
       }
       for (const p of layout.parts) {
         ctx.fillStyle = WHITE
         ctx.fillText(p.it.symbol, p.x, h / 2 + 3)
-        ctx.fillStyle = p.it.change === null ? '#94a3b8' : p.up ? GAIN : LOSS
-        ctx.fillText(p.value, p.vx, h / 2 + 3)
+        ctx.fillStyle = DIM
+        ctx.fillText(p.it.value, p.vx, h / 2 + 3)
+        ctx.fillStyle = (p.it.change ?? 0) >= 0 ? GAIN : LOSS
+        ctx.fillText(p.change, p.cx, h / 2 + 3)
       }
     },
     [layout, font],
   )
   texture.wrapS = RepeatWrapping
-  texture.repeat.x = SIDE_W / ((layout.width / height) * H)
+  // metres of ribbon that one copy of the tape covers
+  const metres = (layout.width / height) * H
   useFrame((_, delta) => {
-    if (!still) texture.offset.x = (texture.offset.x + delta * (0.7 / ((layout.width / height) * H))) % 1
+    if (!still) texture.offset.x = (texture.offset.x + (delta * 0.7) / metres) % 1
   })
+  const material = <meshBasicMaterial map={texture} toneMapped={false} />
   return (
     <>
+      <group position={[0, Y, REAR_Z + 0.06]}>
+        <Strip width={REAR_W - 0.12} repeat={REAR_W / metres}>
+          {material}
+        </Strip>
+      </group>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * (SIDE_X - 0.06), Y, (SOUTH_Z + REAR_Z) / 2]} rotation-y={-side * (Math.PI / 2)}>
-          <mesh position={[0, 0, -0.03]}>
-            <boxGeometry args={[SIDE_W, H + 0.16, 0.05]} />
-            <meshStandardMaterial color="#12161d" roughness={0.6} />
-          </mesh>
-          <mesh>
-            <planeGeometry args={[SIDE_W, H]} />
-            <meshBasicMaterial map={texture} toneMapped={false} />
-          </mesh>
+          <Strip width={SIDE_W} repeat={SIDE_W / metres}>
+            {material}
+          </Strip>
         </group>
       ))}
     </>

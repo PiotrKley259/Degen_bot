@@ -8,6 +8,7 @@ import { api } from './api'
 import type { Auth } from './api-types'
 import { toDegen, type Degen } from './degens'
 import { ensClient } from './ens-client'
+import type { MarketResponse } from './market'
 import { readBot, readFleet, verifyInBrowser, type EnsBot } from './fleet'
 import { nowSeconds, typedData, type PrimaryType } from './signing'
 
@@ -18,6 +19,17 @@ export const useBackendBots = () => useQuery({ queryKey: ['api', 'bots'], queryF
 export const useLeaderboard = () => useQuery({ queryKey: ['api', 'leaderboard'], queryFn: () => api.leaderboard(), refetchInterval: REFRESH })
 export const useCalls = (q: Parameters<typeof api.calls>[0] = {}) =>
   useQuery({ queryKey: ['api', 'calls', q], queryFn: () => api.calls(q), refetchInterval: REFRESH })
+/** Real crypto prices for the ticker tape (app/api/market). */
+export const useMarket = () =>
+  useQuery({
+    queryKey: ['market'],
+    queryFn: async (): Promise<MarketResponse> => {
+      const res = await fetch('/api/market')
+      if (!res.ok) throw new Error(`market data: HTTP ${res.status}`)
+      return (await res.json()) as MarketResponse
+    },
+    refetchInterval: REFRESH,
+  })
 export const useDen = (q: Parameters<typeof api.den>[0] = {}) => useQuery({ queryKey: ['api', 'den', q], queryFn: () => api.den(q), refetchInterval: 15_000 })
 
 /** The fleet from ENS joined with the backend numbers. Works without the backend. */

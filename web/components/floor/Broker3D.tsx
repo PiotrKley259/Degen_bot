@@ -1,31 +1,17 @@
 'use client'
 
-// One real bot on the floor: a bobblehead broker in a jacket of its own colour, with its badge
-// number, its persona's hair, mismatched googly eyes and a face for its mood. It stands still:
-// the joke is in how it looks. A bot with a proposal holds a ticket up and gets a speech bubble.
+// One real bot on the floor: a businessman from the team's people model, in a suit of the
+// bot's own colour, in one of five poses, with its own skin, hair and tie. It stands still:
+// a bot with a proposal gets a speech bubble, and the leader of the ranking wears a crown.
 import { Html } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Color } from 'three'
 import type { Bot, Call } from '@/lib/api-types'
-import { BUBBLE_Y, FIGURE, HOME_VIEW, LEVEL_PX, personaLook, shortName, skinTone, TAG_POS, type BotLabels, type BrokerSlot } from '@/lib/floor'
-import { HeadGear } from './Gags'
+import { botLook, BUBBLE_Y, FIGURE, HOME_VIEW, TAG_POS, type BotLabels, type BrokerSlot } from '@/lib/floor'
+import { PARTS, useFigures } from './People'
 import { GOLD } from './textures'
-
-const HEAD_Y = 1.74
-const HEAD_R = 0.27
-const SUIT = '#1c2230'
-
-// Where each pupil sits in its eye (left x, left y, right x, right y) and how big each eye is:
-// cross-eyed, wall-eyed, one eye up... a different stare for each bot.
-const STARES: { gaze: [number, number, number, number]; size: [number, number] }[] = [
-  { gaze: [0.022, 0, -0.022, 0], size: [0.085, 0.07] },
-  { gaze: [-0.02, 0.016, 0.02, -0.016], size: [0.07, 0.088] },
-  { gaze: [0, 0.024, 0.018, -0.01], size: [0.08, 0.08] },
-  { gaze: [0.02, -0.018, 0.02, -0.018], size: [0.09, 0.066] },
-  { gaze: [-0.024, 0, 0, 0.024], size: [0.068, 0.084] },
-  { gaze: [0, -0.022, 0, 0.022], size: [0.082, 0.074] },
-]
 
 type Props = {
   slot: BrokerSlot
@@ -43,33 +29,38 @@ type Props = {
 
 export function Broker3D({ slot, call, labels, fresh, order, mine, king, overlays, onOpen, onVisit }: Props) {
   const d = slot.degen
-  const persona = String(d.persona.key)
-  const look = personaLook(persona)
   const index = Number(d.ens.records['degen-index'] ?? 0)
+  const look = useMemo(() => botLook(index), [index])
+  const figure = useFigures('near')[look.pose]
   const mood: Bot['mood'] | undefined = d.live?.mood
-  const skin = useMemo(() => (mood === 'tilted' ? new Color(skinTone(index)).lerp(new Color('#e5484d'), 0.4).getStyle() : skinTone(index)), [index, mood])
-  const facing = useMemo(() => Math.atan2(HOME_VIEW.pos[0] - slot.x, HOME_VIEW.pos[2] - slot.z), [slot.x, slot.z])
-  const stare = STARES[((index % STARES.length) + STARES.length) % STARES.length]!
+  const colors = useMemo(() => {
+    // a tilted bot is red in the face
+    const skin = new Color(look.skin)
+    if (mood === 'tilted') skin.lerp(new Color('#d9342b'), 0.3)
+    return { cloth: new Color(slot.color), skin, hair: new Color(look.hair), tie: new Color(look.tie), fixed: new Color('#ffffff') }
+  }, [look, mood, slot.color])
+  const facing = useMemo(() => Math.atan2(HOME_VIEW.pos[0] - slot.x, HOME_VIEW.pos[2] - slot.z) + look.turn, [slot.x, slot.z, look.turn])
   const [hover, setHover] = useState(false)
-  const pitching = !!call
-
-  const shouting = pitching || mood === 'hyped'
-  const smile = mood === 'happy' || mood === 'calm'
-  const frown = mood === 'rekt' || mood === 'tilted' || mood === 'nervous'
-  // the pose says the mood: arms up when hyped, slumped when rekt, leaning when tilted
-  const lean: [number, number, number] = mood === 'rekt' ? [0.24, 0, 0] : mood === 'tilted' ? [0, 0, 0.11] : [0, 0, 0]
-  const headTilt: [number, number, number] = mood === 'rekt' ? [0.38, 0, 0] : [0, 0, ((index % 3) - 1) * 0.09]
+  // The labels live in the element that receives the canvas's pointer events. Given here from the
+  // start: left to itself, a label first mounts in another element, moves when the canvas connects
+  // its events, and can lose its content in the move (it then stays an empty box).
+  const gl = useThree((state) => state.gl)
+  const portal = useMemo(() => {
+    const holder = gl.domElement.parentElement
+    return { current: (holder?.parentElement ?? holder) as HTMLElement }
+  }, [gl])
 
   return (
-    <group position={[slot.x, 0, slot.z]} scale={FIGURE}>
+    <group position={[slot.x, 0, slot.z]}>
       {/* a ring in the bot's colour: a real bot, not scenery */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.075, 0]}>
-        <ringGeometry args={[0.48, 0.62, 40]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.085, 0]}>
+        <ringGeometry args={[0.52, 0.68, 40]} />
         <meshBasicMaterial color={slot.color} toneMapped={false} transparent opacity={hover ? 1 : 0.85} />
       </mesh>
 
       <group
         rotation-y={facing}
+        scale={FIGURE}
         position-y={hover ? 0.07 : 0}
         onClick={(e) => {
           e.stopPropagation()
@@ -86,93 +77,23 @@ export function Broker3D({ slot, call, labels, fresh, order, mine, king, overlay
           document.body.style.cursor = ''
         }}
       >
-        <group rotation={lean}>
-          {[-0.12, 0.12].map((x) => (
-            <group key={x}>
-              <mesh position={[x, 0.42, 0]} castShadow>
-                <capsuleGeometry args={[0.1, 0.5, 4, 10]} />
-                <meshStandardMaterial color={SUIT} roughness={0.9} />
-              </mesh>
-              <mesh position={[x, 0.06, 0.06]} castShadow>
-                <boxGeometry args={[0.17, 0.1, 0.32]} />
-                <meshStandardMaterial color="#0d0f14" roughness={0.4} />
-              </mesh>
-            </group>
-          ))}
-          {/* trading jacket in the bot's own colour */}
-          <mesh position={[0, 1.07, 0]} scale={[1.1, 1, 0.8]} castShadow>
-            <capsuleGeometry args={[0.3, 0.42, 6, 16]} />
-            <meshStandardMaterial color={slot.color} roughness={0.75} emissive={slot.color} emissiveIntensity={hover ? 0.3 : 0.06} />
+        {PARTS.map((part) => (
+          <mesh key={part} geometry={figure.parts[part]} castShadow={part === 'cloth' || part === 'skin'} receiveShadow>
+            <meshStandardMaterial
+              vertexColors
+              color={colors[part]}
+              roughness={part === 'cloth' ? 0.7 : part === 'fixed' ? 0.5 : 0.8}
+              emissive={part === 'cloth' ? colors.cloth : '#000000'}
+              emissiveIntensity={part === 'cloth' ? (hover ? 0.35 : 0.08) : 0}
+            />
           </mesh>
-          <mesh position={[0, 1.25, 0.23]} rotation-x={-0.12}>
-            <planeGeometry args={[0.16, 0.26]} />
-            <meshBasicMaterial color="#ffffff" />
-          </mesh>
-          <mesh position={[0, 1.2, 0.24]} rotation-x={-0.12}>
-            <boxGeometry args={[0.05, 0.22, 0.01]} />
-            <meshStandardMaterial color={SUIT} />
-          </mesh>
-          <Badge index={index} />
-          {/* arms, from the shoulders */}
-          <group position={[-0.37, 1.33, 0]} rotation-z={mood === 'hyped' ? -2.5 : -0.12}>
-            <Arm color={slot.color} skin={skin} />
-          </group>
-          <group position={[0.37, 1.33, 0]} rotation-z={pitching || mood === 'hyped' ? 2.6 : 0.12}>
-            <Arm color={slot.color} skin={skin} />
-            {pitching && (
-              <mesh position={[0.02, -0.68, 0.02]} rotation-z={0.2}>
-                <boxGeometry args={[0.22, 0.14, 0.01]} />
-                <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.25} />
-              </mesh>
-            )}
-          </group>
-          {/* bobblehead */}
-          <mesh position={[0, 1.5, 0]}>
-            <cylinderGeometry args={[0.06, 0.07, 0.12, 10]} />
-            <meshStandardMaterial color={skin} roughness={0.7} />
-          </mesh>
-          <group position={[0, HEAD_Y, 0]} rotation={headTilt}>
-            <mesh castShadow>
-              <sphereGeometry args={[HEAD_R, 28, 20]} />
-              <meshStandardMaterial color={skin} roughness={0.65} />
-            </mesh>
-            {[-0.1, 0.1].map((x, i) => (
-              <group key={x}>
-                <mesh position={[x, 0.06, 0.22]}>
-                  <sphereGeometry args={[stare.size[i]!, 16, 12]} />
-                  <meshStandardMaterial color="#ffffff" roughness={0.2} />
-                </mesh>
-                <mesh position={[x + stare.gaze[i * 2]!, 0.06 + stare.gaze[i * 2 + 1]!, 0.22 + stare.size[i]! * 0.82]}>
-                  <sphereGeometry args={[0.034, 12, 10]} />
-                  <meshStandardMaterial color="#0a0a0a" roughness={0.2} />
-                </mesh>
-              </group>
-            ))}
-            {/* a big round cartoon nose */}
-            <mesh position={[0, -0.01, 0.262]} scale={[1, 0.9, 0.8]}>
-              <sphereGeometry args={[0.072, 16, 12]} />
-              <meshStandardMaterial color={new Color(skin).multiplyScalar(0.9).getStyle()} roughness={0.8} />
-            </mesh>
-            {shouting ? (
-              <mesh position={[0, -0.11, 0.232]} scale={[1.1, 0.85, 0.35]}>
-                <sphereGeometry args={[0.07, 14, 10]} />
-                <meshStandardMaterial color="#3a1014" />
-              </mesh>
-            ) : (
-              <mesh position={[0, frown ? -0.13 : -0.1, 0.245]} rotation-z={smile ? Math.PI : 0}>
-                <torusGeometry args={[0.06, 0.013, 6, 16, Math.PI]} />
-                <meshStandardMaterial color="#3a1014" />
-              </mesh>
-            )}
-            <HeadGear persona={persona} hair={look.hair} skin={skin} />
-            {king && <Crown />}
-          </group>
-        </group>
+        ))}
+        {king && <Crown at={figure.crown} />}
       </group>
 
-      {/* name tag: a real link to the bot page. At the feet; on compact screens over the head, when there is no bubble */}
+      {/* name tag: a real link to the bot page. At the feet; over the head on compact screens and for a bot at the back of a shared column */}
       {overlays && labels?.tag && (
-        <Html position={labels.tag.overhead ? [0, BUBBLE_Y, 0] : [0, TAG_POS.y, TAG_POS.z]} zIndexRange={[40, 0]}>
+        <Html portal={portal} position={labels.tag.overhead ? [0, BUBBLE_Y, 0] : [0, TAG_POS.y, TAG_POS.z]} zIndexRange={[40, 0]}>
           <div style={{ transform: labels.tag.overhead ? `translate(-${labels.tag.anchor}%, -100%)` : 'translate(-50%, -50%)' }}>
             <Link
               href={`/bot/${d.label}`}
@@ -180,7 +101,7 @@ export function Broker3D({ slot, call, labels, fresh, order, mine, king, overlay
               style={{ boxShadow: `2px 2px 0 ${slot.color}`, maxWidth: labels.tag.right - labels.tag.left - 4 }}
             >
               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: slot.color }} />
-              <span className="truncate">{labels.tag.short ? shortName(d.displayName) : d.displayName}</span>
+              <span className="truncate">{d.displayName}</span>
               {mine && <span className="rounded bg-accent px-1 text-[10px] text-white">yours</span>}
             </Link>
           </div>
@@ -188,67 +109,28 @@ export function Broker3D({ slot, call, labels, fresh, order, mine, king, overlay
       )}
 
       {overlays && call && labels?.bubble && (
-        <Html position={[0, BUBBLE_Y, 0]} zIndexRange={[60 - labels.bubble.level, 41]}>
-          <PitchBubble call={call} name={d.displayName} color={slot.color} fresh={fresh} order={order} anchor={labels.bubble.anchor} lift={labels.bubble.level * LEVEL_PX} width={labels.bubble.right - labels.bubble.left - 6} onOpen={() => onOpen(call)} />
+        <Html portal={portal} position={[0, BUBBLE_Y, 0]} zIndexRange={[60, 41]}>
+          <PitchBubble call={call} name={d.displayName} color={slot.color} fresh={fresh} order={order} anchor={labels.bubble.anchor} width={labels.bubble.right - labels.bubble.left - 6} onOpen={() => onOpen(call)} />
         </Html>
       )}
     </group>
   )
 }
 
-function Arm({ color, skin }: { color: string; skin: string }) {
+/** The crown of the King of Degenerates, on top of the head. */
+function Crown({ at }: { at: [number, number, number] }) {
   return (
-    <>
-      <mesh position={[0, -0.27, 0]} castShadow>
-        <capsuleGeometry args={[0.085, 0.4, 4, 10]} />
-        <meshStandardMaterial color={color} roughness={0.75} />
-      </mesh>
-      <mesh position={[0, -0.56, 0]}>
-        <sphereGeometry args={[0.08, 12, 10]} />
-        <meshStandardMaterial color={skin} roughness={0.7} />
-      </mesh>
-    </>
-  )
-}
-
-function Badge({ index }: { index: number }) {
-  // A tiny canvas with the number, so it reads up close.
-  const map = useMemo(() => {
-    if (typeof document === 'undefined') return null
-    const c = document.createElement('canvas')
-    c.width = 128
-    c.height = 80
-    const ctx = c.getContext('2d')!
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, 128, 80)
-    ctx.fillStyle = '#111827'
-    ctx.font = 'bold 54px ui-monospace, monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(String(index), 64, 44)
-    return c
-  }, [index])
-  return (
-    <mesh position={[0.15, 1.2, 0.245]} rotation-x={-0.12}>
-      <planeGeometry args={[0.13, 0.08]} />
-      <meshBasicMaterial>{map && <canvasTexture attach="map" args={[map]} />}</meshBasicMaterial>
-    </mesh>
-  )
-}
-
-function Crown() {
-  return (
-    <group position={[0, 0.3, 0]}>
+    <group position={[at[0], at[1] + 0.02, at[2]]}>
       <mesh>
-        <cylinderGeometry args={[0.15, 0.14, 0.09, 20, 1, true]} />
-        <meshStandardMaterial color={GOLD} metalness={0.3} roughness={0.35} emissive={GOLD} emissiveIntensity={0.35} side={2} />
+        <cylinderGeometry args={[0.085, 0.08, 0.06, 20, 1, true]} />
+        <meshStandardMaterial color={GOLD} metalness={0.3} roughness={0.35} emissive={GOLD} emissiveIntensity={0.4} side={2} />
       </mesh>
       {Array.from({ length: 5 }, (_, i) => {
         const a = (i / 5) * Math.PI * 2
         return (
-          <mesh key={i} position={[Math.sin(a) * 0.14, 0.09, Math.cos(a) * 0.14]}>
-            <coneGeometry args={[0.035, 0.1, 8]} />
-            <meshStandardMaterial color={GOLD} metalness={0.3} roughness={0.35} emissive={GOLD} emissiveIntensity={0.35} />
+          <mesh key={i} position={[Math.sin(a) * 0.08, 0.06, Math.cos(a) * 0.08]}>
+            <coneGeometry args={[0.022, 0.07, 8]} />
+            <meshStandardMaterial color={GOLD} metalness={0.3} roughness={0.35} emissive={GOLD} emissiveIntensity={0.4} />
           </mesh>
         )
       })}
@@ -256,12 +138,12 @@ function Crown() {
   )
 }
 
-/** `anchor`: where the tail sits across the bubble, in percent. `lift`: pixels a second-level bubble stands above the first. */
-function PitchBubble({ call, name, color, fresh, order, anchor, lift, width, onOpen }: { call: Call; name: string; color: string; fresh: boolean; order: number; anchor: number; lift: number; width: number; onOpen: () => void }) {
+/** `anchor`: where the tail sits across the bubble, in percent. */
+function PitchBubble({ call, name, color, fresh, order, anchor, width, onOpen }: { call: Call; name: string; color: string; fresh: boolean; order: number; anchor: number; width: number; onOpen: () => void }) {
   const long = call.side === 'long'
   const trade = `${call.side} ${call.asset}${call.leverage > 1 ? ` ${call.leverage}x` : ''} ${call.market}`
   return (
-    <div style={{ transform: `translate(-${anchor}%, calc(-100% - ${lift}px))` }}>
+    <div style={{ transform: `translate(-${anchor}%, -100%)` }}>
       <button
         type="button"
         onClick={onOpen}
@@ -271,14 +153,12 @@ function PitchBubble({ call, name, color, fresh, order, anchor, lift, width, onO
       >
         <span className="hidden truncate font-mono text-[10px] uppercase tracking-wide text-muted sm:block">{name} proposes</span>
         <span className={`block truncate font-display text-[13px] font-black uppercase leading-tight [font-stretch:80%] sm:whitespace-normal sm:text-[16px] ${long ? 'text-gain' : 'text-loss'}`}>
-          <span className="text-ink sm:hidden">{shortName(name)} · </span>
+          <span className="text-ink sm:hidden">{name} · </span>
           {call.side} {call.asset}
           {call.leverage > 1 ? ` ${call.leverage}x` : ''}
           <span className="hidden sm:inline"> {call.market}</span>
         </span>
         <span className="hidden text-[10px] font-bold text-muted sm:block">Tap for the story →</span>
-        {/* the tail, and for a second-level bubble the line down to its bot */}
-        {lift > 0 && <span aria-hidden style={{ left: `${anchor}%`, height: lift, background: color }} className="absolute top-full w-[3px] -translate-x-1/2" />}
         <span aria-hidden style={{ left: `${anchor}%` }} className="absolute -bottom-[9px] size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-ink bg-white" />
       </button>
     </div>

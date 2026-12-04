@@ -1,7 +1,7 @@
 'use client'
 
-// The exchange hall behind the whole site. Every live bot from ENS is a broker;
-// open calls from the backend become speech bubbles. The hall stays mounted across pages and the camera moves to each
+// The exchange hall behind the whole site. Every live bot from ENS stands on the floor;
+// open calls from the backend become speech bubbles, and the ticker ribbon runs real crypto prices. The hall stays mounted across pages and the camera moves to each
 // page's spot. On the home page, at the top, the floor is live and clickable;
 // everywhere else it is a dimmed, inert backdrop behind the content panels.
 // The 3D part loads only in the browser; this component holds the data and the
@@ -11,8 +11,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount } from 'wagmi'
 import type { Call } from '@/lib/api-types'
-import { brokerSlots, cameraViewFor, DESKTOP, latestOpenCallPerBot, tickerItems, type Screen } from '@/lib/floor'
-import { errorText, useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
+import { brokerSlots, cameraViewFor, DESKTOP, latestOpenCallPerBot, marketItems, type Screen } from '@/lib/floor'
+import { errorText, useCalls, useDegens, useLeaderboard, useMarket } from '@/lib/hooks'
 import { PitchDialog } from './PitchDialog'
 import { useReducedMotion } from './textures'
 
@@ -26,6 +26,7 @@ export function FloorStage() {
   const { degens, fleet, bots } = useDegens()
   const calls = useCalls({ status: 'open', limit: 100 })
   const board = useLeaderboard()
+  const market = useMarket()
   const still = useReducedMotion()
   const [open, setOpen] = useState<Call | null>(null)
   const visible = useTabVisible()
@@ -45,7 +46,7 @@ export function FloorStage() {
   }, [calls.data, labels])
   const fresh = useFreshIds(calls.data?.calls)
   const names = useMemo(() => Object.fromEntries([...(degens?.live ?? []), ...(degens?.dead ?? [])].map((d) => [d.label, d.displayName])), [degens])
-  const ticker = useMemo(() => tickerItems(board.data?.ranking ?? [], calls.data?.calls ?? []), [board.data, calls.data])
+  const ticker = useMemo(() => marketItems(market.data?.quotes ?? []), [market.data])
   const king = board.data?.king ?? alive.find((d) => d.live?.is_king)?.label ?? null
 
   const backendDown = bots.isError || calls.isError
@@ -71,6 +72,7 @@ export function FloorStage() {
               proposals={proposals}
               fresh={fresh}
               ticker={ticker}
+              tickerNote={market.isError ? 'MARKET DATA IS NOT ANSWERING' : 'WAITING FOR THE MARKET'}
               me={address}
               king={king}
               still={still}
@@ -88,7 +90,7 @@ export function FloorStage() {
           style={{ opacity: home ? 0 : 1 }}
         />
         {live && plaque && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-36 z-[71] mx-auto w-fit max-w-[90%] rounded-full border-2 border-ink bg-panel px-4 py-1.5 text-center text-sm font-semibold text-text shadow-[3px_3px_0_var(--color-accent)]">
+          <p role="status" className="pointer-events-none absolute inset-x-0 bottom-20 z-[71] mx-auto w-fit max-w-[90%] rounded-full border-2 border-ink bg-panel px-4 py-1.5 text-center text-sm font-semibold text-text shadow-[3px_3px_0_var(--color-accent)]">
             {plaque}
           </p>
         )}

@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import type { Call } from '@/lib/api-types'
-import { botLabels, crowdSlots, fovFor, HOME_VIEW, isCompact, isTall, type BrokerSlot, type CameraView, type Screen, type TickerItem } from '@/lib/floor'
+import { botLabels, crowdSlots, fovFor, HOME_VIEW, isCompact, isTall, mainBoard, type BrokerSlot, type CameraView, type Screen, type TickerItem } from '@/lib/floor'
 import { Ribbon } from './Boards'
 import { Broker3D } from './Broker3D'
 import { Crowd } from './Crowd'
@@ -19,6 +19,8 @@ export type FloorProps = {
   proposals: Map<string, Call>
   fresh: Set<string>
   ticker: TickerItem[]
+  /** What the tape says while it has no prices. */
+  tickerNote: string
   me: string | undefined
   king: string | null
   still: boolean
@@ -31,7 +33,9 @@ export type FloorProps = {
 
 export default function FloorCanvas(p: FloorProps) {
   const tall = isTall(p.screen.width / p.screen.height)
-  const crowd = useMemo(() => crowdSlots(isCompact(p.screen) ? 46 : 84, p.slots, 7, tall ? 8 : 9), [p.slots, p.screen, tall])
+  const eye = (tall && HOME_VIEW.tall ? HOME_VIEW.tall : HOME_VIEW).pos[2]
+  const crowd = useMemo(() => crowdSlots(isCompact(p.screen) ? 48 : 92, p.slots, 7, tall ? 8 : 9, eye), [p.slots, p.screen, tall, eye])
+  const board = useMemo(() => mainBoard(p.screen), [p.screen])
   const labels = useMemo(() => botLabels(p.slots.map((s) => ({ key: s.degen.label, x: s.x, z: s.z })), new Set(p.proposals.keys()), p.screen), [p.slots, p.proposals, p.screen])
   // Bubbles pop out left to right on first load.
   const order = useMemo(() => {
@@ -52,26 +56,30 @@ export default function FloorCanvas(p: FloorProps) {
       <Suspense fallback={null}>
         <Hall />
       </Suspense>
-      <Ribbon items={p.ticker} still={p.still} run={tall} />
-      <Crowd spots={crowd} />
-      {p.slots.map((s) => {
-        const call = p.proposals.get(s.degen.label)
-        return (
-          <Broker3D
-            key={s.degen.label}
-            slot={s}
-            call={call}
-            labels={labels.get(s.degen.label)}
-            fresh={!!call && p.fresh.has(call.id)}
-            order={order.get(s.degen.label) ?? 0}
-            mine={!!p.me && s.degen.owner?.toLowerCase() === p.me.toLowerCase()}
-            king={s.degen.label === p.king}
-            overlays={p.overlays}
-            onOpen={p.onOpen}
-            onVisit={p.onVisit}
-          />
-        )
-      })}
+      <Ribbon items={p.ticker} note={p.tickerNote} still={p.still} board={board} />
+      <Suspense fallback={null}>
+        <Crowd spots={crowd} still={p.still} />
+      </Suspense>
+      <Suspense fallback={null}>
+        {p.slots.map((s) => {
+          const call = p.proposals.get(s.degen.label)
+          return (
+            <Broker3D
+              key={s.degen.label}
+              slot={s}
+              call={call}
+              labels={labels.get(s.degen.label)}
+              fresh={!!call && p.fresh.has(call.id)}
+              order={order.get(s.degen.label) ?? 0}
+              mine={!!p.me && s.degen.owner?.toLowerCase() === p.me.toLowerCase()}
+              king={s.degen.label === p.king}
+              overlays={p.overlays}
+              onOpen={p.onOpen}
+              onVisit={p.onVisit}
+            />
+          )
+        })}
+      </Suspense>
     </Canvas>
   )
 }

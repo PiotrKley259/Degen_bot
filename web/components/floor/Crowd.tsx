@@ -1,78 +1,92 @@
 'use client'
 
-// The anonymous crowd: people in dark suits standing around the hall, whole from shoes to head.
-// They do not move or react. Decoration only: no names, no numbers, no clicks.
-import { useLayoutEffect, useRef } from 'react'
+// The anonymous crowd: the same businessmen as the bots, in muted suits, whole from shoes to
+// head. They shift their weight and look around a little, and that is all: they do not react
+// to anything. Decoration only: no names, no numbers, no clicks.
+import { useFrame } from '@react-three/fiber'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, type InstancedMesh, Object3D } from 'three'
-import type { crowdSlots } from '@/lib/floor'
+import { POSES, type CrowdSpot } from '@/lib/floor'
+import { PARTS, useFigures, type Figure } from './People'
 
 const dummy = new Object3D()
 const tint = new Color()
-type Spot = ReturnType<typeof crowdSlots>[number]
 
 const SUITS = ['#27324a', '#3b4250', '#59606c', '#1f2937', '#4a5568']
-const FACES = ['#e8c39e', '#c99a6b', '#f0d2b4', '#8a5a3a', '#d9a977']
-/** A little smaller than the brokers, so the bots stay the stars. */
-const SIZE = 1.12
+const SKINS = ['#e3c0a0', '#c58c62', '#f0cfb4', '#8a5a3c', '#d7a077']
+const HAIRS = ['#2a1d14', '#4a3222', '#151515', '#8a8a8a', '#7a5a3a']
+const TIES = ['#7d2b33', '#2b4a6e', '#6b5a2e', '#2a5a58', '#565b66']
 
-export function Crowd({ spots }: { spots: Spot[] }) {
-  const legs = useRef<InstancedMesh>(null)
-  const shoes = useRef<InstancedMesh>(null)
-  const bodies = useRef<InstancedMesh>(null)
-  const heads = useRef<InstancedMesh>(null)
+export function Crowd({ spots, still }: { spots: CrowdSpot[]; still: boolean }) {
+  const figures = useFigures('far')
+  const groups = useMemo(() => POSES.map((_, p) => spots.filter((s) => s.pose % POSES.length === p)), [spots])
+  return (
+    <group>
+      {POSES.map((pose, p) => groups[p]!.length > 0 && <Standing key={`${pose}-${groups[p]!.length}`} figure={figures[pose]} spots={groups[p]!} still={still} />)}
+    </group>
+  )
+}
+
+/** Everybody of the crowd in one pose: one instanced mesh per part. Keyed by count: an instanced mesh cannot grow. */
+function Standing({ figure, spots, still }: { figure: Figure; spots: CrowdSpot[]; still: boolean }) {
+  const meshes = useRef<(InstancedMesh | null)[]>([])
+  // each person sways in their own time
+  const habits = useMemo(() => spots.map((s) => ({ phase: s.turn * 7, pace: 0.45 + (s.scale - 0.95) * 4.5, look: 0.1 + (s.tone % 3) * 0.05 })), [spots])
+
+  const place = (t: number) => {
+    spots.forEach((s, i) => {
+      const h = habits[i]!
+      const a = t * h.pace + h.phase
+      // look around slowly, lean from one foot to the other
+      const shift = Math.sin(a * 0.6) * 0.045
+      dummy.position.set(s.x + Math.cos(s.turn) * shift, 0, s.z - Math.sin(s.turn) * shift)
+      dummy.rotation.set(Math.sin(a * 0.83) * 0.012, s.turn + Math.sin(a) * h.look, Math.sin(a * 0.6) * 0.022)
+      dummy.scale.setScalar(s.scale)
+      dummy.updateMatrix()
+      for (const m of meshes.current) m?.setMatrixAt(i, dummy.matrix)
+    })
+    for (const m of meshes.current) if (m) m.instanceMatrix.needsUpdate = true
+  }
 
   useLayoutEffect(() => {
-    spots.forEach((s, i) => {
-      const k = s.scale * SIZE
-      const sin = Math.sin(s.turn)
-      const cos = Math.cos(s.turn)
-      dummy.rotation.set(0, s.turn, 0)
-      dummy.scale.setScalar(k)
-      // two legs and two shoes, either side of the body's centre line
-      for (const side of [0, 1]) {
-        const off = (side ? 0.11 : -0.11) * k
-        dummy.position.set(s.x + cos * off, 0.44 * k, s.z - sin * off)
-        dummy.updateMatrix()
-        legs.current!.setMatrixAt(i * 2 + side, dummy.matrix)
-        dummy.position.set(s.x + cos * off + sin * 0.05 * k, 0.05 * k, s.z - sin * off + cos * 0.05 * k)
-        dummy.updateMatrix()
-        shoes.current!.setMatrixAt(i * 2 + side, dummy.matrix)
-        legs.current!.setColorAt(i * 2 + side, tint.set(SUITS[s.tone % SUITS.length]!).multiplyScalar(0.8))
-      }
-      dummy.position.set(s.x, 1.12 * k, s.z)
-      dummy.updateMatrix()
-      bodies.current!.setMatrixAt(i, dummy.matrix)
-      bodies.current!.setColorAt(i, tint.set(SUITS[s.tone % SUITS.length]!))
-      dummy.position.set(s.x, 1.66 * k, s.z)
-      dummy.updateMatrix()
-      heads.current!.setMatrixAt(i, dummy.matrix)
-      heads.current!.setColorAt(i, tint.set(FACES[(s.tone * 3 + i) % FACES.length]!))
+    place(0)
+    PARTS.forEach((part, k) => {
+      const m = meshes.current[k]
+      if (!m) return
+      spots.forEach((s, i) => {
+        const n = s.tone + i
+        if (part === 'cloth') tint.set(SUITS[s.tone % SUITS.length]!)
+        else if (part === 'skin') tint.set(SKINS[n % SKINS.length]!)
+        else if (part === 'hair') tint.set(HAIRS[(n * 3) % HAIRS.length]!)
+        else if (part === 'tie') tint.set(TIES[(n * 2) % TIES.length]!)
+        else tint.set('#ffffff')
+        m.setColorAt(i, tint)
+      })
+      if (m.instanceColor) m.instanceColor.needsUpdate = true
     })
-    for (const m of [legs, shoes, bodies, heads]) {
-      m.current!.instanceMatrix.needsUpdate = true
-      if (m.current!.instanceColor) m.current!.instanceColor.needsUpdate = true
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spots])
 
-  // keyed by count: an instanced mesh cannot grow after it is made
+  useFrame(({ clock }) => {
+    if (!still) place(clock.elapsedTime)
+  })
+
   return (
-    <group key={spots.length}>
-      <instancedMesh ref={legs} args={[undefined, undefined, spots.length * 2]} castShadow>
-        <capsuleGeometry args={[0.085, 0.62, 4, 8]} />
-        <meshStandardMaterial roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={shoes} args={[undefined, undefined, spots.length * 2]}>
-        <boxGeometry args={[0.15, 0.09, 0.3]} />
-        <meshStandardMaterial color="#14161b" roughness={0.5} />
-      </instancedMesh>
-      <instancedMesh ref={bodies} args={[undefined, undefined, spots.length]} castShadow>
-        <capsuleGeometry args={[0.25, 0.36, 4, 12]} />
-        <meshStandardMaterial roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={heads} args={[undefined, undefined, spots.length]} castShadow>
-        <sphereGeometry args={[0.18, 14, 12]} />
-        <meshStandardMaterial roughness={0.8} />
-      </instancedMesh>
-    </group>
+    <>
+      {PARTS.map((part, k) => (
+        <instancedMesh
+          key={part}
+          ref={(m) => {
+            meshes.current[k] = m
+          }}
+          args={[figure.parts[part], undefined, spots.length]}
+          castShadow={part === 'cloth' || part === 'skin'}
+          receiveShadow
+          frustumCulled={false}
+        >
+          <meshStandardMaterial vertexColors roughness={part === 'fixed' ? 0.6 : 0.85} />
+        </instancedMesh>
+      ))}
+    </>
   )
 }

@@ -13,6 +13,7 @@
     "sync:ens": "node scripts/sync-ens.mjs",
     "check:ens": "node scripts/sync-ens.mjs --check",
     "check:types": "node scripts/gen-types.mjs --check",
+    "people": "node scripts/people.mjs",
     "check": "npm run check:ens && npm run check:types && npm run typecheck && npm test"
   },
   "engines": {

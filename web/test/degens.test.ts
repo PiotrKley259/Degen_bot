@@ -14,7 +14,9 @@ describe('joining ENS and backend data', () => {
     const ens = ensExample.bots.find((b) => b.status === 'alive')!
     const d = toDegen(ens, backend.bots)
     expect(d.name).toBe(ens.name)
-    expect(d.displayName).toBe(JSON.parse(ens.records['degen-persona']!).name)
+    // the stage name with its joke stays in the persona; the name shown is the plain one, as ENS spells it
+    expect(d.persona.name).toBe(JSON.parse(ens.records['degen-persona']!).name)
+    expect(d.displayName.toLowerCase().replace(/[^a-z0-9]/g, '')).toBe(ens.label.replace(/[^a-z0-9]/g, ''))
     expect(d.live?.label).toBe(backend.bots.find((b) => b.label === ens.label)?.label)
   })
 

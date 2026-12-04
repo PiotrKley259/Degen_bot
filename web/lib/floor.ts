@@ -1,8 +1,9 @@
 // Layout and data for the 3D trading floor. Pure functions, so they are tested
 // without WebGL. World units are metres: floor at y = 0, camera looking at -z.
-import type { Call, RankRow } from './api-types'
+import type { Call } from './api-types'
 import type { Degen } from './degens'
 import { pct, price } from './format'
+import type { Quote } from './market'
 
 export type Vec2 = { x: number; z: number }
 
@@ -13,12 +14,15 @@ export type Vec2 = { x: number; z: number }
  */
 export const HALL = { halfX: 18, halfZ: 14 }
 
-/** What DegenBot is, in three plain phrases: one line of board lettering on the hall's ticker ribbon. */
-export const EXPLANATION = ['DegenBot', 'AI bots with ENS names shout trade ideas', 'Follow or fade them with testnet money']
-/** The same, as the big hanging board spells it out: a title and three steps. */
-export const BOARD = { title: 'A trading-floor game of AI bots', steps: ['Every broker is an ENS-named AI bot', 'Tap a bubble for its trade idea', 'Follow it or fade it, testnet only'] }
+/** What DegenBot is, as the big screen over the floor spells it out. */
+export const BOARD = {
+  name: 'DegenBot Exchange',
+  note: 'Sepolia testnet, no real funds',
+  headline: ['AI bots shout', 'trade ideas.', 'You follow or fade.'],
+  steps: ['Every broker is an ENS-named AI bot', 'Tap a bubble for its trade idea', 'Follow it or fade it with testnet money'],
+}
 
-/** Centres of the model's twelve trading posts (about 2.4 m across the desks). */
+/** Centres of the model's twelve trading posts, each 4.44 m by 4.86 m and 3.9 m high. */
 export const MODEL_POSTS: Vec2[] = [
   { x: -10, z: 9.2 },
   { x: 0, z: 9.2 },
@@ -33,15 +37,23 @@ export const MODEL_POSTS: Vec2[] = [
   { x: -5, z: 0 },
   { x: 5, z: 0 },
 ]
-/** The three posts nearest the gallery are left out of the scene: that open floor is where the bots stand. */
-export const STAGE_POSTS = [0, 1, 2]
-const POST_R = 2.5
+const POST_HALF = { x: 2.22, z: 2.43 }
+/**
+ * Left out of the scene: the three posts nearest the gallery and the two in the middle of the
+ * hall. That leaves one open floor from the gallery to the bell podium, where the bots stand
+ * spread out and none of them is hidden behind a post.
+ */
+export const STAGE_POSTS = [0, 1, 2, 10, 11]
 const solidPosts = MODEL_POSTS.filter((_, i) => !STAGE_POSTS.includes(i))
+const onPost = (p: Vec2, margin: number) => solidPosts.some((b) => Math.abs(p.x - b.x) < POST_HALF.x + margin && Math.abs(p.z - b.z) < POST_HALF.z + margin)
+/** Half the width of the open floor at a depth: between the side posts, and wider in front of them. */
+const floorHalf = (z: number) => (z >= 6.6 ? 11.2 : 7)
+const FLOOR_BACK = -5.8
 
-/** The two centre posts carry the venues' signs. */
+/** The two posts either side of the open floor stand for the venues (the camera of the adopt page looks at one). */
 export const POSTS: Record<string, Vec2 & { title: string }> = {
-  derive: { ...MODEL_POSTS[10]!, title: 'DERIVE TESTNET' },
-  binance: { ...MODEL_POSTS[11]!, title: 'BINANCE TESTNET' },
+  derive: { ...MODEL_POSTS[3]!, title: 'DERIVE TESTNET' },
+  binance: { ...MODEL_POSTS[4]!, title: 'BINANCE TESTNET' },
 }
 
 const round = (v: number) => Math.round(v * 1000) / 1000
@@ -57,78 +69,204 @@ const aspectOf = (s: Screen) => s.width / s.height
 /** Phones and tall windows: one short label per bot (its bubble, or its name) instead of a bubble and a name tag. */
 export const isCompact = (s: Screen) => isTall(aspectOf(s)) || s.width < 640
 
-/** Sizes shared by the 3D overlays and the layout maths. Brokers are drawn bigger than life so their faces read. */
-export const FIGURE = 1.3
-/** Where a speech bubble's tail points, in the broker's own units. */
-export const BUBBLE_Y = 2.36
+/** The bots are drawn a quarter bigger than life, so they stand out of the crowd. */
+export const FIGURE = 1.25
+/** Where a speech bubble's tail points: just over the head, in metres. */
+export const BUBBLE_Y = 2.42
 /** The name tag lies at the feet, a step towards the gallery. */
-export const TAG_POS = { y: -0.14, z: 0.5 }
-/** Largest size in pixels of a bubble and of a name tag, shadows included. A tight tag shows the short name. */
-export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28], tightTag: [104, 28] }, compact: { bubble: [182, 36], tag: [182, 36], tightTag: [182, 36] } } as const
-/** How far the second bubble level sits above the first, in pixels. */
-export const LEVEL_PX = 98
+export const TAG_POS = { y: -0.16, z: 0.62 }
+/** Largest size in pixels of a bubble and of a name tag, shadows included. */
+export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { bubble: [182, 36], tag: [182, 36] } } as const
+/** Height of the site header over the floor, in pixels: two rows on phones. */
+export const headerHeight = (s: Screen) => (s.width < 640 ? 114 : 66)
+/** The "see the proposals" link in the bottom right corner of the floor (bottom centre on compact screens), in pixels. */
+export const CUE = { width: 190, height: 44, right: 16, bottom: 16 }
 
-const ROW_Z = 8.6
-const ROW_STEP = -5.4
-const MAX_GAP = 4.4
-/** Rows of two on tall screens, going back up the hall between the posts: far enough apart that a label over one
- * row does not hide the feet of the row behind it. */
-const TALL_ROWS: Vec2[] = [
-  { x: 1.45, z: 7.6 },
-  { x: 1.7, z: 3.2 },
-  { x: 2.15, z: -3.4 },
-  { x: 2.95, z: -8.3 },
-]
-
-/** Pixels per metre across the screen, at the bots' row and at the height of their bubbles. */
-function rowScale(screen: Screen): number {
-  const y = BUBBLE_Y * FIGURE
-  const aspect = aspectOf(screen)
-  return (project(HOME_VIEW, aspect, [1, y, ROW_Z]).x - project(HOME_VIEW, aspect, [0, y, ROW_Z]).x) * screen.height
+/** A point of the hall on the home view, in pixels from the centre of the screen. */
+function pixels(screen: Screen, p: [number, number, number]): { x: number; y: number } {
+  const q = project(HOME_VIEW, aspectOf(screen), p)
+  return { x: q.x * screen.height, y: q.y * screen.height }
 }
 
-/** Metres between two bubbles standing side by side at one height, on this screen. */
-export function bubbleGap(screen: Screen): number {
-  return ((isCompact(screen) ? LABEL.compact : LABEL.wide).bubble[0] + 10) / rowScale(screen)
+/** Least pixels between two columns of bots: a bubble's width and a little air. */
+const PITCH_MIN = LABEL.wide.bubble[0] + 4
+const EDGE = 8
+
+/** The depth a bot would like, by its column counted from the middle one (negative: left of it). */
+function wish(o: number, n: number): number {
+  if (n === 1) return 5
+  if (n === 2) return o < 0 ? 6.5 : -0.5
+  if (n === 3) return o < -0.5 ? 7 : o > 0.5 ? 4.5 : -2.5
+  if (n === 4) return [7.2, -3.6, 2.4, 6.4][Math.round(o + 1.5)] ?? 2
+  const a = Math.abs(o)
+  const left = o < 0
+  if (a < 0.25) return 1.5
+  if (a < 0.75) return left ? -3.6 : 2.4
+  if (a < 1.25) return left ? -4.6 : -3
+  if (a < 1.75) return left ? 4.4 : -1.2
+  if (a < 2.25) return left ? 7.2 : 6.7
+  if (a < 2.75) return left ? 8.6 : 7.6
+  if (a < 3.25) return left ? 10.2 : 9.5
+  return (Math.round(a * 2) % 4 < 2) === left ? 8.4 : 10.2
 }
 
 /**
- * Standing spots for n bots on a screen.
+ * Tall screens: depths of the rows of two, from the front of the hall to the back. Each row is
+ * as near the one in front as it can be without the labels over that row's heads covering its
+ * own feet, so every pair has its own band of the screen.
+ */
+function tallRows(screen: Screen, count: number): number[] {
+  const feet = (z: number) => pixels(screen, [0, 0, z]).y
+  const tip = (z: number) => pixels(screen, [0, BUBBLE_Y, z]).y
+  let z = 8.5
+  while (z > 2 && feet(z) > screen.height * 0.455) z = round(z - 0.1)
+  const rows = [z]
+  while (rows.length < count) {
+    let next = round(z - 2)
+    while (next > TALL_BACK && feet(next) + 4 > tip(z) - overheadHeight(screen)) next = round(next - 0.1)
+    // past the far end of the floor: the rows start again from the front, a step to the side (very many bots)
+    if (next <= TALL_BACK && rows.includes(TALL_BACK)) break
+    rows.push(next)
+    z = next
+  }
+  return rows
+}
+const TALL_BACK = -9.8
+/** Height of the label over a bot's head on a compact screen: from 640 pixels wide the bubble shows its three lines (the `sm` breakpoint of the page). */
+const overheadHeight = (s: Screen) => (s.width >= 640 ? 68 : LABEL.compact.bubble[1])
+const TALL_ROWS = 4
+
+/**
+ * Standing spots for n bots on a screen, in key order: left to right, and in a shared column
+ * the one at the back first.
  *
- * Wide screens: one row across the open floor, spread over the width in view, so that every
- * bubble has its own column; when there are more bots than columns, neighbours' bubbles take
- * turns at two heights, and past that a second row starts behind.
+ * Wide screens: every bot has its own column of the screen, a bubble wide, so no two texts can
+ * meet; in its column each bot stands at its own depth, from the gallery to the bell podium, so
+ * the bots are spread over the whole open floor. Columns near the edges of the screen only reach
+ * the floor in front of the side posts. When there are more bots than columns, the middle
+ * columns take two: one at the far end and one right at the front, a bubble's height apart.
+ * Past that the bots stand in rows across the floor and their texts may touch.
  * Tall screens: the camera stands inside the hall and sees a slice, so the bots stand two by
- * two going back up the hall, and each pair has its own line on screen.
+ * two going back up the hall, and each pair has its own band of the screen.
  */
 export function spots(n: number, screen: Screen = DESKTOP): Vec2[] {
+  if (n <= 0) return []
   if (isTall(aspectOf(screen))) {
+    const rows = tallRows(screen, Math.ceil(n / 2))
+    const column = Math.min(110, Math.max(70, screen.width / 4))
     return Array.from({ length: n }, (_, i) => {
       const row = Math.floor(i / 2)
-      const lap = Math.floor(row / TALL_ROWS.length)
-      const at = TALL_ROWS[row % TALL_ROWS.length]!
-      // the odd one out stands in the middle of the aisle, except in the last row, where a post stands there
-      const alone = i === n - 1 && n % 2 === 1 && row < TALL_ROWS.length - 1
+      const lap = Math.floor(row / rows.length)
+      const z = rows[row % rows.length]!
       const side = i % 2 ? 1 : -1
-      return { x: alone ? 0 : round(side * (at.x + lap * 1.6)), z: round(at.z + lap * 1.9) }
+      // the odd one out stands in the middle of the aisle, unless a post stands there
+      if (i === n - 1 && n % 2 === 1 && lap === 0 && !onPost({ x: 0, z }, 0.8)) return { x: 0, z }
+      let x = column / pixels(screen, [1, BUBBLE_Y, z]).x + lap * 1.7
+      while (onPost({ x, z }, 0.8)) x += 0.2
+      return { x: round(side * x), z: round(z + lap * 0.9) }
     })
   }
-  const scale = rowScale(screen)
-  const label = isCompact(screen) ? LABEL.compact : LABEL.wide
-  // half the width of floor in view at the row, less half a bubble at each edge
-  const half = Math.max(1.5, Math.min(11.4, (screen.width / 2 - label.bubble[0] / 2 - 8) / scale))
-  // two bubble heights let neighbours stand at half a bubble's width; a short name tag still has to fit
-  const least = Math.max(bubbleGap(screen) / 2, (label.tightTag[0] + 14) / scale)
-  const perRow = Math.max(2, Math.floor((2 * half) / least) + 1)
-  const rows = Math.ceil(n / perRow)
-  const out: Vec2[] = []
-  for (let r = 0, left = n; r < rows; r++) {
-    const m = Math.ceil(left / (rows - r))
-    const gap = m > 1 ? Math.min(MAX_GAP, (2 * half) / (m - 1)) : 0
-    for (let i = 0; i < m; i++) out.push({ x: round((i - (m - 1) / 2) * gap), z: round(ROW_Z + r * ROW_STEP) })
-    left -= m
+  const size = LABEL.wide
+  const top = pixels(screen, [0, mainBoard(screen).bottom, BOARD_Z]).y + 6
+  const cue = { left: screen.width / 2 - CUE.right - CUE.width - 6, top: screen.height / 2 - CUE.bottom - CUE.height - 6 }
+  // pixels per metre across the screen at a depth, at the height of the bubbles
+  const scale = (z: number) => pixels(screen, [1, BUBBLE_Y, z]).x
+  const onFloor = (x: number, z: number) => Math.abs(x) <= floorHalf(z) && !onPost({ x, z }, 1)
+  /** Depths at which a bot can stand in the column c pixels from the middle: on the open floor, its bubble under the big screen, its name tag on screen and clear of the corner link. */
+  const depths = (c: number): number[] => {
+    const out: number[] = []
+    for (let z = FLOOR_BACK; z <= 11.6; z = round(z + 0.1)) {
+      const x = c / scale(z)
+      if (!onFloor(x, z)) continue
+      if (pixels(screen, [x, BUBBLE_Y, z]).y - size.bubble[1] < top) continue
+      const tag = pixels(screen, [x, TAG_POS.y, z + TAG_POS.z])
+      const bottom = tag.y + size.tag[1] / 2
+      if (bottom > screen.height / 2 - 6) continue
+      if (tag.x + size.tag[0] / 2 > cue.left && bottom > cue.top) continue
+      out.push(z)
+    }
+    return out
   }
-  return out
+  // the columns span the screen, or the floor in front of the side posts if that is narrower
+  const span = Math.min(screen.width - 2 * EDGE - size.bubble[0], (floorHalf(FRONT) - 0.4) * scale(FRONT) * 2)
+  // a few bots stand no further apart than lets the columns next to the middle reach the far end of the floor
+  const widest = Math.max(PITCH_MIN, (floorHalf(0) - 1.3) * scale(-4.6))
+  const centres = (columns: number, pitch = Math.min(widest, span / Math.max(1, columns - 1))) => Array.from({ length: columns }, (_, k) => (k - (columns - 1) / 2) * pitch)
+  // columns that can take a second bot: near the middle, with room at the far end of the floor and at the front
+  const pairs = (cs: number[]) =>
+    cs
+      .map((c, k) => ({ c, k, z: depths(c) }))
+      .filter((p) => p.z.length > 0 && p.z[0]! < -4 && p.z.at(-1)! > 9)
+      .sort((a, b) => Math.abs(a.c) - Math.abs(b.c) || a.c - b.c)
+  const columns = Math.min(n, Math.max(1, Math.floor(span / PITCH_MIN) + 1))
+  const cs = centres(columns)
+  const doubled = pairs(cs).slice(0, n - columns)
+  const out: (Vec2 & { c: number })[] = []
+  const at = (c: number, z: number) => ({ x: round(c / scale(z)), z: round(z), c })
+  if (columns + doubled.length < n) {
+    // more bots than this screen has columns for: rows across the floor, front to back
+    for (let rows = Math.ceil(n / columns); out.length < n && rows <= 40; rows++) {
+      out.length = 0
+      const pitch = rows <= 12 ? PITCH_MIN : (PITCH_MIN * 12) / rows
+      const wide = centres(Math.floor(span / pitch) + 1, pitch)
+      const step = (FRONT - FLOOR_BACK) / Math.max(1, Math.min(rows, 12) - 1)
+      for (let r = 0; r < Math.min(rows, 12) && out.length < n; r++) {
+        const z = FRONT - r * step
+        // every other row stands half a column to the side
+        for (const c of wide) if (out.length < n && onFloor((c + (r % 2 ? pitch / 2 : 0)) / scale(z), z)) out.push(at(c + (r % 2 ? pitch / 2 : 0), z))
+      }
+    }
+  } else {
+    cs.forEach((c, k) => {
+      const free = depths(c)
+      if (free.length === 0) {
+        out.push(at(c, 9))
+      } else if (doubled.some((d) => d.k === k)) {
+        out.push(at(c, free[0]!), at(c, free.at(-1)!))
+      } else {
+        const want = wish(k - (columns - 1) / 2, columns)
+        out.push(at(c, free.reduce((best, z) => (Math.abs(z - want) < Math.abs(best - want) ? z : best))))
+      }
+    })
+  }
+  return out.sort((a, b) => a.c - b.c || a.z - b.z).map(({ x, z }) => ({ x, z }))
+}
+/** A depth in front of the side posts, where the open floor is at its widest. */
+const FRONT = 10.4
+
+/** The big screen hangs in the middle of the hall, facing the gallery. */
+export const BOARD_Z = 2.6
+export type Board = { width: number; height: number; bottom: number; top: number; z: number; tall: boolean }
+
+/**
+ * The size of the big screen that presents the project, for this window: as wide and as high
+ * as the view allows, from just under the site header down to the ticker ribbon of the far
+ * balcony (wide screens) or to the labels of the last row of bots (tall screens).
+ */
+export function mainBoard(screen: Screen): Board {
+  const tall = isTall(aspectOf(screen))
+  // the height in the hall that lands at a height of the screen, in pixels from its top
+  const heightAt = (y: number) => {
+    let lo = 2
+    let hi = 16
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2
+      if (pixels(screen, [0, mid, BOARD_Z]).y < y - screen.height / 2) hi = mid
+      else lo = mid
+    }
+    return lo
+  }
+  const top = Math.min(11.65, heightAt(headerHeight(screen) + 10))
+  let bottom = 6.9
+  if (tall) {
+    const last = tallRows(screen, TALL_ROWS).at(-1)!
+    bottom = Math.max(6, heightAt(pixels(screen, [0, BUBBLE_Y, last]).y + screen.height / 2 - overheadHeight(screen) - 8))
+  }
+  bottom = Math.min(bottom, top - 1)
+  // the edge nearer the camera is the wider one on screen
+  const perMetre = Math.max(pixels(screen, [1, top, BOARD_Z]).x, pixels(screen, [1, bottom, BOARD_Z]).x)
+  const width = Math.min(tall ? 9 : 17, (screen.width - (tall ? 20 : 48)) / perMetre)
+  return { width: round(width), height: round(top - bottom), bottom: round(bottom), top: round(top), z: BOARD_Z, tall }
 }
 
 /** Twelve jacket colours that stay apart from each other, in the spirit of the coloured floor jackets. */
@@ -168,22 +306,31 @@ export function seeded(seed: number) {
   }
 }
 
+export type CrowdSpot = Vec2 & { turn: number; scale: number; tone: number; pose: number }
+
 /**
- * Spots for the anonymous crowd: on the open floor, never on a broker, inside a post or on the
- * bell podium, never in the lane between a broker and the gallery, and never so far forward
- * that the bottom of the screen would cut their legs. Decoration only: no data.
+ * Spots for the anonymous crowd: on the open floor, never on a bot, inside a post or on the
+ * bell podium, never in the line of sight between a bot and the camera (they would hide it and
+ * its name tag), and never so far forward that the bottom of the screen would cut their legs.
+ * Decoration only: no data.
  */
-export function crowdSlots(count: number, avoid: Vec2[], seed = 7, maxZ = 9): (Vec2 & { turn: number; scale: number; tone: number })[] {
+export function crowdSlots(count: number, avoid: Vec2[], seed = 7, maxZ = 9, eyeZ: number = HOME_VIEW.pos[2]): CrowdSpot[] {
   const rand = seeded(seed)
-  const out: (Vec2 & { turn: number; scale: number; tone: number })[] = []
-  const inLane = (p: Vec2) => avoid.some((b) => Math.abs(p.x - b.x) < 1.1 && p.z > b.z - 0.4 && p.z < b.z + 6)
+  const out: CrowdSpot[] = []
+  const inLane = (p: Vec2) =>
+    avoid.some((b) => {
+      if (p.z < b.z - 0.5 || p.z > b.z + 8.5) return false
+      // the sight line from the bot to the camera, which stands on the hall's centre line
+      const x = b.x * (1 - (p.z - b.z) / (eyeZ - b.z))
+      return Math.abs(p.x - x) < 1.05
+    })
   for (let tries = 0; out.length < count && tries < count * 80; tries++) {
     const p = { x: round(-15 + rand() * 30), z: round(-11.5 + rand() * (maxZ + 11.5)) }
-    if (solidPosts.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < POST_R + 0.5)) continue
+    if (onPost(p, 0.45)) continue
     if (Math.abs(p.x) < 4 && p.z < -9.5) continue
     if (avoid.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < 1.6) || inLane(p)) continue
     if (out.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.05)) continue
-    out.push({ ...p, turn: rand() * Math.PI * 2, scale: 0.94 + rand() * 0.12, tone: Math.floor(rand() * 5) })
+    out.push({ ...p, turn: rand() * Math.PI * 2, scale: 0.95 + rand() * 0.1, tone: Math.floor(rand() * 5), pose: Math.floor(rand() * 5) })
   }
   return out
 }
@@ -205,55 +352,37 @@ export function latestOpenCallPerBot(calls: Call[]): Map<string, Call> {
   return out
 }
 
-/**
- * Height level for each bubble, so neighbours do not cover each other. Brokers
- * nearest the camera keep the lowest bubbles; a bubble goes one level up while
- * another bubble within `minDx` (world units across the screen, about one
- * bubble width) already holds that level.
- */
-export function bubbleLevels(points: { key: string; x: number; z?: number }[], minDx = 3): Map<string, number> {
-  const placed: { x: number; level: number }[] = []
-  const out = new Map<string, number>()
-  for (const p of [...points].sort((a, b) => (b.z ?? 0) - (a.z ?? 0) || a.x - b.x || a.key.localeCompare(b.key))) {
-    let level = 0
-    while (placed.some((q) => q.level === level && Math.abs(q.x - p.x) < minDx)) level++
-    placed.push({ x: p.x, level })
-    out.set(p.key, level)
-  }
-  return out
-}
-
 export type TickerItem = { symbol: string; value: string; change: number | null }
 
-/** Ticker tape: the bots as tickers (their return) and the assets they are calling (last price, change over the chart). */
-export function tickerItems(ranking: RankRow[], calls: Call[]): TickerItem[] {
-  const bots = ranking.map((r) => ({ symbol: r.label.toUpperCase(), value: pct(r.return_pct), change: r.return_pct }))
-  const assets = new Map<string, TickerItem>()
-  for (const c of [...calls].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
-    if (assets.has(c.asset)) continue
-    const candles = c.receipts.chart.candles
-    const first = candles[0]
-    const last = candles.at(-1)
-    if (!first || !last) continue
-    const change = ((last.c - first.c) / first.c) * 100
-    assets.set(c.asset, { symbol: c.asset, value: price(last.c), change: Math.round(change * 100) / 100 })
+/** The ticker tape: real spot prices of the big crypto pairs, with their change over 24 hours. */
+export function marketItems(quotes: Quote[]): TickerItem[] {
+  return quotes.map((q) => ({ symbol: q.symbol, value: price(q.price), change: Math.round(q.change * 100) / 100 }))
+}
+/** The change as the tape prints it. */
+export const changeText = (change: number) => `${change >= 0 ? '\u25B2' : '\u25BC'} ${pct(Math.abs(change)).replace('+', '')}`
+
+/** The five poses of the people model (public/models/people.glb). */
+export const POSES = ['standing', 'explaining', 'walking', 'phone', 'briefcase'] as const
+export type Pose = (typeof POSES)[number]
+
+const SKIN = ['#e3c0a0', '#c58c62', '#f0cfb4', '#8a5a3c', '#d7a077', '#6b452f']
+const HAIR = ['#2a1d14', '#4a3222', '#151515', '#7a5a3a', '#9c9c9c', '#b8894f', '#5c2e1a']
+const TIE = ['#f4f1e8', '#101a2c', '#e3b341', '#c2261d', '#f4f1e8', '#0b4ea2']
+/**
+ * How a bot looks, from its key number: every bot is the same businessman in a suit of its own
+ * colour (see brokerSlots), in one of five poses, with its own skin, hair and tie.
+ */
+export function botLook(index: number): { pose: Pose; skin: string; hair: string; tie: string; turn: number } {
+  const i = Number.isSafeInteger(index) && index >= 0 ? index : 0
+  return {
+    pose: POSES[i % POSES.length]!,
+    skin: SKIN[i % SKIN.length]!,
+    hair: HAIR[(i * 3 + 1) % HAIR.length]!,
+    tie: TIE[i % TIE.length]!,
+    // a little off the camera, each its own way
+    turn: (((i * 5) % 7) - 3) * 0.07,
   }
-  return [...bots, ...assets.values()]
 }
-
-/** How each persona wears its hair. The jacket colour belongs to the bot, not the persona (see brokerSlots). */
-export type Look = { accessory: 'headband' | 'plaster' | 'glasses' | 'bun' | 'visor' | 'none'; hair: string }
-const LOOKS: Record<string, Look> = {
-  train: { accessory: 'headband', hair: '#3b2a1a' },
-  knife: { accessory: 'plaster', hair: '#5a3b22' },
-  ath: { accessory: 'glasses', hair: '#1f1a17' },
-  moon: { accessory: 'bun', hair: '#c9c3d9' },
-  martingale: { accessory: 'visor', hair: '#2b2b2b' },
-}
-export const personaLook = (key: string): Look => LOOKS[key] ?? { accessory: 'none', hair: '#3a3a3a' }
-
-const SKIN = ['#f1c27d', '#c68642', '#ffdbac', '#8d5524', '#e0ac69', '#a0662f']
-export const skinTone = (index: number) => SKIN[((index % SKIN.length) + SKIN.length) % SKIN.length]!
 
 /**
  * Where the camera stands and what it looks at, in world units. `sweep`: drift a little from
@@ -266,24 +395,25 @@ export const HOME_VIEW: CameraView = {
   pos: [0, 8.5, 26],
   look: [0, 2.2, -9],
   sweep: true,
-  tall: { pos: [0, 11.5, 16.5], look: [0, 2.2, 0.5] },
+  tall: { pos: [0, 11.5, 16.5], look: [0, 3.2, 0.5] },
 }
 
 /**
  * Each page of the site has its own spot in the hall: the floor from the gallery, the line of
- * brokers, the trading post where bots are adopted, the floor from under the ceiling for the
+ * bots, the trading post where bots are adopted, the floor from under the ceiling for the
  * graveyard, and a close-up of one broker on its page.
  */
 export function cameraViewFor(path: string, slots: BrokerSlot[]): CameraView {
   if (path.startsWith('/degens')) return { pos: [0, 3.8, 15], look: [0, 1.9, 4], sweep: true }
   const post = POSTS.derive
   if (path.startsWith('/adopt') && post) return { pos: [post.x + 3, 3.4, post.z + 5.6], look: [post.x, 1.8, post.z], sweep: false }
-  if (path.startsWith('/graveyard')) return { pos: [0, 13.4, 5], look: [0, 0, -1.5], sweep: false }
+  // from above, on the far side of the big screen so that it does not hang in the view
+  if (path.startsWith('/graveyard')) return { pos: [0, 13, BOARD_Z - 2], look: [0, 0, BOARD_Z - 6.6], sweep: false }
   const bot = path.match(/^\/bot\/([^/?#]+)/)
   if (bot) {
     const slot = slots.find((s) => s.degen.label === decodeURIComponent(bot[1]!))
     // a close-up: the broker's head peeks into the title band of its page, right of centre
-    if (slot) return { pos: [slot.x + 0.6, 2.9, slot.z + 3.2], look: [slot.x - 0.25, 1.41, slot.z], sweep: false }
+    if (slot) return { pos: [slot.x + 0.5, 2.3, slot.z + 3], look: [slot.x - 0.2, 1.55, slot.z], sweep: false }
   }
   return HOME_VIEW
 }
@@ -309,68 +439,54 @@ const norm = (a: [number, number, number]): [number, number, number] => {
 
 export type Rect = { left: number; top: number; right: number; bottom: number }
 export type BotLabels = {
-  /** The speech bubble: its box, where its tail sits across it (percent) and its height level. */
-  bubble: (Rect & { anchor: number; level: number }) | null
-  /** The name tag: its box, whether it shows the short name, and whether it sits above the head (compact screens). */
-  tag: (Rect & { short: boolean; overhead: boolean; anchor: number }) | null
+  /** The speech bubble: its box and where its tail sits across it (percent). */
+  bubble: (Rect & { anchor: number }) | null
+  /** The name tag: its box, where it hangs from (percent), and whether it sits above the head instead of at the feet. */
+  tag: (Rect & { overhead: boolean; anchor: number }) | null
 }
 
 /**
  * Where every text of every bot goes on the live floor, in pixels from the centre of the
  * screen. Wide screens: a name tag at the feet and, for bots in `pitching`, a bubble over the
- * head, neighbours taking turns at two heights when their columns are narrower than a bubble.
+ * head. A bot at the far end of a column it shares has no room at its feet (the bubble of the
+ * bot in front is there): its bubble names it, or else its name tag sits over its head.
  * Compact screens: one label over the head, the bubble or else the name, kept inside its own
  * half of the screen.
  */
 export function botLabels(slots: (Vec2 & { key: string })[], pitching: Set<string>, screen: Screen): Map<string, BotLabels> {
-  const aspect = aspectOf(screen)
   const compact = isCompact(screen)
   const size = compact ? LABEL.compact : LABEL.wide
-  const px = (p: [number, number, number]) => {
-    const q = project(HOME_VIEW, aspect, p)
-    return { x: q.x * screen.height, y: q.y * screen.height }
-  }
   const out = new Map<string, BotLabels>()
   const edge = screen.width / 2 - 6
+  const over = (s: Vec2, w: number, h: number, lo = -edge, hi = edge) => {
+    const tip = pixels(screen, [s.x, BUBBLE_Y, s.z])
+    const left = Math.min(Math.max(tip.x - w / 2, lo), Math.max(lo, hi - w))
+    return { left, right: left + w, top: tip.y - h, bottom: tip.y, anchor: Math.round(Math.min(88, Math.max(12, ((tip.x - left) / w) * 100))) }
+  }
   if (compact) {
+    // never wider than half the screen: two bots side by side each keep their own half
+    const w = Math.min(size.bubble[0], Math.floor(screen.width / 2) - 10)
     for (const s of slots) {
-      const tip = px([s.x, BUBBLE_Y * FIGURE, s.z])
-      // never wider than half the screen: two bots side by side each keep their own half
-      const w = Math.min(size.bubble[0], Math.floor(screen.width / 2) - 10)
-      const h = size.bubble[1]
       // stay on screen and, for a bot left or right of the middle, on its own side of it
-      const lo = tip.x > 12 ? 3 : -edge
-      const hi = tip.x < -12 ? -3 : edge
-      const left = Math.min(Math.max(tip.x - w / 2, lo), Math.max(lo, hi - w))
-      const box = { left, right: left + w, top: tip.y - h, bottom: tip.y, anchor: Math.round(Math.min(88, Math.max(12, ((tip.x - left) / w) * 100))) }
-      out.set(s.key, pitching.has(s.key) ? { bubble: { ...box, level: 0 }, tag: null } : { bubble: null, tag: { ...box, short: true, overhead: true } })
+      const x = pixels(screen, [s.x, BUBBLE_Y, s.z]).x
+      const box = over(s, w, overheadHeight(screen), x > 12 ? 3 : -edge, x < -12 ? -3 : edge)
+      out.set(s.key, pitching.has(s.key) ? { bubble: box, tag: null } : { bubble: null, tag: { ...box, overhead: true } })
     }
     return out
   }
-  const levels = bubbleLevels(slots.filter((s) => pitching.has(s.key)), bubbleGap(screen))
-  const sorted = [...slots].sort((a, b) => a.x - b.x)
-  const feet = (s: Vec2) => px([s.x, TAG_POS.y * FIGURE, s.z + TAG_POS.z * FIGURE])
+  const column = (s: Vec2) => pixels(screen, [s.x, BUBBLE_Y, s.z]).x
   for (const s of slots) {
-    const at = feet(s)
-    // a neighbour in the same row closer than a full name tag: both show the short name
-    const short = sorted.some((o) => o !== s && o.z === s.z && Math.abs(feet(o).x - at.x) < size.tag[0] + 6)
-    const [tw, th] = short ? size.tightTag : size.tag
-    const tag = { left: at.x - tw / 2, right: at.x + tw / 2, top: at.y - th / 2, bottom: at.y + th / 2, short, overhead: false, anchor: 50 }
-    let bubble: BotLabels['bubble'] = null
-    if (pitching.has(s.key)) {
-      const tip = px([s.x, BUBBLE_Y * FIGURE, s.z])
-      const level = levels.get(s.key) ?? 0
-      const [w, h] = size.bubble
-      const left = Math.min(Math.max(tip.x - w / 2, -edge), edge - w)
-      bubble = { left, right: left + w, top: tip.y - h - level * LEVEL_PX, bottom: tip.y - level * LEVEL_PX, level, anchor: Math.round(Math.min(88, Math.max(12, ((tip.x - left) / w) * 100))) }
+    const behind = slots.some((o) => o !== s && o.z > s.z + 4 && Math.abs(column(o) - column(s)) < size.bubble[0])
+    const bubble = pitching.has(s.key) ? over(s, size.bubble[0], size.bubble[1]) : null
+    const [tw, th] = size.tag
+    let tag: BotLabels['tag'] = null
+    if (!behind) {
+      const at = pixels(screen, [s.x, TAG_POS.y, s.z + TAG_POS.z])
+      tag = { left: at.x - tw / 2, right: at.x + tw / 2, top: at.y - th / 2, bottom: at.y + th / 2, overhead: false, anchor: 50 }
+    } else if (!bubble) {
+      tag = { ...over(s, tw, th), overhead: true }
     }
     out.set(s.key, { bubble, tag })
   }
   return out
-}
-
-/** A short name for small labels on phones: the last word, ignoring a trailing "(...)". */
-export function shortName(displayName: string): string {
-  const words = displayName.replace(/\s*\(.*\)\s*$/, '').trim().split(/\s+/)
-  return words.at(-1) || displayName
 }

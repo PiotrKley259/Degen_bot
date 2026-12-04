@@ -259,7 +259,7 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
     border-radius: var(--radius-card);
     box-shadow: 6px 6px 0 var(--color-accent);
   }
-  /* A board surface (ranking board, ticker): the same names, light on near-black. */
+  /* A board surface (the ranking board): the same names, light on near-black. */
   .ink,
   .led-board {
     --color-text: #f4f7fb;
@@ -289,21 +289,6 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
-}
-
-/* Ticker tape under the header. */
-@keyframes ticker-run {
-  to { transform: translateX(-100%); }
-}
-.ticker-track {
-  animation: ticker-run 48s linear infinite;
-}
-.ticker:hover .ticker-track,
-.ticker[data-paused] .ticker-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
 }
 
 @keyframes live-blink {

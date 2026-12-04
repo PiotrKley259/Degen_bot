@@ -3,6 +3,7 @@
 import { ConnectButton } from '@rainbow-me/rainbowkit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { plainName } from '@/lib/degens'
 import { useState, type FormEvent } from 'react'
 import { isAddress } from 'viem'
 import { Avatar } from '@/components/Avatar'
@@ -100,7 +101,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
         <Card className="flex items-center gap-4">
           <Avatar persona={done.persona} />
           <div>
-            <p className="font-semibold">{done.display_name}</p>
+            <p className="font-semibold">{plainName(done.display_name, done.label)}</p>
             <Link href={`/bot/${done.label}`} className="font-mono text-sm underline">
               {done.name}
             </Link>
@@ -295,7 +296,7 @@ function LinkVenue({ bot }: { bot: Bot }) {
       </p>
       {link.data?.status === 'linked' && (
         <Link href={`/bot/${bot.label}`} className="btn btn-ghost">
-          Go to {bot.display_name}
+          Go to {plainName(bot.display_name, bot.label)}
         </Link>
       )}
     </form>

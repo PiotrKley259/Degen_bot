@@ -169,3 +169,6 @@ web/ (Person B), run inside web/, needs Node 20.12 or newer:
 - ENS code:     npm run sync:ens  (copies the browser-safe modules of ens/src into
                                    lib/ens; edit ens/src, never lib/ens)
 - API types:    npm run gen:types (lib/api-types.ts from shared/api)
+- 3D people:    npm run people -- <folder with the five pose models>
+                (rebuilds public/models/people.glb and crowd.glb: merged,
+                 simplified, tintable copies of the businessman models)

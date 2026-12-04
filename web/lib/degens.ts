@@ -11,6 +11,7 @@ export type PersonaRecord = { key: PersonaKey | string; name: string; gen: numbe
 export type Degen = {
   label: string
   name: string
+  /** The plain name shown everywhere (plainName); the stage name with the joke stays in persona.name. */
   displayName: string
   persona: PersonaRecord
   venue: string
@@ -30,13 +31,29 @@ export function parsePersona(value: string | undefined, label: string): PersonaR
   return { key: 'unknown', name: label, gen: 1, parent: null }
 }
 
+/**
+ * The plain name of a bot, without the joke: "Choo-Choo Chad" (chad) is Chad, "Maboy
+ * (Double-or-Nothing Dave)" (maboy) is Maboy. It is the end of the stage name that spells the
+ * bot's ENS label, so the name on screen is the name in ENS; a stage name that does not end
+ * with the label gives the label itself, with capitals.
+ */
+export function plainName(stageName: string, label: string): string {
+  const letters = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const words = stageName.replace(/\s*\(.*\)\s*$/, '').trim().split(/\s+/).filter(Boolean)
+  for (let from = words.length - 1; from >= 0; from--) {
+    const tail = words.slice(from).join(' ')
+    if (letters(tail) === letters(label)) return tail
+  }
+  return label.split(/[-_]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(' ') || label
+}
+
 export function toDegen(ens: EnsBot, backend: Bot[] | undefined): Degen {
   const persona = parsePersona(ens.records['degen-persona'], ens.label)
   const live = ens.status === 'alive' ? backend?.find((b) => b.label === ens.label) : undefined
   return {
     label: ens.label,
     name: ens.name,
-    displayName: persona.name,
+    displayName: plainName(persona.name, ens.label),
     persona,
     venue: ens.records['degen-venue'] ?? '',
     status: ens.status,

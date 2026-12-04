@@ -1,6 +1,6 @@
 'use client'
 
-// The hall is the team's model (public/models/trading-floor.glb): marble floor, twelve trading
+// The hall is the team's model (public/models/trading-floor.glb): marble floor, trading
 // posts, balconies with a ticker ribbon, the bell podium and the big boards. Scenery only.
 //
 // The model has about five thousand small parts. They are merged into one mesh per material
@@ -9,14 +9,15 @@ import { useGLTF } from '@react-three/drei'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { BufferAttribute, type BufferGeometry, type InstancedMesh, type Material, type Mesh, type MeshStandardMaterial, Object3D } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { slipSlots } from '@/lib/floor'
+import { slipSlots, STAGE_POSTS } from '@/lib/floor'
 
 const MODEL = '/models/trading-floor.glb'
 
 // Left out of the scene: the south wall and its two screens (the gallery looks in from there),
-// the three trading posts nearest the gallery (the bots stand there), and the model's still ticker panels
-// (the live ribbon in Boards.tsx takes their place).
-const HIDDEN_NODES = [/^South[ _]wall$/, /^Trading[ _]post[ _]0[123]$/, /^Screen[ _]mount[ _]5245$/, /^Screen[ _]mount[ _]5249$/]
+// the trading posts on the open floor where the bots stand (lib/floor STAGE_POSTS), and the
+// model's still ticker panels (the live ribbon in Boards.tsx takes their place).
+const STAGE = new RegExp(`^Trading[ _]post[ _](${STAGE_POSTS.map((i) => String(i + 1).padStart(2, '0')).join('|')})$`)
+const HIDDEN_NODES = [/^South[ _]wall$/, STAGE, /^Screen[ _]mount[ _]5245$/, /^Screen[ _]mount[ _]5249$/]
 const HIDDEN_MATERIALS = new Set(['Ticker display'])
 const GLOWING = /^(Screen\d+|Warm light|Sky glass)$/
 

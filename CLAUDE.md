@@ -150,6 +150,8 @@ ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
                                    canary; idempotent; needs ENS_OWNER_PRIVATE_KEY)
 - Service:      npm start         (http://127.0.0.1:8787, ENS_SERVICE_PORT)
 - Read-back:    npm run m1:read
+- Deploy (VM):  sudo ens/deploy/install.sh   (systemd unit degenbot-ens, 127.0.0.1;
+                                   run before agents/deploy/install.sh; see ens/README.md)
 - E2E:          against a throwaway name and high key numbers, never the real fleet:
                 ENS_PROJECT_NAME=degenbots-test.eth npm run setup
                 ENS_PROJECT_NAME=degenbots-test.eth ENS_SERVICE_PORT=8788 npm start

@@ -128,7 +128,7 @@ describe('bot spots', () => {
     expect(botLook(Number.NaN)).toEqual(botLook(0))
   })
 
-  it('keeps every text of every bot clear of the others, of the big screen and of the corner link, and on screen', () => {
+  it('keeps every text of every bot clear of the others, of the big screen and of the link to the proposals, and on screen', () => {
     for (const [width, height] of SCREENS) {
       const screen = { width, height }
       const board = mainBoard(screen)

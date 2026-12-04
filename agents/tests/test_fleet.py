@@ -5,6 +5,7 @@ import json
 import httpx2 as httpx
 import pytest
 
+from agents.bots import persona_for
 from agents.ens.client import EnsError, FakeEns, HttpEns, Spawn
 from agents.keys import bot_address
 from agents.tests.helpers import API, ENS, TEST_MNEMONIC
@@ -46,7 +47,7 @@ async def test_house_bots_are_registered_on_ens_with_their_records(world):
 async def test_the_spawn_request_matches_the_shared_schema(world):
     fleet = world.runtime.fleet
     bot = world.repo.bot("tina")
-    request = fleet._spawn_request(bot, __import__("agents.bots").bots.persona_for("ath"))
+    request = fleet._spawn_request(bot, persona_for("ath"))
     ENS.check("bots.post.request", request.body())
 
 
@@ -114,7 +115,9 @@ async def test_bots_of_another_mnemonic_are_refused():
 
 async def test_a_user_adopts_their_own_bot(world, alice, bob):
     async with world.api() as api:
-        response = await api.post("/bots", json=alice.adopt("wagmi-wanda", "moon", "derive", 250, 25))
+        response = await api.post(
+            "/bots", json=alice.adopt("wagmi-wanda", "moon", "derive", 250, 25)
+        )
         assert response.status_code == 200
         body = response.json()
         API.check("bots.post.response", body)

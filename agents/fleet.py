@@ -275,12 +275,16 @@ class Fleet:
     def _mark(self, label: str, key: str, value: str) -> None:
         self._dirty.setdefault(label, {})[key] = value
 
+    def _mark_stats(self, bot: BotRow) -> None:
+        self._mark(bot.label, "degen-stats", compact(self.stats_of(bot).record(int(self._clock()))))
+
     async def on_call(self, bot: BotRow, call: CallRow) -> None:
         if call.announced:
             self._mark(bot.label, "degen-idea", self._idea_record(bot.label))
+            self._mark_stats(bot)
 
     async def on_close(self, bot: BotRow, call: CallRow) -> None:
-        self._mark(bot.label, "degen-stats", compact(self.stats_of(bot).record(int(self._clock()))))
+        self._mark_stats(bot)
         self._mark(bot.label, "degen-idea", self._idea_record(bot.label))
 
     def leave_note(self, to: str, writer: str, text: str) -> None:

@@ -67,5 +67,4 @@ export function useReducedMotion(): boolean {
 
 export const GAIN = '#8fdc8a'
 export const LOSS = '#ff6f5e'
-export const GOLD = '#f4a150'
-export const VENUE_COLOR: Record<string, string> = { derive: '#22d3ee', binance: '#f59e0b' }
+export const GOLD = '#e3b341'

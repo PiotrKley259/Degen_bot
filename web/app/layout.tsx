@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   other: { 'page-type': 'software', 'site-kind': 'gaming' },
 }
 
-export const viewport: Viewport = { themeColor: '#efe4cd', colorScheme: 'light' }
+export const viewport: Viewport = { themeColor: '#ecebe6', colorScheme: 'light' }
 
 const WRAP = 'wrap mx-auto w-full max-w-7xl px-5 sm:px-8'
 

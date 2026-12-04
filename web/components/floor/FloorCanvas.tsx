@@ -2,16 +2,14 @@
 
 // The WebGL part of the trading floor. Loaded only in the browser (next/dynamic).
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import type { Call } from '@/lib/api-types'
-import { bubbleLevels, crowdSlots, POSTS, type BrokerSlot, type CameraView, type TickerItem } from '@/lib/floor'
-import { BigBoard, TickerTape } from './Boards'
-import { Broker3D, CAMERA_HOME, type Chatter } from './Broker3D'
+import { botLabels, crowdSlots, fovFor, HOME_VIEW, isCompact, isTall, type BrokerSlot, type CameraView, type Screen, type TickerItem } from '@/lib/floor'
+import { Ribbon } from './Boards'
+import { Broker3D } from './Broker3D'
 import { Crowd } from './Crowd'
 import { Hall } from './Hall'
-import { InkPrint } from './InkPrint'
-import { TradingPost } from './TradingPost'
 
 export type FloorProps = {
   view: CameraView
@@ -19,23 +17,22 @@ export type FloorProps = {
   overlays: boolean
   slots: BrokerSlot[]
   proposals: Map<string, Call>
-  chatter: Chatter | null
   fresh: Set<string>
   ticker: TickerItem[]
-  openByVenue: Record<string, number> | null
   me: string | undefined
   king: string | null
   still: boolean
-  /** Phone-sized canvas: bubbles need more room across, chatter stays off. */
-  compact: boolean
+  /** The window's size: it decides where the bots' texts go. */
+  screen: Screen
   active: boolean
   onOpen: (call: Call) => void
   onVisit: (label: string) => void
 }
 
 export default function FloorCanvas(p: FloorProps) {
-  const crowd = useMemo(() => crowdSlots(p.compact ? 70 : 110, p.slots), [p.slots, p.compact])
-  const levels = useMemo(() => bubbleLevels(p.slots.filter((s) => p.proposals.has(s.degen.label)).map((s) => ({ key: s.degen.label, x: s.x, z: s.z })), p.compact ? 6.5 : 3), [p.slots, p.proposals, p.compact])
+  const tall = isTall(p.screen.width / p.screen.height)
+  const crowd = useMemo(() => crowdSlots(isCompact(p.screen) ? 46 : 84, p.slots, 7, tall ? 8 : 9), [p.slots, p.screen, tall])
+  const labels = useMemo(() => botLabels(p.slots.map((s) => ({ key: s.degen.label, x: s.x, z: s.z })), new Set(p.proposals.keys()), p.screen), [p.slots, p.proposals, p.screen])
   // Bubbles pop out left to right on first load.
   const order = useMemo(() => {
     const labels = p.slots.filter((s) => p.proposals.has(s.degen.label)).sort((a, b) => a.x - b.x).map((s) => s.degen.label)
@@ -47,19 +44,16 @@ export default function FloorCanvas(p: FloorProps) {
       shadows
       dpr={p.overlays ? [1, 1.75] : [1, 1.25]}
       frameloop={p.active ? 'always' : 'never'}
-      camera={{ position: [CAMERA_HOME.x, CAMERA_HOME.y, CAMERA_HOME.z], fov: 44, near: 0.1, far: 80 }}
+      camera={{ position: HOME_VIEW.pos, fov: 44, near: 0.5, far: 120 }}
       gl={{ antialias: true }}
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
       <CameraRig view={p.view} still={p.still} />
-      <Hall />
-      <InkPrint />
-      <BigBoard items={p.ticker} />
-      <TickerTape items={p.ticker} still={p.still} />
-      {Object.entries(POSTS).map(([id, post]) => (
-        <TradingPost key={id} id={id} post={post} open={p.openByVenue ? (p.openByVenue[id] ?? 0) : null} />
-      ))}
-      <Crowd spots={crowd} still={p.still} />
+      <Suspense fallback={null}>
+        <Hall />
+      </Suspense>
+      <Ribbon items={p.ticker} still={p.still} run={tall} />
+      <Crowd spots={crowd} />
       {p.slots.map((s) => {
         const call = p.proposals.get(s.degen.label)
         return (
@@ -67,13 +61,11 @@ export default function FloorCanvas(p: FloorProps) {
             key={s.degen.label}
             slot={s}
             call={call}
-            chatter={!p.compact && p.chatter?.label === s.degen.label ? p.chatter : null}
-            level={levels.get(s.degen.label) ?? 0}
+            labels={labels.get(s.degen.label)}
             fresh={!!call && p.fresh.has(call.id)}
             order={order.get(s.degen.label) ?? 0}
             mine={!!p.me && s.degen.owner?.toLowerCase() === p.me.toLowerCase()}
             king={s.degen.label === p.king}
-            still={p.still}
             overlays={p.overlays}
             onOpen={p.onOpen}
             onVisit={p.onVisit}
@@ -85,36 +77,31 @@ export default function FloorCanvas(p: FloorProps) {
 }
 
 /**
- * The camera glides to the page's spot in the hall, then drifts a little and
- * follows the pointer. Narrow screens use a wider lens, stand further back and,
- * on the live floor, sweep slowly along the line of brokers.
+ * The camera glides to the page's spot in the hall, then drifts a little and follows the
+ * pointer. Tall, narrow screens use a wider lens and the view's own tall spot, or stand
+ * further back when the view has none.
  */
 function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
   const { camera, size } = useThree()
   const look = useRef<Vector3 | null>(null)
-  const shift = useRef(0)
   const pos = useMemo(() => new Vector3(), [])
   const lookTarget = useMemo(() => new Vector3(), [])
   useFrame(({ clock, pointer }, delta) => {
     const cam = camera as PerspectiveCamera
     const aspect = size.width / size.height
-    const tall = aspect < 1.1
-    const fov = tall ? 62 : 44
+    const tall = isTall(aspect)
+    const fov = fovFor(aspect)
     if (cam.fov !== fov) {
       cam.fov = fov
       cam.updateProjectionMatrix()
     }
-    const k = tall ? Math.min(1.9, 1 + (1.1 - aspect) * 1.2) : 1
-    const t = clock.elapsedTime
-    const sweep = still || !view.sweep ? 0 : Math.sin(t * 0.09) * (tall ? 1.2 : 0.7)
-    const px = still ? 0 : pointer.x * (tall ? 0.3 : 1.2)
-    const py = still ? 0 : pointer.y * 0.4
-    lookTarget.set(view.look[0] + sweep * 0.5, view.look[1] - (tall ? 0.9 : 0), view.look[2])
-    pos.set(
-      lookTarget.x + (view.pos[0] - view.look[0]) * k + sweep + px,
-      view.look[1] + (view.pos[1] - view.look[1]) * k + py,
-      view.look[2] + (view.pos[2] - view.look[2]) * k,
-    )
+    const v = tall && view.tall ? view.tall : view
+    const k = tall && !view.tall ? Math.min(1.9, 1 + (1.1 - aspect) * 1.2) : 1
+    const sweep = still || !view.sweep ? 0 : Math.sin(clock.elapsedTime * 0.09) * (tall ? 0.25 : 0.6)
+    const px = still ? 0 : pointer.x * (tall ? 0.15 : 0.8)
+    const py = still ? 0 : pointer.y * 0.3
+    lookTarget.set(v.look[0] + sweep * 0.4, v.look[1], v.look[2])
+    pos.set(lookTarget.x + (v.pos[0] - v.look[0]) * k + sweep + px, v.look[1] + (v.pos[1] - v.look[1]) * k + py, v.look[2] + (v.pos[2] - v.look[2]) * k)
     if (!look.current) {
       look.current = lookTarget.clone()
       cam.position.copy(pos)
@@ -124,14 +111,6 @@ function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
     cam.position.lerp(pos, ease)
     look.current.lerp(lookTarget, ease)
     cam.lookAt(look.current)
-    // lens shift: slide the picture down without tilting the camera, so the floor fills
-    // the lower part of the screen under the landing's stock panel
-    shift.current += ((view.shift ?? 0) * (tall ? 1.3 : 1) - shift.current) * ease
-    if (Math.abs(shift.current) < 0.002) {
-      if (cam.view?.enabled) cam.clearViewOffset()
-    } else {
-      cam.setViewOffset(size.width, size.height, 0, -shift.current * size.height, size.width, size.height)
-    }
   })
   return null
 }

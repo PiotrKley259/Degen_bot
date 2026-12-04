@@ -28,7 +28,7 @@ export function PitchDialog({ call, degen, names, onClose }: { call: Call | null
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="story-h"
-      className="m-auto max-h-[90vh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border-2 border-ink bg-panel p-0 text-text shadow-[8px_8px_0_var(--color-accent)] backdrop:bg-[#1b1612]/55"
+      className="m-auto max-h-[90vh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border-2 border-ink bg-panel p-0 text-text shadow-[8px_8px_0_var(--color-accent)] backdrop:bg-[#0e1a2b]/55"
     >
       {call && <Story call={call} degen={degen} names={names} onClose={onClose} />}
     </dialog>

@@ -1,57 +1,77 @@
 'use client'
 
-// The anonymous crowd behind the real brokers: dim silhouettes that bob a
-// little. Decoration only: no names, no numbers, no clicks.
-import { useFrame } from '@react-three/fiber'
+// The anonymous crowd: people in dark suits standing around the hall, whole from shoes to head.
+// They do not move or react. Decoration only: no names, no numbers, no clicks.
 import { useLayoutEffect, useRef } from 'react'
-import { InstancedMesh, Object3D } from 'three'
+import { Color, type InstancedMesh, Object3D } from 'three'
 import type { crowdSlots } from '@/lib/floor'
-import { FIGURE } from './Broker3D'
 
 const dummy = new Object3D()
+const tint = new Color()
 type Spot = ReturnType<typeof crowdSlots>[number]
 
-export function Crowd({ spots, still }: { spots: Spot[]; still: boolean }) {
+const SUITS = ['#27324a', '#3b4250', '#59606c', '#1f2937', '#4a5568']
+const FACES = ['#e8c39e', '#c99a6b', '#f0d2b4', '#8a5a3a', '#d9a977']
+/** A little smaller than the brokers, so the bots stay the stars. */
+const SIZE = 1.12
+
+export function Crowd({ spots }: { spots: Spot[] }) {
+  const legs = useRef<InstancedMesh>(null)
+  const shoes = useRef<InstancedMesh>(null)
   const bodies = useRef<InstancedMesh>(null)
   const heads = useRef<InstancedMesh>(null)
-  const legs = useRef<InstancedMesh>(null)
 
-  const place = (t: number) => {
+  useLayoutEffect(() => {
     spots.forEach((s, i) => {
-      const bob = still ? 0 : Math.max(0, Math.sin(t * 1.3 + s.phase)) * 0.05
-      const turn = Math.atan2(-s.x, 15 - s.z)
-      dummy.rotation.set(0, turn, 0)
-      const k = s.scale * FIGURE
+      const k = s.scale * SIZE
+      const sin = Math.sin(s.turn)
+      const cos = Math.cos(s.turn)
+      dummy.rotation.set(0, s.turn, 0)
       dummy.scale.setScalar(k)
-      dummy.position.set(s.x, 0.42 * k + bob, s.z)
-      dummy.updateMatrix()
-      legs.current!.setMatrixAt(i, dummy.matrix)
-      dummy.position.set(s.x, 1.05 * k + bob, s.z)
+      // two legs and two shoes, either side of the body's centre line
+      for (const side of [0, 1]) {
+        const off = (side ? 0.11 : -0.11) * k
+        dummy.position.set(s.x + cos * off, 0.44 * k, s.z - sin * off)
+        dummy.updateMatrix()
+        legs.current!.setMatrixAt(i * 2 + side, dummy.matrix)
+        dummy.position.set(s.x + cos * off + sin * 0.05 * k, 0.05 * k, s.z - sin * off + cos * 0.05 * k)
+        dummy.updateMatrix()
+        shoes.current!.setMatrixAt(i * 2 + side, dummy.matrix)
+        legs.current!.setColorAt(i * 2 + side, tint.set(SUITS[s.tone % SUITS.length]!).multiplyScalar(0.8))
+      }
+      dummy.position.set(s.x, 1.12 * k, s.z)
       dummy.updateMatrix()
       bodies.current!.setMatrixAt(i, dummy.matrix)
-      dummy.position.set(s.x, 1.62 * k + bob, s.z)
+      bodies.current!.setColorAt(i, tint.set(SUITS[s.tone % SUITS.length]!))
+      dummy.position.set(s.x, 1.66 * k, s.z)
       dummy.updateMatrix()
       heads.current!.setMatrixAt(i, dummy.matrix)
+      heads.current!.setColorAt(i, tint.set(FACES[(s.tone * 3 + i) % FACES.length]!))
     })
-    for (const m of [bodies, heads, legs]) m.current!.instanceMatrix.needsUpdate = true
-  }
-  useLayoutEffect(() => place(0))
-  useFrame(({ clock }) => {
-    if (!still) place(clock.elapsedTime)
-  })
+    for (const m of [legs, shoes, bodies, heads]) {
+      m.current!.instanceMatrix.needsUpdate = true
+      if (m.current!.instanceColor) m.current!.instanceColor.needsUpdate = true
+    }
+  }, [spots])
+
+  // keyed by count: an instanced mesh cannot grow after it is made
   return (
-    <group>
-      <instancedMesh ref={legs} args={[undefined, undefined, spots.length]} castShadow>
-        <capsuleGeometry args={[0.2, 0.42, 4, 10]} />
-        <meshStandardMaterial color="#2a2420" roughness={1} />
+    <group key={spots.length}>
+      <instancedMesh ref={legs} args={[undefined, undefined, spots.length * 2]} castShadow>
+        <capsuleGeometry args={[0.085, 0.62, 4, 8]} />
+        <meshStandardMaterial roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={shoes} args={[undefined, undefined, spots.length * 2]}>
+        <boxGeometry args={[0.15, 0.09, 0.3]} />
+        <meshStandardMaterial color="#14161b" roughness={0.5} />
       </instancedMesh>
       <instancedMesh ref={bodies} args={[undefined, undefined, spots.length]} castShadow>
-        <capsuleGeometry args={[0.29, 0.42, 4, 12]} />
-        <meshStandardMaterial color="#efe6d4" roughness={1} />
+        <capsuleGeometry args={[0.25, 0.36, 4, 12]} />
+        <meshStandardMaterial roughness={0.9} />
       </instancedMesh>
       <instancedMesh ref={heads} args={[undefined, undefined, spots.length]} castShadow>
-        <sphereGeometry args={[0.19, 16, 12]} />
-        <meshStandardMaterial color="#f3ead8" roughness={1} />
+        <sphereGeometry args={[0.18, 14, 12]} />
+        <meshStandardMaterial roughness={0.8} />
       </instancedMesh>
     </group>
   )

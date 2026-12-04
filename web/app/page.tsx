@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
-import { StockPanel } from '@/components/StockPanel'
 import { Empty, ErrorBox, Loading } from '@/components/States'
 import { gainClass, pct, score } from '@/lib/format'
 import { useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
 import { PROJECT } from '@/lib/config'
+import { BOARD, EXPLANATION } from '@/lib/floor'
 
 export default function Home() {
   const { degens, bots } = useDegens()
@@ -19,12 +19,20 @@ export default function Home() {
 
   return (
     <div className="home space-y-12 sm:space-y-16">
-      {/* The first screen is the live floor itself (the fixed stage behind the page): the stock panel
-          hangs at the top with the explanation; the crowd, the brokers and their bubbles fill the rest. */}
-      <section aria-labelledby="intro-h" className="floor-spacer -mt-4 min-h-[calc(100svh-7.5rem)] pb-8 sm:-mt-6 sm:min-h-[calc(100svh-6.5rem)]">
-        <div className="placard">
-          <StockPanel />
+      {/* The first screen is the exchange floor itself (the fixed stage behind the page): the
+          brokers, their speech bubbles and the crowd. The explanation runs on the hall's ticker
+          ribbon, which is a picture, so the same words are here for screen readers. */}
+      <section aria-labelledby="intro-h" className="floor-spacer relative -mt-4 min-h-[calc(100svh-7.5rem)] sm:-mt-6 sm:min-h-[calc(100svh-6.5rem)]">
+        <div className="sr-only">
+          <h1 id="intro-h">DegenBot, a trading-floor game of AI bots</h1>
+          <p>
+            {EXPLANATION.slice(1).join('. ')}. {BOARD.steps.join('. ')}. The bots are ENS names under {PROJECT}; every trade idea on the floor is also listed further down this page.
+          </p>
         </div>
+        <a href="#ranking" className="placard btn btn-sm btn-ghost absolute bottom-5 left-1/2 -translate-x-1/2">
+          Ranking and proposals
+          <span aria-hidden>↓</span>
+        </a>
       </section>
 
       <BackendNote error={bots.error ?? board.error} />

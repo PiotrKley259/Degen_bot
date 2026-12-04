@@ -1,25 +1,27 @@
 @import "tailwindcss";
 
-/* Design tokens. Two inks on paper, after the look the team picked (seeingdouble.beer): cream
-   paper, black ink and amber ink, with green and red kept only for market direction. Type is
-   Anybody (heavy display), Bricolage Grotesque (text) and DM Mono (figures and labels).
-   Components only use the names; an .ink surface swaps them for light-on-black. */
+/* Design tokens. The colours of an exchange hall, taken from the team's 3D model: ivory marble,
+   navy ink and the deep blue of the trading posts, with green and red kept only for market
+   direction and brass only for the crown. Type is Anybody (heavy display), Bricolage Grotesque
+   (text) and DM Mono (figures and labels). Components only use the names; an .ink surface (the
+   LED boards) swaps them for light-on-black. */
 @theme {
-  --color-bg: #efe4cd;
-  --color-paper-deep: #e3d2b1;
-  --color-panel: #fffdf6;
-  --color-panel-2: #f7efdd;
-  --color-line: #cbb790;
-  --color-text: #1b1612;
-  --color-muted: #5b4a3a;
-  --color-ink: #0d0d0d;
-  --color-gain: #2a6b33;
-  --color-loss: #b3261e;
-  --color-crown: #8a4f0e;
-  --color-accent: #f4a150;
-  --color-accent-hover: #f7b574;
-  --color-accent-ink: #0d0d0d;
-  --color-dead: #6b5d4f;
+  --color-bg: #ecebe6;
+  --color-paper-deep: #d9d6cd;
+  --color-panel: #ffffff;
+  --color-panel-2: #f4f5f7;
+  --color-line: #c5cad3;
+  --color-text: #0e1a2b;
+  --color-muted: #4a5567;
+  --color-ink: #0b1626;
+  --color-gain: #0a7a3d;
+  --color-loss: #c2261d;
+  --color-crown: #7a5c0c;
+  --color-accent: #0b4ea2;
+  --color-accent-hover: #2a6fd0;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #86b6f2;
+  --color-dead: #5c6677;
   --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-anybody), var(--font-bricolage), ui-sans-serif, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -58,10 +60,10 @@
     line-height: 0.95;
     text-wrap: balance;
   }
-  /* the second ink, printed a little off: an amber copy of the heading behind it */
+  /* a light blue copy of the heading a little off behind it, like the raised letters of a sign */
   h1,
   h2 {
-    text-shadow: 0.055em 0.055em 0 var(--color-accent);
+    text-shadow: 0.05em 0.05em 0 var(--color-accent-soft);
   }
   h3 {
     font-weight: 700;
@@ -76,7 +78,7 @@
     outline-offset: 3px;
   }
   .ink :focus-visible {
-    outline-color: var(--color-accent);
+    outline-color: #8cc4ff;
   }
   a {
     text-underline-offset: 3px;
@@ -125,10 +127,10 @@
   }
   .btn-primary {
     background: var(--color-ink);
-    color: #fffdf6;
+    color: #ffffff;
   }
   .btn-primary:hover:not(:disabled) {
-    background: #2a2420;
+    background: #1a2a40;
   }
   .btn-ghost {
     background: var(--color-panel);
@@ -137,26 +139,26 @@
   .btn-ghost:hover:not(:disabled) {
     background: #ffffff;
   }
-  /* on a black surface: amber ink with a cream offset, and a cream outline */
+  /* on a board: blue with a white offset, and a white outline */
   .ink .btn {
-    --btn-shadow: #fffdf6;
-    border-color: #fffdf6;
+    --btn-shadow: #ffffff;
+    border-color: #ffffff;
   }
   .ink .btn-primary {
     background: var(--color-accent);
-    color: var(--color-ink);
-    border-color: var(--color-accent);
+    color: #ffffff;
+    border-color: #ffffff;
   }
   .ink .btn-primary:hover:not(:disabled) {
     background: var(--color-accent-hover);
   }
   .ink .btn-ghost {
-    --btn-shadow: var(--color-accent);
+    --btn-shadow: #6fb6ff;
     background: transparent;
-    color: #fffdf6;
+    color: #ffffff;
   }
   .ink .btn-ghost:hover:not(:disabled) {
-    background: rgb(255 253 246 / 0.08);
+    background: rgb(255 255 255 / 0.08);
   }
   .btn-sm {
     min-height: 2.75rem;
@@ -249,7 +251,7 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
   pointer-events: auto;
 }
 @layer components {
-  /* A cream card printed in ink, with the amber plate a little off. */
+  /* A white card with a navy outline and a blue offset shadow. */
   .panel {
     position: relative;
     background: var(--color-panel);
@@ -257,15 +259,15 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
     border-radius: var(--radius-card);
     box-shadow: 6px 6px 0 var(--color-accent);
   }
-  /* A black surface (boards, ticker, the stock panel): the same names, light on black. */
+  /* A board surface (ranking board, ticker): the same names, light on near-black. */
   .ink,
   .led-board {
-    --color-text: #f3ead8;
-    --color-muted: #b9a88f;
-    --color-gain: #8fdc8a;
+    --color-text: #f4f7fb;
+    --color-muted: #9aa7b8;
+    --color-gain: #5fe08a;
     --color-loss: #ff8a73;
-    --color-crown: #f4a150;
-    --color-line: #3a332c;
+    --color-crown: #f0c75e;
+    --color-line: #263244;
     background-color: var(--color-ink);
     color: var(--color-text);
   }
@@ -304,26 +306,6 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
   .ticker-track { animation: none; }
 }
 
-/* The landing's stock panel: a curved black screen printed in ink, with the amber plate a
-   little off. The top edge dips in the middle and the bottom edge bows down, like a screen bent
-   around the hall. Drop shadows follow the curved shape. */
-.stock-hang {
-  filter: drop-shadow(7px 7px 0 var(--color-accent));
-}
-.stock-frame {
-  padding: 3px;
-  background: var(--color-ink);
-  border-radius: 0 0 50% 50% / 0 0 30px 30px;
-  -webkit-mask: radial-gradient(50% 24px at 50% 0, transparent 98%, #000 100%);
-  mask: radial-gradient(50% 24px at 50% 0, transparent 98%, #000 100%);
-}
-.stock-screen {
-  border-radius: 0 0 50% 50% / 0 0 27px 27px;
-  outline: 2px solid #fffdf6;
-  outline-offset: -9px;
-  -webkit-mask: radial-gradient(50% 21px at 50% 0, transparent 98%, #000 100%);
-  mask: radial-gradient(50% 21px at 50% 0, transparent 98%, #000 100%);
-}
 @keyframes live-blink {
   50% { opacity: 0.25; }
 }

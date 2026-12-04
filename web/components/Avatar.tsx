@@ -1,14 +1,14 @@
-// One small original SVG per persona, printed in two inks: black lines with the amber plate a
-// little off register. Dead degens are drawn in faded ink.
+// One small original SVG per persona: navy lines with a blue copy a little off behind them.
+// Dead degens are drawn in faded ink.
 
 export function Avatar({ persona, dead = false, size = 56, title }: { persona: string; dead?: boolean; size?: number; title?: string }) {
-  const ink = dead ? '#8a7b6a' : '#0d0d0d'
+  const ink = dead ? '#8891a0' : '#0b1626'
   const shape = SHAPES[persona] ?? SHAPES.unknown
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={title ?? `${persona} avatar`} className="shrink-0">
-      <rect x="1" y="1" width="62" height="62" rx="16" fill="#fffdf6" stroke={ink} strokeWidth="2" />
+      <rect x="1" y="1" width="62" height="62" rx="16" fill="#ffffff" stroke={ink} strokeWidth="2" />
       {!dead && (
-        <g fill="none" stroke="#f4a150" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" transform="translate(2 2)">
+        <g fill="none" stroke="#0b4ea2" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" transform="translate(2 2)">
           {shape}
         </g>
       )}

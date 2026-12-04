@@ -1,8 +1,7 @@
 'use client'
 
 // The exchange hall behind the whole site. Every live bot from ENS is a broker;
-// open calls from the backend become speech bubbles; den messages become crowd
-// chatter. The hall stays mounted across pages and the camera moves to each
+// open calls from the backend become speech bubbles. The hall stays mounted across pages and the camera moves to each
 // page's spot. On the home page, at the top, the floor is live and clickable;
 // everywhere else it is a dimmed, inert backdrop behind the content panels.
 // The 3D part loads only in the browser; this component holds the data and the
@@ -12,9 +11,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAccount } from 'wagmi'
 import type { Call } from '@/lib/api-types'
-import { brokerSlots, cameraViewFor, latestOpenCallPerBot, tickerItems } from '@/lib/floor'
-import { errorText, useCalls, useDegens, useDen, useLeaderboard } from '@/lib/hooks'
-import type { Chatter } from './Broker3D'
+import { brokerSlots, cameraViewFor, DESKTOP, latestOpenCallPerBot, tickerItems, type Screen } from '@/lib/floor'
+import { errorText, useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
 import { PitchDialog } from './PitchDialog'
 import { useReducedMotion } from './textures'
 
@@ -28,17 +26,16 @@ export function FloorStage() {
   const { degens, fleet, bots } = useDegens()
   const calls = useCalls({ status: 'open', limit: 100 })
   const board = useLeaderboard()
-  const den = useDen({ limit: 30 })
   const still = useReducedMotion()
   const [open, setOpen] = useState<Call | null>(null)
   const visible = useTabVisible()
   const { scrolled, shade } = useScrollShade(home)
   const live = home && !scrolled
   const webgl = useWebGL()
-  const compact = useMedia('(max-width: 639px)')
 
   const alive = useMemo(() => degens?.live ?? [], [degens])
-  const slots = useMemo(() => brokerSlots(alive), [alive])
+  const screen = useScreen()
+  const slots = useMemo(() => brokerSlots(alive, screen), [alive, screen])
   const labels = useMemo(() => new Set(alive.map((d) => d.label)), [alive])
   const view = useMemo(() => cameraViewFor(path, slots), [path, slots])
   const proposals = useMemo(() => {
@@ -49,14 +46,7 @@ export function FloorStage() {
   const fresh = useFreshIds(calls.data?.calls)
   const names = useMemo(() => Object.fromEntries([...(degens?.live ?? []), ...(degens?.dead ?? [])].map((d) => [d.label, d.displayName])), [degens])
   const ticker = useMemo(() => tickerItems(board.data?.ranking ?? [], calls.data?.calls ?? []), [board.data, calls.data])
-  const openByVenue = useMemo(() => {
-    if (!calls.data) return null
-    const out: Record<string, number> = {}
-    for (const c of proposals.values()) out[c.venue] = (out[c.venue] ?? 0) + 1
-    return out
-  }, [calls.data, proposals])
   const king = board.data?.king ?? alive.find((d) => d.live?.is_king)?.label ?? null
-  const chatter = useChatter(den.data?.messages, labels)
 
   const backendDown = bots.isError || calls.isError
   const plaque = fleet.isError
@@ -71,7 +61,7 @@ export function FloorStage() {
     <>
       <div className="fixed inset-0 z-0 overflow-hidden" inert={!live} aria-hidden={live ? undefined : true}>
         {webgl === false ? (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#f7efdd_0%,#e3d2b1_75%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#f4f5f7_0%,#d9d6cd_75%)]" />
         ) : webgl === null ? null : (
           <FloorBoundary>
             <FloorCanvas
@@ -79,24 +69,22 @@ export function FloorStage() {
               overlays={live}
               slots={slots}
               proposals={proposals}
-              chatter={chatter}
               fresh={fresh}
               ticker={ticker}
-              openByVenue={openByVenue}
               me={address}
               king={king}
               still={still}
-              compact={compact}
+              screen={screen}
               active={visible && !open}
               onOpen={setOpen}
               onVisit={(label) => router.push(`/bot/${label}`)}
             />
           </FloorBoundary>
         )}
-        {/* darkens the hall behind the content; on the home page it fades in as you scroll */}
+        {/* veils the hall behind the content; on the home page it fades in as you scroll */}
         <div
           ref={shade}
-          className="pointer-events-none absolute inset-0 z-[70] bg-[linear-gradient(180deg,rgb(239_228_205/0.55)_0%,rgb(239_228_205/0.84)_45%,rgb(239_228_205/0.93)_100%)] backdrop-blur-[2px]"
+          className="pointer-events-none absolute inset-0 z-[70] bg-[linear-gradient(180deg,rgb(236_235_230/0.82)_0%,rgb(236_235_230/0.88)_45%,rgb(236_235_230/0.94)_100%)] backdrop-blur-[3px]"
           style={{ opacity: home ? 0 : 1 }}
         />
         {live && plaque && (
@@ -129,16 +117,20 @@ class FloorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-function useMedia(query: string): boolean {
-  const [match, setMatch] = useState(false)
+/** The window's size, in steps of 20 pixels so a resize does not shuffle the floor at every pixel. */
+function useScreen(): Screen {
+  const [screen, setScreen] = useState<Screen>(DESKTOP)
   useEffect(() => {
-    const m = window.matchMedia(query)
-    const on = () => setMatch(m.matches)
+    const on = () => {
+      const width = Math.max(320, Math.round(window.innerWidth / 20) * 20)
+      const height = Math.max(320, Math.round(window.innerHeight / 20) * 20)
+      setScreen((s) => (s.width === width && s.height === height ? s : { width, height }))
+    }
     on()
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [query])
-  return match
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return screen
 }
 
 function useWebGL(): boolean | null {
@@ -215,22 +207,4 @@ function useFreshIds(calls: Call[] | undefined): Set<string> {
     return () => clearTimeout(timer)
   }, [calls])
   return fresh
-}
-
-/** One den message at a time pops up over its author, every few seconds. Real bot text from the backend. */
-function useChatter(messages: { id: string; author: { kind: string; label: string | null }; text: string; stance: string | null }[] | undefined, labels: Set<string>): Chatter | null {
-  const pool = useMemo(
-    () => (messages ?? []).filter((m) => m.author.kind === 'bot' && m.author.label && labels.has(m.author.label)).slice(0, 16),
-    [messages, labels],
-  )
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    if (pool.length === 0) return
-    const t = setInterval(() => setI((n) => n + 1), 5200)
-    return () => clearInterval(t)
-  }, [pool.length])
-  const m = pool.length ? pool[i % pool.length] : undefined
-  if (!m) return null
-  const text = m.text.length > 110 ? `${m.text.slice(0, 108).trimEnd()}…` : m.text
-  return { label: m.author.label!, text, stance: m.stance, key: `${m.id}:${i}` }
 }

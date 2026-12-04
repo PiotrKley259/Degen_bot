@@ -38,7 +38,9 @@
       "is_king": true,
       "last_call_id": "call_0007",
       "born_at": "2026-11-28T09:00:00Z",
-      "updated_at": "2026-12-04T16:00:00Z"
+      "updated_at": "2026-12-04T16:00:00Z",
+      "voice": null,
+      "assets": null
     },
     {
       "label": "wagmi-wanda",
@@ -69,7 +71,9 @@
       "is_king": false,
       "last_call_id": null,
       "born_at": "2026-12-04T16:00:00Z",
-      "updated_at": "2026-12-04T16:00:00Z"
+      "updated_at": "2026-12-04T16:00:00Z",
+      "voice": null,
+      "assets": null
     }
   ],
   "as_of": "2026-12-04T16:00:00Z"

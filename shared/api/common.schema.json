@@ -19,8 +19,13 @@
       "format": "date-time"
     },
     "Venue": { "type": "string", "enum": ["derive", "binance"] },
+    "Asset": {
+      "description": "Asset symbol as the watch list spells it, for example BTC.",
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,12}$"
+    },
     "Persona": {
-      "description": "train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.",
+      "description": "train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.",
       "type": "string",
       "enum": ["train", "knife", "ath", "moon", "martingale"]
     },
@@ -111,7 +116,7 @@
       "required": [
         "label", "name", "display_name", "persona", "venue", "address", "index", "owner",
         "linked", "limits", "status", "mood", "position", "pnl", "score", "rank", "is_king",
-        "last_call_id", "born_at", "updated_at"
+        "last_call_id", "born_at", "updated_at", "voice", "assets"
       ],
       "properties": {
         "label": { "$ref": "#/$defs/Label" },
@@ -149,7 +154,15 @@
         "is_king": { "type": "boolean" },
         "last_call_id": { "type": ["string", "null"] },
         "born_at": { "$ref": "#/$defs/Timestamp" },
-        "updated_at": { "$ref": "#/$defs/Timestamp" }
+        "updated_at": { "$ref": "#/$defs/Timestamp" },
+        "voice": {
+          "description": "The character the owner wrote at adoption, in their own words. Null when the bot speaks in its persona's voice.",
+          "type": ["string", "null"]
+        },
+        "assets": {
+          "description": "The assets the owner limited the bot to. Null when it may trade everything its venue lists.",
+          "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/Asset" } }, { "type": "null" }]
+        }
       }
     },
     "Candle": {

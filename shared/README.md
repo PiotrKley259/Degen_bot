@@ -17,6 +17,8 @@ directory set to the schema folder so that the relative `$ref`s resolve.
 |-----------------------------|--------------------------------|-----------------------------|
 | GET  /bots                  |                                | `bots.get.response`         |
 | POST /bots                  | `bots.post.request`            | `bots.post.response`        |
+| POST /bots/{label}/retire   | `bots-retire.post.request`     | `bots-retire.post.response` |
+| GET  /options               |                                | `options.get.response`      |
 | GET  /calls                 |                                | `calls.get.response`        |
 | POST /calls/{id}/follow     | `call-action.post.request`     | `call-action.post.response` |
 | POST /calls/{id}/fade       | `call-action.post.request`     | `call-action.post.response` |
@@ -46,14 +48,24 @@ Every POST is signed by the user's wallet: see `api/signing.md`.
 
 ### Adopt flow (own bot per user)
 
-1. `POST /bots` with persona, venue, label and limits. The backend picks the
-   key number, asks the ENS service to register the subname, and returns the
-   bot with its `address`.
+1. `GET /options` for what the form may offer: the personalities that can be
+   adopted, the assets each venue lists and the length caps.
+   `POST /bots` with persona, venue, label and limits, and optionally the
+   owner's own `display_name`, `voice` (the bot's character in their words;
+   the strategy stays the persona's) and `assets` (the only ones it may
+   trade). The backend picks the key number, asks the ENS service to register
+   the subname, and returns the bot with its `address`.
 2. Derive: the user registers that address as a session key in MetaMask, then
    `POST /venues/derive` with their Derive wallet and subaccount.
    Binance: `POST /venues/binance` with a testnet API key (trading on,
    withdrawals off).
 3. `linked` on the bot turns true and it may trade within the limits.
+
+4. `POST /bots/{label}/retire`, signed by the owner, sends the bot to the
+   graveyard: its ENS name moves under `graveyard`, its open calls close, the
+   real orders it holds for its owner are closed and the venue link is
+   forgotten. 403 `not_owner` for anyone else and for house bots. The wallet
+   may adopt again; the label is never given out a second time.
 
 The web app does not call the ENS service to spawn or retire.
 

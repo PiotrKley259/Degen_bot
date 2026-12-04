@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RetireRequest",
+  "description": "POST /bots/{label}/retire. The owner sends their own bot to the graveyard. Signed as Retire.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "auth"
+  ],
+  "properties": {
+    "user": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "auth": {
+      "$ref": "common.schema.json#/$defs/Auth"
+    }
+  }
+}

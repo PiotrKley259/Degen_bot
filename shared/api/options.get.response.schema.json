@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OptionsResponse",
+  "description": "GET /options. What the adopt form may offer. Read it instead of hard-coding choices: the operator can switch a personality off, and the assets follow what each venue lists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "personas",
+    "venues",
+    "limits"
+  ],
+  "properties": {
+    "personas": {
+      "description": "The personalities that can be adopted now.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "summary"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "common.schema.json#/$defs/Persona"
+          },
+          "name": {
+            "description": "Name of the house bot with this personality.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "The strategy in one plain sentence.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "venues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "venue",
+          "assets"
+        ],
+        "properties": {
+          "venue": {
+            "$ref": "common.schema.json#/$defs/Venue"
+          },
+          "assets": {
+            "description": "Watched assets the venue lists right now. May be empty for a minute after a restart.",
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/Asset"
+            }
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_bots_per_user",
+        "display_name_max",
+        "voice_max",
+        "assets_max"
+      ],
+      "properties": {
+        "max_bots_per_user": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "display_name_max": {
+          "description": "Longest display_name, in characters.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "voice_max": {
+          "description": "Longest voice, in characters.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "assets_max": {
+          "description": "Most assets one bot can be limited to.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

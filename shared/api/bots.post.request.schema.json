@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "AdoptRequest",
-  "description": "POST /bots. Adopt: spawn the user's own bot. Signed as Adopt.",
+  "description": "POST /bots. Adopt: spawn the user's own bot. Signed as Adopt, or as AdoptCustom when display_name, voice or assets is present (signing.md).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,6 +30,28 @@
     },
     "limits": {
       "$ref": "common.schema.json#/$defs/Limits"
+    },
+    "display_name": {
+      "description": "Name shown for the bot. Default: the label in title case with the persona's name.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "voice": {
+      "description": "The bot's character in the owner's words: how it talks. The strategy stays the persona's. House rules apply: no slurs, no sexual content, no promise of profit; a text that breaks one is refused with 422.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+    },
+    "assets": {
+      "description": "The only assets the bot may trade: one to five of those GET /options lists for the venue. Default: all of them.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Asset"
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true
     }
   }
 }

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RetireResponse",
+  "description": "The bot as it now lies in the graveyard. Its ENS name moved under graveyard, its open calls closed and its venue link was forgotten.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grave",
+    "orders_closed",
+    "orders_failed"
+  ],
+  "properties": {
+    "grave": {
+      "$ref": "common.schema.json#/$defs/Grave"
+    },
+    "orders_closed": {
+      "description": "Real orders the bot still held for its owner, closed on the venue.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "orders_failed": {
+      "description": "Real orders that could not be closed. They stay open on the venue: the owner closes them by hand.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

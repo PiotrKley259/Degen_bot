@@ -1,0 +1,51 @@
+{
+  "personas": [
+    {
+      "key": "train",
+      "name": "Choo-Choo Chad",
+      "summary": "Buys whatever pumped the most today."
+    },
+    {
+      "key": "knife",
+      "name": "Knife Catcher Kevin",
+      "summary": "Buys whatever has fallen furthest below its 30-day high."
+    },
+    {
+      "key": "ath",
+      "name": "Top Signal Tina",
+      "summary": "Shorts new 30-day highs with small size."
+    },
+    {
+      "key": "martingale",
+      "name": "Double-or-Nothing Dave",
+      "summary": "Doubles the bet after every loss."
+    }
+  ],
+  "venues": [
+    {
+      "venue": "derive",
+      "assets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP"
+      ]
+    },
+    {
+      "venue": "binance",
+      "assets": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "XRP",
+        "DOGE"
+      ]
+    }
+  ],
+  "limits": {
+    "max_bots_per_user": 1,
+    "display_name_max": 40,
+    "voice_max": 280,
+    "assets_max": 5
+  }
+}

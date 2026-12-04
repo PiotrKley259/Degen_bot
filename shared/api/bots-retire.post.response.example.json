@@ -1,0 +1,17 @@
+{
+  "grave": {
+    "label": "wagmi-wanda",
+    "name": "wagmi-wanda.graveyard.degenbots.eth",
+    "display_name": "Wanda the Unbothered",
+    "persona": "knife",
+    "venue": "binance",
+    "born_at": "2026-12-01T09:00:00Z",
+    "died_at": "2026-12-04T21:30:00Z",
+    "final_score": null,
+    "final_return_pct": -1.2,
+    "epitaph": "Retired by its owner. -1.2% in the final week over 2 closed trades.",
+    "successor": null
+  },
+  "orders_closed": 1,
+  "orders_failed": 0
+}

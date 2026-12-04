@@ -28,6 +28,8 @@
     "is_king": false,
     "last_call_id": null,
     "born_at": "2026-12-04T16:00:00Z",
-    "updated_at": "2026-12-04T16:00:00Z"
+    "updated_at": "2026-12-04T16:00:00Z",
+    "voice": null,
+    "assets": null
   }
 }

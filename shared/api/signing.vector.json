@@ -120,6 +120,58 @@
         "name": "issuedAt",
         "type": "uint256"
       }
+    ],
+    "AdoptCustom": [
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "persona",
+        "type": "string"
+      },
+      {
+        "name": "venue",
+        "type": "string"
+      },
+      {
+        "name": "bankrollCents",
+        "type": "uint256"
+      },
+      {
+        "name": "maxBetCents",
+        "type": "uint256"
+      },
+      {
+        "name": "mode",
+        "type": "string"
+      },
+      {
+        "name": "displayName",
+        "type": "string"
+      },
+      {
+        "name": "voice",
+        "type": "string"
+      },
+      {
+        "name": "assets",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
+    ],
+    "Retire": [
+      {
+        "name": "label",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
     ]
   },
   "cases": [
@@ -193,6 +245,46 @@
         "issuedAt": 1796400000
       },
       "signature": "0xa4dac2c205b6c07226d4ecdb6675ed925ebb9af64afcc4a3ad4b8d11e872f455353cf6f343d09bc751ae1e672b7879188bcf67298ca5521ae9bdc34f2b12c1121c"
+    },
+    {
+      "primaryType": "AdoptCustom",
+      "message": {
+        "label": "wagmi-wanda",
+        "persona": "knife",
+        "venue": "binance",
+        "bankrollCents": 25000,
+        "maxBetCents": 2500,
+        "mode": "ask_first",
+        "displayName": "Wanda the Unbothered",
+        "voice": "A retired opera singer who treats every dip as a standing ovation.",
+        "assets": "BTC,ETH",
+        "issuedAt": 1796400000
+      },
+      "signature": "0xe9da4e8b7c05c637068f9be5eaf5073ef9795ca3858d0545026024d07ea1a9c3659cb502ab39c4bb67e0f951a41173a0851a95721ae0af9c1c4fbf88054d35621c"
+    },
+    {
+      "primaryType": "AdoptCustom",
+      "message": {
+        "label": "plain-jane",
+        "persona": "train",
+        "venue": "derive",
+        "bankrollCents": 25000,
+        "maxBetCents": 2500,
+        "mode": "ask_first",
+        "displayName": "",
+        "voice": "",
+        "assets": "SOL",
+        "issuedAt": 1796400000
+      },
+      "signature": "0x613aa5e2950bf764a2a0d10db4b32b87c428b598e8aaf4b962c98384998c5fe46b596e325121a4aac5eca2cd053703acaa6816ac2d5d99b6d3a7fdd1232e8f011c"
+    },
+    {
+      "primaryType": "Retire",
+      "message": {
+        "label": "wagmi-wanda",
+        "issuedAt": 1796400000
+      },
+      "signature": "0x56ab7178da4a8cf9b4c8a820b6e30a3f9421c2c4726fdfe9fe9b4774d9e454f71caee8aae8acda027126fb749c69caf80d0002330be7cff0ed2bcbe8e3d4d7e11b"
     }
   ]
 }

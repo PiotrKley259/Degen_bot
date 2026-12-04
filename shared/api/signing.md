@@ -23,6 +23,8 @@ No `verifyingContract` and no `salt`.
 | Endpoint                   | primaryType   | Fields, in order                                                                                              |
 |----------------------------|---------------|---------------------------------------------------------------------------------------------------------------|
 | POST /bots                 | `Adopt`       | `label` string, `persona` string, `venue` string, `bankrollCents` uint256, `maxBetCents` uint256, `mode` string, `issuedAt` uint256 |
+| POST /bots (own character) | `AdoptCustom` | the six `Adopt` fields before `issuedAt`, then `displayName` string, `voice` string, `assets` string, `issuedAt` uint256 |
+| POST /bots/{label}/retire  | `Retire`      | `label` string, `issuedAt` uint256                                                                            |
 | POST /venues/derive        | `LinkDerive`  | `bot` string, `wallet` address, `subaccountId` uint256, `issuedAt` uint256                                    |
 | POST /venues/binance       | `LinkBinance` | `bot` string, `apiKey` string, `issuedAt` uint256                                                             |
 | POST /calls/{id}/follow    | `CallAction`  | `callId` string, `action` string (`follow`), `amountCents` uint256, `issuedAt` uint256                        |
@@ -32,7 +34,14 @@ No `verifyingContract` and no `salt`.
 How body fields map to struct fields:
 
 - `issuedAt` is `auth.issued_at`.
-- `callId` is the `{id}` in the URL.
+- `callId` is the `{id}` in the URL. For `Retire`, `label` is the `{label}`
+  in the URL.
+- `POST /bots` is signed as `Adopt` when the body has none of `display_name`,
+  `voice` and `assets`, and as `AdoptCustom` when it has at least one, so
+  that the wallet shows the user what they wrote. In `AdoptCustom`,
+  `displayName` and `voice` are the body's strings exactly as sent (the empty
+  string when absent), and `assets` is the body's symbols joined with a comma
+  in the order sent (`"BTC,ETH"`, the empty string when absent).
 - Dollar amounts are signed as whole cents: `cents = floor(usd * 100 + 0.5)`,
   computed in double-precision floating point (JavaScript `Math.floor`,
   Python `math.floor`). Amounts in the body have at most two decimals; the

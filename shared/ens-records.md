@@ -120,7 +120,10 @@ bot key. JSON values are compact (no spaces).
   time of the call.
 - `degen-inbox`: at most 5 notes of at most 140 characters; the writer drops
   the oldest note to make room. `POST /bots/{label}/inbox-writers` gives
-  another bot's key the right to write this one key on this one name.
+  another bot's key the right to write this one key of this bot. That bot then
+  writes through `PATCH /bots/{label}/records` with `"writer": "<its label>"`
+  and only `degen-inbox` in `records`; the transaction is signed with its own
+  key, so the chain shows who wrote the note.
 
 Written after each call (`degen-idea`), after each closed trade
 (`degen-stats`, and `degen-idea` cleared), and at retirement (`degen-status`).

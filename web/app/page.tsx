@@ -112,7 +112,7 @@ export default function Home() {
                     <td className="led px-3 py-2 text-xl text-crown">{r.rank}</td>
                     <td className="px-3 py-2.5">
                       <Link href={`/bot/${r.label}`} className="link-draw font-medium">
-                        {names[r.label] ?? plainName(r.display_name, r.label)}
+                        {names[r.label] ?? plainName(r.display_name, r.label, !!r.owner)}
                       </Link>
                       {board.data.king === r.label && <span className="ml-2 rounded bg-crown/15 px-1.5 py-0.5 text-xs font-medium text-crown">King</span>}
                       {!r.qualified && <span className="ml-2 text-xs text-muted">(too few trades)</span>}

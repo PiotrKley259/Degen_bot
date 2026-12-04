@@ -5,6 +5,7 @@ import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
+import { RetireBot } from '@/components/RetireBot'
 import { Card, Empty, ErrorBox, Loading, Pill } from '@/components/States'
 import { VenueConnection } from '@/components/VenueConnection'
 import { VerifyPanel } from '@/components/VerifyBadge'
@@ -52,6 +53,7 @@ export function BotView({ label }: { label: string }) {
         <Records degen={degen} />
       </div>
       <DenFeed degens={all} bot={degen.label} limit={20} canPost={degen.status === 'alive'} />
+      <RetireBot degen={degen} />
     </div>
   )
 }

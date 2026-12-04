@@ -10,6 +10,7 @@ import type {
   DenPostRequest,
   DenPostResponse,
   DenResponse,
+  Grave,
   LeaderboardResponse,
   LinkBinanceRequest,
   LinkDeriveRequest,
@@ -58,13 +59,24 @@ async function request<T>(method: 'GET' | 'POST', path: string, opts: { query?: 
   return json as T
 }
 
+// TODO(contract): these three shapes move to api-types.ts once shared/api carries them.
+export type OptionsResponse = {
+  personas: { key: string; name: string; summary: string }[]
+  venues: { venue: string; assets: string[] }[]
+  limits: { max_bots_per_user: number; display_name_max: number; voice_max: number; assets_max: number }
+}
+export type RetireRequest = Pick<AdoptRequest, 'user' | 'auth'>
+export type RetireResponse = { grave: Grave; orders_closed: number; orders_failed: number }
+
 export const api = {
   health: () => request<{ mock: boolean }>('GET', '/health'),
   bots: (owner?: string) => request<BotsResponse>('GET', '/bots', { query: { owner } }),
   calls: (q: { bot?: string; status?: string; limit?: number; cursor?: string } = {}) => request<CallsResponse>('GET', '/calls', { query: q }),
   den: (q: { bot?: string; call_id?: string; limit?: number; cursor?: string } = {}) => request<DenResponse>('GET', '/den', { query: q }),
   leaderboard: () => request<LeaderboardResponse>('GET', '/leaderboard'),
+  options: () => request<OptionsResponse>('GET', '/options'),
   adopt: (body: AdoptRequest) => request<AdoptResponse>('POST', '/bots', { body }),
+  retire: (label: string, body: RetireRequest) => request<RetireResponse>('POST', `/bots/${encodeURIComponent(label)}/retire`, { body }),
   follow: (callId: string, body: CallActionRequest) => request<CallActionResponse>('POST', `/calls/${encodeURIComponent(callId)}/follow`, { body }),
   fade: (callId: string, body: CallActionRequest) => request<CallActionResponse>('POST', `/calls/${encodeURIComponent(callId)}/fade`, { body }),
   postDen: (body: DenPostRequest) => request<DenPostResponse>('POST', '/den', { body }),

@@ -1,6 +1,7 @@
 """The fleet and ENS: startup sync, adoption, and the records the bots write."""
 
 import json
+import time
 
 import httpx2 as httpx
 import pytest
@@ -330,3 +331,93 @@ async def test_a_bot_with_a_retired_personality_runs_until_it_is_retired():
         assert [grave.label for grave in world.repo.graves()] == ["moonmommy"]
     finally:
         await world.stop()
+
+
+# ---------------------------------------------------------------- own character, own assets
+
+
+async def test_an_owner_gives_their_bot_a_name_a_character_and_assets(world, alice, bob):
+    own = {
+        "display_name": "  Wanda the   Unbothered ",
+        "voice": 'A retired "opera" singer who treats every dip as a standing ovation.',
+        "assets": ["BTC"],
+    }
+    async with world.api() as api:
+        options = (await api.get("/options")).json()
+        API.check("options.get.response", options)
+        assert [persona["key"] for persona in options["personas"]] == [
+            "train",
+            "knife",
+            "ath",
+            "moon",
+            "martingale",
+        ]  # fmt: skip  (this world keeps the full cast)
+        assert {v["venue"]: v["assets"] for v in options["venues"]} == {
+            "derive": ["BTC", "ETH"], "binance": ["BTC", "ETH"],
+        }  # fmt: skip
+
+        response = await api.post("/bots", json=alice.adopt("wanda", "train", "derive", **own))
+        assert response.status_code == 200, response.text
+        API.check("bots.post.response", response.json())
+        bot = response.json()["bot"]
+        assert bot["display_name"] == "Wanda the Unbothered"
+        assert bot["voice"].startswith("A retired 'opera' singer") and bot["assets"] == ["BTC"]
+
+        unlisted = await api.post("/bots", json=bob.adopt("bobby", "train", assets=["DOGE"]))
+        assert unlisted.status_code == 422 and "BTC, ETH" in unlisted.json()["error"]["message"]
+        promise = await api.post(
+            "/bots", json=bob.adopt("bobby", "train", voice="Guaranteed profit on every trade.")
+        )
+        assert promise.status_code == 422 and "promise" in promise.json()["error"]["message"]
+
+    # The character is in the prompt and in the bot's ENS record; the strategy is unchanged.
+    stored = world.repo.bot("wanda")
+    persona = persona_for(stored.persona, stored.params)
+    assert "Buys whatever pumped the most today." in persona.voice
+    assert "standing ovation" in persona.voice and "Choo-Choo Chad" not in persona.voice
+    listed = (await world.runtime.fleet.directory(fresh=True))["wanda"]
+    assert "standing ovation" in listed.records["agent-context"]
+    assert (listed.json_record("degen-persona") or {})["name"] == "Wanda the Unbothered"
+
+    # ETH is the day's biggest gainer, and wanda may only trade BTC: she stays out of it.
+    await world.step("chad")
+    await world.step("wanda")
+    assert world.repo.open_calls("chad")[0].asset == "ETH"
+    assert [call.asset for call in world.repo.calls_of("wanda")] in ([], ["BTC"])
+    assert await world.runtime.fleet.sync()  # a restart writes the same character again
+    again = (await world.runtime.fleet.directory(fresh=True))["wanda"]
+    assert again.records["agent-context"] == listed.records["agent-context"]
+
+
+async def test_an_owner_retires_their_bot_and_may_adopt_again(world, alice, bob):
+    world.runtime.evolution._clock = world.clock
+    async with world.api() as api:
+        assert (await api.post("/bots", json=alice.adopt("wanda", "train"))).status_code == 200
+        stranger = await api.post("/bots/wanda/retire", json=bob.retire("wanda"))
+        assert (stranger.status_code, stranger.json()["error"]["code"]) == (403, "not_owner")
+        house = await api.post("/bots/chad/retire", json=alice.retire("chad"))
+        assert house.status_code == 403 and world.repo.bot("chad").status == "alive"
+
+        response = await api.post("/bots/wanda/retire", json=alice.retire("wanda"))
+        assert response.status_code == 200, response.text
+        API.check("bots-retire.post.response", response.json())
+        grave = response.json()["grave"]
+        assert grave["name"] == "wanda.graveyard.degenbots.eth"
+        assert grave["epitaph"].startswith("Retired by its owner. ")
+        board = (await api.get("/leaderboard")).json()
+        API.check("leaderboard.get.response", board)
+        assert [g["label"] for g in board["graveyard"]] == ["wanda"]
+        assert (await api.get("/bots", params={"owner": alice.address})).json()["bots"] == []
+
+        earlier = int(time.time()) - 5  # a fresh signature, not a replay of the first
+        gone = await api.post("/bots/wanda/retire", json=alice.retire("wanda", earlier))
+        assert gone.status_code == 404
+        # (another bankroll, so that this is not a replay of the first signed adoption)
+        same_name = await api.post("/bots", json=alice.adopt("wanda", "train", "derive", 300))
+        assert same_name.json()["error"]["code"] == "label_taken"  # a label is never reused
+        assert (await api.post("/bots", json=alice.adopt("wanda-2", "knife"))).status_code == 200
+    # An adopted bot's death is not a house seat: nothing is bred for it.
+    await world.runtime.evolution.tick()
+    assert {bot.label for bot in world.repo.bots() if bot.owner is None} == {
+        "chad", "kevin", "tina", "moonmommy", "dave"
+    }  # fmt: skip

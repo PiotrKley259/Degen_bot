@@ -3,7 +3,8 @@
 from datetime import UTC, datetime
 
 from agents import accounting, scoring
-from agents.api.errors import ApiError
+from agents.api import models
+from agents.api.errors import ApiError, not_found
 from agents.api.models import (
     Action,
     AdoptRequest,
@@ -25,15 +26,21 @@ from agents.api.models import (
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    OptionLimits,
+    OptionsResponse,
     Order,
+    PersonaOption,
     Pnl,
     Position,
     RankRow,
     Receipts,
+    RetireRequest,
+    RetireResponse,
     VenueLink,
+    VenueOption,
 )
 from agents.backend.base import Backend
-from agents.bots import persona_for
+from agents.bots import CAST, persona_for
 from agents.repo import BotRow, CallRow, DenRow
 from agents.runtime import Runtime
 
@@ -128,7 +135,35 @@ class LiveBackend(Backend):
             last_call_id=last.id if last else None,
             born_at=_time(bot.born_at),
             updated_at=_time(bot.updated_at),
+            voice=bot.params.get("voice"),
+            assets=bot.params.get("assets"),
         )
+
+    def _grave(self, bot: BotRow) -> Grave:
+        project = self.settings.ens_project_name
+        return Grave(
+            label=bot.label,
+            name=bot.state.get("ens_name") or f"{bot.label}.graveyard.{project}",
+            display_name=bot.display_name,
+            persona=bot.persona,
+            venue=bot.venue,
+            born_at=_time(bot.born_at),
+            died_at=_time(bot.died_at or bot.updated_at),
+            final_score=bot.final_score,
+            final_return_pct=bot.final_return_pct or 0.0,
+            epitaph=bot.epitaph or "",
+            successor=bot.successor,
+        )
+
+    def _assets(self, venue: str) -> list[str]:
+        """Watched assets the venue lists right now: what a bot there can trade."""
+        market = self.runtime.market
+        listed = set(market.assets(venue, "perp")) | set(market.assets(venue, "spot"))
+        return [
+            asset
+            for asset in self.settings.watch_asset_list
+            if asset in listed and market.reference(asset) is not None
+        ]
 
     @staticmethod
     def _call(call: CallRow) -> Call:
@@ -217,22 +252,7 @@ class LiveBackend(Backend):
             )
             for row in evolution.table()
         ]
-        graveyard = [
-            Grave(
-                label=bot.label,
-                name=bot.state.get("ens_name") or f"{bot.label}.graveyard.{project}",
-                display_name=bot.display_name,
-                persona=bot.persona,
-                venue=bot.venue,
-                born_at=_time(bot.born_at),
-                died_at=_time(bot.died_at or bot.updated_at),
-                final_score=bot.final_score,
-                final_return_pct=bot.final_return_pct or 0.0,
-                epitaph=bot.epitaph or "",
-                successor=bot.successor,
-            )
-            for bot in self.repo.graves()
-        ]
+        graveyard = [self._grave(bot) for bot in self.repo.graves()]
         return LeaderboardResponse(
             as_of=_now(),
             window_days=scoring.WINDOW_DAYS,
@@ -244,10 +264,53 @@ class LiveBackend(Backend):
     # ------------------------------------------------------------ writes
 
     async def adopt(self, req: AdoptRequest) -> AdoptResponse:
+        if req.assets is not None:
+            offered = self._assets(req.venue)
+            unknown = [asset for asset in req.assets if asset not in offered]
+            if unknown or len(set(req.assets)) != len(req.assets):
+                raise ApiError(
+                    422, "invalid_request",
+                    f"Choose each asset once from what {req.venue} lists: "
+                    f"{', '.join(offered) or 'nothing yet, try again in a minute'}.",
+                )  # fmt: skip
         bot = await self.runtime.fleet.adopt(
-            req.user, req.label, req.persona, req.venue, req.limits.model_dump()
-        )
+            req.user, req.label, req.persona, req.venue, req.limits.model_dump(),
+            req.display_name, req.voice, req.assets,
+        )  # fmt: skip
         return AdoptResponse(bot=self._bot(bot))
+
+    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+        bot = self.repo.bot(label)
+        if bot is None or bot.status != "alive":
+            raise not_found(f"No live bot named {label}.")
+        if not bot.owner or bot.owner.lower() != req.user.lower():
+            raise ApiError(403, "not_owner", f"Only the owner of {label} can retire it.")
+        done = await self.runtime.retire_bot(label, "its owner")
+        return RetireResponse(
+            grave=self._grave(done.bot),
+            orders_closed=done.orders_closed,
+            orders_failed=done.orders_failed,
+        )
+
+    async def options(self) -> OptionsResponse:
+        retired = self.settings.retired_persona_list
+        return OptionsResponse(
+            personas=[
+                PersonaOption(key=persona.key, name=persona.name, summary=persona.summary)
+                for persona in CAST
+                if persona.key not in retired
+            ],
+            venues=[
+                VenueOption(venue=venue, assets=self._assets(venue))
+                for venue in ("derive", "binance")
+            ],
+            limits=OptionLimits(
+                max_bots_per_user=self.settings.max_bots_per_user,
+                display_name_max=models.DISPLAY_NAME_MAX,
+                voice_max=models.VOICE_MAX,
+                assets_max=models.ASSETS_MAX,
+            ),
+        )
 
     async def act_on_call(
         self, call_id: str, action: Action, req: CallActionData

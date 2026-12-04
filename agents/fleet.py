@@ -17,6 +17,7 @@ from typing import Any
 from agents import scoring
 from agents.api.errors import ApiError
 from agents.bots import CAST, PERSONAS, persona_for
+from agents.bots import voice as voices
 from agents.bots.base import Persona
 from agents.config import Settings
 from agents.ens.client import RESERVED_LABELS, Ens, EnsBot, EnsError, Spawn
@@ -240,9 +241,26 @@ class Fleet:
     # ------------------------------------------------------------ adoption
 
     async def adopt(
-        self, user: str, label: str, persona_key: str, venue: str, limits: dict[str, Any]
-    ) -> BotRow:
-        """A user's own bot: next free key, an ENS subname, then it starts trading on paper."""
+        self, user: str, label: str, persona_key: str, venue: str, limits: dict[str, Any],
+        display_name: str | None = None, voice: str | None = None,
+        assets: list[str] | None = None,
+    ) -> BotRow:  # fmt: skip
+        """A user's own bot: next free key, an ENS subname, then it starts trading on paper.
+
+        The owner may give it a name, a character in their own words (`voice`) and the
+        assets it may trade; the strategy stays the persona's."""
+        own: dict[str, Any] = {}
+        if voice is not None:
+            try:
+                own["voice"] = voices.character(voice)
+            except ValueError as exc:
+                raise ApiError(422, "invalid_request", str(exc)) from exc
+        if assets is not None:
+            own["assets"] = list(assets)
+        if display_name is not None:
+            display_name = " ".join(display_name.split())
+            if not display_name:
+                raise ApiError(422, "invalid_request", "The display name is empty.")
         if not self._mnemonic:
             raise ApiError(503, "not_ready", "The server has no BOT_MNEMONIC; adopting is off.")
         async with self._adopting:  # one at a time: the key number must not be given out twice
@@ -260,13 +278,12 @@ class Fleet:
                     422, "invalid_request",
                     f"The {persona_key} personality is retired and cannot be adopted.",
                 )  # fmt: skip
-            persona = persona_for(persona_key)
-            display_name = f"{label.replace('-', ' ').title()} ({persona.name})"
+            persona = persona_for(persona_key, own)
+            named = display_name or f"{label.replace('-', ' ').title()} ({persona.name})"
             try:
                 return await self._spawn(
-                    label, self.repo.next_index(), persona, display_name, venue, user, None, 0,
-                    limits,
-                )  # fmt: skip
+                    label, self.repo.next_index(), persona, named, venue, user, None, 0, limits
+                )
             except EnsError as exc:
                 if exc.code == "label_taken":
                     raise ApiError(409, "label_taken", f"The name {label} is taken.") from exc

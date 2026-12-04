@@ -16,6 +16,14 @@ Address = Annotated[str, StringConstraints(pattern=ADDRESS_PATTERN)]
 Label = Annotated[str, StringConstraints(pattern=LABEL_PATTERN)]
 Signature = Annotated[str, StringConstraints(pattern=r"^0x[0-9a-fA-F]{130}$")]
 
+# Caps on what an owner writes at adoption. GET /options reports them to the web app.
+DISPLAY_NAME_MAX = 40
+VOICE_MAX = 280
+ASSETS_MAX = 5
+DisplayName = Annotated[str, StringConstraints(min_length=1, max_length=DISPLAY_NAME_MAX)]
+VoiceText = Annotated[str, StringConstraints(min_length=1, max_length=VOICE_MAX)]
+AssetSymbol = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]{2,12}$")]
+
 Venue = Literal["derive", "binance"]
 Persona = Literal["train", "knife", "ath", "moon", "martingale"]
 BotStatus = Literal["alive", "dead"]
@@ -89,6 +97,8 @@ class Bot(Model):
     last_call_id: str | None
     born_at: datetime
     updated_at: datetime
+    voice: str | None  # the character its owner wrote at adoption
+    assets: list[AssetSymbol] | None  # the assets its owner limited it to
 
 
 class Candle(Model):
@@ -222,10 +232,48 @@ class AdoptRequest(Model):
     persona: Persona
     venue: Venue
     limits: Limits
+    display_name: DisplayName | None = None
+    voice: VoiceText | None = None
+    assets: list[AssetSymbol] | None = Field(default=None, min_length=1, max_length=ASSETS_MAX)
 
 
 class AdoptResponse(Model):
     bot: Bot
+
+
+class RetireRequest(Model):
+    user: Address
+    auth: Auth
+
+
+class RetireResponse(Model):
+    grave: Grave
+    orders_closed: int = Field(ge=0)
+    orders_failed: int = Field(ge=0)
+
+
+class PersonaOption(Model):
+    key: Persona
+    name: str
+    summary: str
+
+
+class VenueOption(Model):
+    venue: Venue
+    assets: list[AssetSymbol]
+
+
+class OptionLimits(Model):
+    max_bots_per_user: int = Field(ge=0)
+    display_name_max: int = Field(ge=1)
+    voice_max: int = Field(ge=1)
+    assets_max: int = Field(ge=1)
+
+
+class OptionsResponse(Model):
+    personas: list[PersonaOption]
+    venues: list[VenueOption]
+    limits: OptionLimits
 
 
 class CallsResponse(Model):

@@ -11,6 +11,7 @@ import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
     Action,
@@ -35,17 +36,24 @@ from agents.api.models import (
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    OptionLimits,
+    OptionsResponse,
     Order,
     Persona,
+    PersonaOption,
     Pnl,
     Position,
     RankRow,
     Receipts,
+    RetireRequest,
+    RetireResponse,
     Side,
     Source,
     VenueLink,
+    VenueOption,
 )
 from agents.backend.base import Backend
+from agents.bots import CAST as PERSONA_CLASSES
 from agents.config import Settings
 
 HOUSE_BANKROLL_USD = 1000.0
@@ -467,6 +475,9 @@ class _Stats:
     trades: int = 0
 
 
+MOCK_ASSETS = ("BTC", "ETH", "SOL", "XRP")  # what both mock venues list
+
+
 @dataclass
 class _State:
     bots: dict[str, Bot] = field(default_factory=dict)
@@ -484,6 +495,7 @@ class MockBackend(Backend):
     def __init__(self, settings: Settings) -> None:
         self._project = settings.ens_project_name
         self._max_bots_per_user = settings.max_bots_per_user
+        self._retired = settings.retired_persona_list
         self._start = datetime.now(UTC).replace(second=0, microsecond=0)
         self._s = _State()
         self._seed()
@@ -515,6 +527,8 @@ class MockBackend(Backend):
                 last_call_id=None,
                 born_at=self._start - timedelta(days=6, hours=7),
                 updated_at=self._start,
+                voice=None,
+                assets=None,
             )
             s.next_index += 1
 
@@ -858,11 +872,23 @@ class MockBackend(Backend):
             )
         if req.limits.max_bet_usd > req.limits.bankroll_usd:
             raise ApiError(422, "invalid_request", "The max bet cannot exceed the bankroll.")
+        if req.persona in self._retired:
+            raise ApiError(
+                422, "invalid_request",
+                f"The {req.persona} personality is retired and cannot be adopted.",
+            )  # fmt: skip
+        if req.assets is not None and (
+            set(req.assets) - set(MOCK_ASSETS) or len(set(req.assets)) != len(req.assets)
+        ):
+            raise ApiError(
+                422, "invalid_request",
+                f"Choose each asset once from what {req.venue} lists: {', '.join(MOCK_ASSETS)}.",
+            )  # fmt: skip
         now = self._now()
         bot = Bot(
             label=req.label,
             name=f"{req.label}.{self._project}",
-            display_name=req.label.replace("-", " ").title(),
+            display_name=req.display_name or req.label.replace("-", " ").title(),
             persona=req.persona,
             venue=req.venue,
             address=_mock_address(req.label),
@@ -880,12 +906,57 @@ class MockBackend(Backend):
             last_call_id=None,
             born_at=now,
             updated_at=now,
+            voice=req.voice,
+            assets=req.assets,
         )
         s.next_index += 1
         s.bots[bot.label] = bot
         s.stats[bot.label] = _Stats()
         self._rank()
         return AdoptResponse(bot=bot)
+
+    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+        s = self._s
+        bot = self._bot(label)
+        if bot.owner is None or bot.owner.lower() != req.user.lower():
+            raise ApiError(403, "not_owner", f"Only the owner of {label} can retire it.")
+        grave = Grave(
+            label=label,
+            name=f"{label}.graveyard.{self._project}",
+            display_name=bot.display_name,
+            persona=bot.persona,
+            venue=bot.venue,
+            born_at=bot.born_at,
+            died_at=self._now(),
+            final_score=bot.score,
+            final_return_pct=bot.pnl.return_pct,
+            epitaph="Retired by its owner. +0.0% in the final week over 0 closed trades.",
+            successor=None,
+        )
+        del s.bots[label]
+        s.stats.pop(label, None)
+        s.graves.insert(0, grave)
+        self._rank()
+        return RetireResponse(grave=grave, orders_closed=0, orders_failed=0)
+
+    async def options(self) -> OptionsResponse:
+        return OptionsResponse(
+            personas=[
+                PersonaOption(key=persona.key, name=persona.name, summary=persona.summary)
+                for persona in PERSONA_CLASSES
+                if persona.key not in self._retired
+            ],
+            venues=[
+                VenueOption(venue=venue, assets=list(MOCK_ASSETS))
+                for venue in ("derive", "binance")
+            ],
+            limits=OptionLimits(
+                max_bots_per_user=self._max_bots_per_user,
+                display_name_max=models.DISPLAY_NAME_MAX,
+                voice_max=models.VOICE_MAX,
+                assets_max=models.ASSETS_MAX,
+            ),
+        )
 
     def _owned_bot(self, label: str, user: str, venue: str) -> Bot:
         bot = self._bot(label)

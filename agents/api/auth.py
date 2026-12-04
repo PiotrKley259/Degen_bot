@@ -18,6 +18,7 @@ from agents.api.models import (
     DenPostRequest,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    RetireRequest,
 )
 
 DOMAIN = {"name": "DegenBot", "version": "1", "chainId": 11155111}
@@ -34,6 +35,22 @@ TYPES: dict[str, list[dict[str, str]]] = {
         {"name": "bankrollCents", "type": "uint256"},
         {"name": "maxBetCents", "type": "uint256"},
         {"name": "mode", "type": "string"},
+        {"name": "issuedAt", "type": "uint256"},
+    ],
+    "AdoptCustom": [
+        {"name": "label", "type": "string"},
+        {"name": "persona", "type": "string"},
+        {"name": "venue", "type": "string"},
+        {"name": "bankrollCents", "type": "uint256"},
+        {"name": "maxBetCents", "type": "uint256"},
+        {"name": "mode", "type": "string"},
+        {"name": "displayName", "type": "string"},
+        {"name": "voice", "type": "string"},
+        {"name": "assets", "type": "string"},
+        {"name": "issuedAt", "type": "uint256"},
+    ],
+    "Retire": [
+        {"name": "label", "type": "string"},
         {"name": "issuedAt", "type": "uint256"},
     ],
     "LinkDerive": [
@@ -93,16 +110,30 @@ def signable(primary_type: str, message: dict[str, Any]) -> SignableMessage:
 # ---------------------------------------------------------------- body to struct
 
 
-def adopt_message(req: AdoptRequest) -> dict[str, Any]:
-    return {
+def adopt_message(req: AdoptRequest) -> tuple[str, dict[str, Any]]:
+    """The struct an adoption is signed as: Adopt, or AdoptCustom when the owner wrote a
+    name, a character or a list of assets, so that the wallet shows those too."""
+    message = {
         "label": req.label,
         "persona": req.persona,
         "venue": req.venue,
         "bankrollCents": cents(req.limits.bankroll_usd),
         "maxBetCents": cents(req.limits.max_bet_usd),
         "mode": req.limits.mode,
+    }
+    if req.display_name is None and req.voice is None and req.assets is None:
+        return "Adopt", {**message, "issuedAt": req.auth.issued_at}
+    return "AdoptCustom", {
+        **message,
+        "displayName": req.display_name or "",
+        "voice": req.voice or "",
+        "assets": ",".join(req.assets or []),
         "issuedAt": req.auth.issued_at,
     }
+
+
+def retire_message(label: str, req: RetireRequest) -> dict[str, Any]:
+    return {"label": label, "issuedAt": req.auth.issued_at}
 
 
 def link_derive_message(req: LinkDeriveRequest) -> dict[str, Any]:

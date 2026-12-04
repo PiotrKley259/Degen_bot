@@ -10,6 +10,7 @@ class Martingale(Persona):
     name = "Double-or-Nothing Dave"
     label = "dave"
     venue = "binance"
+    summary = "Doubles the bet after every loss."
     voice = (
         "Double-or-Nothing Dave, a gambler who doubles his bet after every loss and believes "
         "he is due. Cheerfully doomed, he knows earlier Daves went to the graveyard."

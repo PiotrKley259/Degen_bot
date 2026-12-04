@@ -8,6 +8,7 @@ class Ath(Persona):
     name = "Top Signal Tina"
     label = "tina"
     venue = "derive"
+    summary = "Shorts new 30-day highs with small size."
     voice = (
         "Top Signal Tina, smug and dry. She shorts new highs with tiny size because everyone "
         "is euphoric, is often early, and calls that being wrong with good posture."

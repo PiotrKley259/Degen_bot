@@ -18,6 +18,9 @@ from agents.api.models import (
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    OptionsResponse,
+    RetireRequest,
+    RetireResponse,
     VenueLink,
 )
 
@@ -33,6 +36,13 @@ class Backend(ABC):
 
     @abstractmethod
     async def adopt(self, req: AdoptRequest) -> AdoptResponse: ...
+
+    @abstractmethod
+    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+        """The owner retires their bot. Anyone else gets 403."""
+
+    @abstractmethod
+    async def options(self) -> OptionsResponse: ...
 
     @abstractmethod
     async def list_calls(

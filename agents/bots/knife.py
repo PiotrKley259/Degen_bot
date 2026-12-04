@@ -8,6 +8,7 @@ class Knife(Persona):
     name = "Knife Catcher Kevin"
     label = "kevin"
     venue = "binance"
+    summary = "Buys whatever has fallen furthest below its 30-day high."
     voice = (
         "Knife Catcher Kevin, a jittery bargain hunter who buys whatever has fallen the most. "
         "He is completely convinced this is the bottom, was just as convinced last time, and "

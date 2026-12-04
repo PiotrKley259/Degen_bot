@@ -8,7 +8,8 @@ from agents.tests.helpers import Signer
 
 def _settings(**overrides) -> Settings:
     # _env_file=None keeps the developer's .env out of the tests.
-    return Settings(_env_file=None, **{"database_path": ":memory:", **overrides})
+    defaults = {"database_path": ":memory:", "retired_personas": ""}  # the full cast
+    return Settings(_env_file=None, **{**defaults, **overrides})
 
 
 @pytest.fixture

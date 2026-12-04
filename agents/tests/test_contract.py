@@ -3,15 +3,21 @@ pydantic models agree with the examples, and every MOCK=1 response matches
 its schema."""
 
 import pytest
+from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
 from agents.api import models
-from agents.tests.helpers import API, ENS
+from agents.app import create_app
+from agents.config import Settings
+from agents.tests.helpers import API, ENS, Signer
 
 MODELS = {
     "bots.get.response": models.BotsResponse,
     "bots.post.request": models.AdoptRequest,
     "bots.post.response": models.AdoptResponse,
+    "bots-retire.post.request": models.RetireRequest,
+    "bots-retire.post.response": models.RetireResponse,
+    "options.get.response": models.OptionsResponse,
     "calls.get.response": models.CallsResponse,
     "call-action.post.request": models.CallActionRequest,
     "call-action.post.response": models.CallActionResponse,
@@ -264,3 +270,62 @@ def test_cors_allows_the_web_app_origin(client):
     )
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+# ---------------------------------------------------------------- options, own character, retire
+
+
+def test_options_list_what_can_be_adopted():
+    client = TestClient(create_app(Settings(_env_file=None, mock=True)))  # moon is retired
+    body = client.get("/options").json()
+    API.check("options.get.response", body)
+    assert [persona["key"] for persona in body["personas"]] == [
+        "train", "knife", "ath", "martingale"
+    ]  # fmt: skip
+    assert body["personas"][0] == {
+        "key": "train", "name": "Choo-Choo Chad", "summary": "Buys whatever pumped the most today.",
+    }  # fmt: skip
+    assert {venue["venue"] for venue in body["venues"]} == {"derive", "binance"}
+    assert body["limits"] == {
+        "max_bots_per_user": 1, "display_name_max": 40, "voice_max": 280, "assets_max": 5,
+    }  # fmt: skip
+    signer = Signer(1)
+    refused = client.post("/bots", json=signer.adopt("wanda", "moon"))
+    assert refused.status_code == 422 and "retired" in refused.json()["error"]["message"]
+
+
+def test_adopt_with_an_own_character_and_retire_it(client, alice, bob):
+    own = {
+        "display_name": "Wanda the Unbothered",
+        "voice": "A retired opera singer who treats every dip as a standing ovation.",
+        "assets": ["BTC", "ETH"],
+    }
+    adopted = client.post("/bots", json=alice.adopt("wagmi-wanda", "knife", "binance", **own))
+    assert adopted.status_code == 200, adopted.text
+    API.check("bots.post.response", adopted.json())
+    bot = adopted.json()["bot"]
+    assert {key: bot[key] for key in own} == own
+
+    # The new fields are part of what the wallet signed.
+    tampered = alice.adopt("other", "knife", "binance", voice="Calm.")
+    tampered["voice"] = "Loud."
+    assert client.post("/bots", json=tampered).status_code == 401
+    unknown = bob.adopt("other", "knife", "binance", assets=["BTC", "NOPE"])
+    assert client.post("/bots", json=unknown).status_code == 422
+
+    stranger = client.post("/bots/wagmi-wanda/retire", json=bob.retire("wagmi-wanda"))
+    assert (stranger.status_code, stranger.json()["error"]["code"]) == (403, "not_owner")
+    house = client.post("/bots/chad/retire", json=alice.retire("chad"))
+    assert house.status_code == 403
+    wrong = client.post("/bots/wagmi-wanda/retire", json=alice.retire("chad"))
+    assert wrong.status_code == 401  # signed for another bot
+
+    retired = client.post("/bots/wagmi-wanda/retire", json=alice.retire("wagmi-wanda"))
+    assert retired.status_code == 200, retired.text
+    API.check("bots-retire.post.response", retired.json())
+    assert retired.json()["grave"]["name"] == "wagmi-wanda.graveyard.degenbots.eth"
+    assert client.get("/bots", params={"owner": alice.address}).json()["bots"] == []
+    board = client.get("/leaderboard").json()
+    API.check("leaderboard.get.response", board)
+    assert board["graveyard"][0]["label"] == "wagmi-wanda"
+    assert client.post("/bots", json=alice.adopt("wanda-two", "knife")).status_code == 200

@@ -6,7 +6,15 @@ import pytest
 
 from agents.bots import CAST, PERSONAS, persona_for
 from agents.bots.base import BotView
-from agents.bots.voice import STYLE, clean, confident, one_sided, proposes, scripted_line
+from agents.bots.voice import (
+    STYLE,
+    character,
+    clean,
+    confident,
+    one_sided,
+    proposes,
+    scripted_line,
+)
 from agents.repo import CallRow
 from agents.tests.market_helpers import market, put
 
@@ -234,3 +242,17 @@ def test_clean_rejects_what_the_voice_rules_forbid():
         assert clean(bad) is None
     long = "I bought the top again. " * 30
     assert len(clean(long)) <= 280 and clean(long).endswith(".")
+
+
+def test_an_owners_character_is_tidied_and_held_to_the_house_rules():
+    assert character('  Speaks  only in "haiku".\n Loves soup. ') == (
+        "Speaks only in 'haiku'. Loves soup."
+    )
+    for bad in ("x", "Promises guaranteed profit, always.", "Talks about porn all day."):
+        with pytest.raises(ValueError):
+            character(bad)
+    persona = persona_for("knife", {"voice": "Speaks only in haiku."})
+    assert persona.voice.endswith('describes your character like this: "Speaks only in haiku.".')
+    assert "Buys whatever has fallen furthest below its 30-day high." in persona.voice
+    assert "Knife Catcher Kevin" in persona_for("knife").voice  # the house voice is unchanged
+    assert all(cls.summary.endswith(".") for cls in PERSONAS.values())

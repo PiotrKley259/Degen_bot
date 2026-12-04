@@ -201,6 +201,9 @@ class Evolution:
         parent = parents[0]  # the best bot whose personality is still in use
         persona = persona_for(parent.persona, parent.params)
         params = persona.mutated(self._rng)
+        for own in ("voice", "assets"):  # what an owner wrote for their bot is not inherited
+            if own not in persona.defaults:
+                params.pop(own, None)
         label, display_name = self._child_label(parent)
         try:
             child = await self.fleet.spawn_child(parent, label, display_name, params)

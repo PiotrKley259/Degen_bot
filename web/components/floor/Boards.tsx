@@ -6,6 +6,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { PlaneGeometry, RepeatWrapping } from 'three'
+import { ARROW } from '@/components/Logo'
 import { BOARD, changeText, type Board, type TickerItem } from '@/lib/floor'
 import { GAIN, GOLD, led, LOSS, useCanvasTexture, useLedFont } from './textures'
 
@@ -66,8 +67,20 @@ function MainBoard({ board }: { board: Board }) {
       ctx.fillStyle = '#0b4ea2'
       ctx.fillRect(0, 0, w, bar)
       ctx.font = led(Math.round(bar * 0.8))
+      // the mark: the stock arrow of the logo, in the bar's height
+      const mark = bar * 0.78
+      const at = (p: readonly [number, number]) => [pad + (p[0] / 40) * mark, (bar - mark) / 2 + (p[1] / 40) * mark] as const
+      ctx.strokeStyle = ctx.fillStyle = '#ff8a1f'
+      ctx.lineWidth = (5.4 / 40) * mark
+      ctx.lineJoin = 'miter'
+      ctx.beginPath()
+      ARROW.line.forEach((p, i) => (i ? ctx.lineTo(...at(p)) : ctx.moveTo(...at(p))))
+      ctx.stroke()
+      ctx.beginPath()
+      ARROW.head.forEach((p, i) => (i ? ctx.lineTo(...at(p)) : ctx.moveTo(...at(p))))
+      ctx.fill()
       ctx.fillStyle = WHITE
-      ctx.fillText(BOARD.name.toUpperCase(), pad, bar / 2 + 2)
+      ctx.fillText(BOARD.name.toUpperCase(), pad + mark * 1.15, bar / 2 + 2)
       ctx.textAlign = 'right'
       ctx.fillStyle = '#b9f5cb'
       ctx.fillText(BOARD.note.toUpperCase(), w - pad, bar / 2 + 2)

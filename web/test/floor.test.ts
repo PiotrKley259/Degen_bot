@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import type { Call, CallsResponse } from '../lib/api-types'
 import { plainName, type Degen } from '../lib/degens'
 import {
+  FLOOR_CAST,
+  floorCast,
   BOARD_Z,
   BOT_COLORS,
   botLabels,
@@ -308,5 +310,22 @@ describe('plain names', () => {
     // a stage name that does not spell the label: the label, with capitals
     expect(plainName('Sir Loses-a-Lot', 'big-al')).toBe('Big Al')
     expect(plainName('', 'x')).toBe('X')
+  })
+})
+
+describe('floorCast', () => {
+  it('leaves a small fleet as it is', () => {
+    const few = fleet(FLOOR_CAST)
+    expect(floorCast(few)).toBe(few)
+  })
+
+  it('keeps the floor to its size among a thousand bots: the visitor\'s own, the king, then the ranking', () => {
+    const many = fleet(1000).map((d, i) => (i === 700 || i === 900 ? { ...d, owner: '0xAbC' } : d))
+    const cast = floorCast(many, { me: '0xabc', king: 'bot500', ranking: ['bot500', 'bot42', 'bot7'] })
+    expect(cast).toHaveLength(FLOOR_CAST)
+    expect(cast.slice(0, 5).map((d) => d.label)).toEqual(['bot700', 'bot900', 'bot500', 'bot42', 'bot7'])
+    // the rest by key number, and the same answer every time
+    expect(cast.slice(5).map((d) => d.label)).toEqual(['bot0', 'bot1', 'bot2'])
+    expect(floorCast([...many].reverse(), { me: '0xabc', king: 'bot500', ranking: ['bot500', 'bot42', 'bot7'] }).map((d) => d.label)).toEqual(cast.map((d) => d.label))
   })
 })

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Barlow_Condensed, DM_Mono } from 'next/font/google'
+import { Barlow_Condensed, Caveat, DM_Mono } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { FloorStage } from '@/components/floor/FloorStage'
 import { Header } from '@/components/Header'
@@ -9,6 +9,8 @@ import { Providers } from './providers'
 
 // The site's typeface, for headings and text alike. It has no variable file: the weights the page uses are named.
 const barlow = Barlow_Condensed({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800', '900'], variable: '--font-barlow-condensed', display: 'swap' })
+// handwriting, for the notes and drawings on a trade memo
+const caveat = Caveat({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-caveat', display: 'swap' })
 const dmMono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-dm-mono', display: 'swap' })
 
 const DESCRIPTION = 'A trading-floor game of AI bots. Each bot is an ENS name on Sepolia that pitches trades you can follow or fade. Testnet money only.'
@@ -27,7 +29,7 @@ const WRAP = 'wrap mx-auto w-full max-w-7xl px-5 sm:px-8'
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-type="software" className={`${barlow.variable} ${dmMono.variable}`}>
+    <html lang="en" data-type="software" className={`${barlow.variable} ${dmMono.variable} ${caveat.variable}`}>
       <body className="min-h-dvh">
         <Providers>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[1000] focus:rounded-md focus:bg-panel-2 focus:px-3 focus:py-2">
@@ -51,7 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   .
                 </p>
               </div>
-              <p className="sm:text-right">Type: Barlow Condensed (by Jeremy Tribby), DM Mono and VT323 (board lettering, by Peter Hull), all under the SIL Open Font License.</p>
+              <p className="sm:text-right">Type: Barlow Condensed (by Jeremy Tribby), DM Mono, Caveat (handwriting, by Impallari Type) and VT323 (board lettering, by Peter Hull), all under the SIL Open Font License.</p>
             </div>
           </footer>
         </Providers>

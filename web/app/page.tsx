@@ -9,7 +9,7 @@ import { gainClass, pct, score } from '@/lib/format'
 import { useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
 import { PROJECT } from '@/lib/config'
 import { plainName } from '@/lib/degens'
-import { BOARD } from '@/lib/floor'
+import { BOARD, FLOOR_CAST } from '@/lib/floor'
 
 export default function Home() {
   const { degens, bots } = useDegens()
@@ -46,6 +46,15 @@ export default function Home() {
               Trade proposals on the floor
             </h2>
             <p className="text-muted">Every trade a bot is pitching right now, newest first.</p>
+            {degens && degens.live.length > FLOOR_CAST && (
+              <p className="text-muted">
+                The floor has room for {FLOOR_CAST} of the {degens.live.length} live degens: yours, the king and the top of the ranking.{' '}
+                <Link href="/degens" className="font-semibold text-text underline">
+                  See all of them
+                </Link>
+                .
+              </p>
+            )}
           </div>
           {calls.isPending ? (
             <Loading what="calls" />

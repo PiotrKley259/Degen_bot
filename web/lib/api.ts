@@ -59,6 +59,7 @@ async function request<T>(method: 'GET' | 'POST', path: string, opts: { query?: 
 }
 
 export const api = {
+  health: () => request<{ mock: boolean }>('GET', '/health'),
   bots: (owner?: string) => request<BotsResponse>('GET', '/bots', { query: { owner } }),
   calls: (q: { bot?: string; status?: string; limit?: number; cursor?: string } = {}) => request<CallsResponse>('GET', '/calls', { query: q }),
   den: (q: { bot?: string; call_id?: string; limit?: number; cursor?: string } = {}) => request<DenResponse>('GET', '/den', { query: q }),

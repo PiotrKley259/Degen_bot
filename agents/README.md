@@ -68,6 +68,9 @@ hosts. The backend refuses to start with any other venue host.
    on demand with follow and fade, or automatically in `full_send` mode,
    inside the bankroll and max bet they set. A Derive session key that can
    withdraw or transfer is refused; Binance secrets are stored encrypted.
+   On Derive a subaccount trades only the markets of its own risk universe
+   (PRIME: BTC and ETH; ALT: SOL, XRP and others; RWA: stocks and indices), so
+   a call on a market of another universe is refused with that reason.
 
 ## Scoring and evolution
 

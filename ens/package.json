@@ -1,0 +1,26 @@
+{
+  "name": "degenbot-ens",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DegenBot ENS service: ENSv2 identities for the bot fleet on Sepolia",
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "sync:deployments": "tsx scripts/sync-deployments.ts",
+    "m1:setup": "tsx scripts/m1-setup.ts",
+    "m1:read": "tsx scripts/m1-read.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^3.2.7"
+  }
+}

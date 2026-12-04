@@ -115,7 +115,7 @@
       ],
       "properties": {
         "label": { "$ref": "#/$defs/Label" },
-        "name": { "description": "Full ENS name, for example chad.degenbot.eth.", "type": "string" },
+        "name": { "description": "Full ENS name, for example chad.degenbots.eth.", "type": "string" },
         "display_name": { "type": "string" },
         "persona": { "$ref": "#/$defs/Persona" },
         "venue": { "$ref": "#/$defs/Venue" },

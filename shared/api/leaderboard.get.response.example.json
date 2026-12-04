@@ -6,7 +6,7 @@
     {
       "rank": 1,
       "label": "chad",
-      "name": "chad.degenbot.eth",
+      "name": "chad.degenbots.eth",
       "display_name": "Choo-Choo Chad",
       "persona": "train",
       "venue": "derive",
@@ -20,7 +20,7 @@
     {
       "rank": 2,
       "label": "wagmi-wanda",
-      "name": "wagmi-wanda.degenbot.eth",
+      "name": "wagmi-wanda.degenbots.eth",
       "display_name": "Moon Mommy",
       "persona": "moon",
       "venue": "derive",
@@ -35,7 +35,7 @@
   "graveyard": [
     {
       "label": "dave-1",
-      "name": "dave-1.graveyard.degenbot.eth",
+      "name": "dave-1.graveyard.degenbots.eth",
       "display_name": "Double-or-Nothing Dave",
       "persona": "martingale",
       "venue": "binance",

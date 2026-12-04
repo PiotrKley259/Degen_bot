@@ -1,0 +1,307 @@
+@import "tailwindcss";
+
+/* Design tokens. The colours of an exchange hall, taken from the team's 3D model: ivory marble,
+   navy ink and the deep blue of the trading posts, with green and red kept only for market
+   direction and brass only for the crown. Type is Barlow Condensed (headings in its black
+   weight, text in its medium) and DM Mono (figures and labels). Components only use the names; an .ink surface (the
+   LED boards) swaps them for light-on-black. */
+@theme {
+  --color-bg: #ecebe6;
+  --color-paper-deep: #d9d6cd;
+  --color-panel: #ffffff;
+  --color-panel-2: #f4f5f7;
+  --color-line: #c5cad3;
+  --color-text: #0e1a2b;
+  --color-muted: #4a5567;
+  --color-ink: #0b1626;
+  --color-gain: #0a7a3d;
+  --color-loss: #c2261d;
+  --color-crown: #7a5c0c;
+  --color-accent: #0b4ea2;
+  --color-accent-hover: #2a6fd0;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #86b6f2;
+  --color-dead: #5c6677;
+  --font-sans: var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-led: 'VT323', ui-monospace, monospace;
+  /* Barlow Condensed is narrow: a line holds more of it, so the small steps of the type scale sit
+     a little higher than the defaults and stay easy to read. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --radius-card: 1.1rem;
+}
+
+@font-face {
+  font-family: 'VT323';
+  src: url('/fonts/VT323-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* Element defaults sit in the base layer, so utilities on an element still win. */
+@layer base {
+  html {
+    color-scheme: light;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 500;
+  }
+  h1,
+  h2,
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+  /* a light blue copy of the heading a little off behind it, like the raised letters of a sign */
+  h1,
+  h2 {
+    text-shadow: 0.05em 0.05em 0 var(--color-accent-soft);
+  }
+  h3 {
+    font-weight: 700;
+  }
+  .font-mono,
+  td,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .ink :focus-visible {
+    outline-color: #8cc4ff;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+/* A bigger tap area for small links and pills on touch screens, without changing their look. */
+@media (pointer: coarse), (max-width: 639px) {
+  .hit::before {
+    content: '';
+    position: absolute;
+    inset: -12px 0;
+  }
+}
+
+/* One button pair for the whole app: they step up on hover and press down on click. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink);
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--btn-shadow, var(--color-accent));
+    transition: transform 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+  }
+  .btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--btn-shadow, var(--color-accent));
+  }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--btn-shadow, var(--color-accent));
+    transition-duration: 60ms;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-primary {
+    background: var(--color-ink);
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #1a2a40;
+  }
+  .btn-ghost {
+    background: var(--color-panel);
+    color: var(--color-ink);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: #ffffff;
+  }
+  /* on a board: blue with a white offset, and a white outline */
+  .ink .btn {
+    --btn-shadow: #ffffff;
+    border-color: #ffffff;
+  }
+  .ink .btn-primary {
+    background: var(--color-accent);
+    color: #ffffff;
+    border-color: #ffffff;
+  }
+  .ink .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+  .ink .btn-ghost {
+    --btn-shadow: #6fb6ff;
+    background: transparent;
+    color: #ffffff;
+  }
+  .ink .btn-ghost:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .btn-sm {
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    font-size: 0.9375rem;
+  }
+  /* A card that links somewhere lifts 2px. */
+  .card-lift {
+    transition: transform 160ms ease-out, border-color 160ms ease-out;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+  }
+  /* An underline that draws in from the left. */
+  .link-draw {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 200ms ease-out;
+  }
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-size: 100% 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover,
+  .btn:active,
+  .card-lift,
+  .card-lift:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Trading floor: bubbles pop out of the crowd, chatter fades in and out. */
+@keyframes bubble-pop {
+  0% { opacity: 0; transform: translateY(24px) scale(0.3) rotate(-6deg); }
+  60% { opacity: 1; transform: translateY(-6px) scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes bubble-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-4deg) scale(1.06); }
+  75% { transform: rotate(4deg) scale(1.06); }
+}
+@keyframes chatter-pop {
+  0% { opacity: 0; transform: translate(0, -90%) scale(0.6); }
+  12%, 85% { opacity: 1; transform: translate(0, -100%) scale(1); }
+  100% { opacity: 0; transform: translate(0, -110%) scale(0.95); }
+}
+.bubble-pop {
+  animation: bubble-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  transform-origin: 50% 100%;
+}
+.bubble-fresh {
+  animation: bubble-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both, bubble-wiggle 0.5s ease-in-out 0.6s 4;
+}
+.chatter-pop {
+  animation: chatter-pop 5.1s ease-in-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble-pop,
+  .bubble-fresh,
+  .chatter-pop {
+    animation: none;
+  }
+}
+
+/* The home intro enters once on load. */
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.enter > * {
+  animation: enter-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.enter > *:nth-child(2) { animation-delay: 80ms; }
+.enter > *:nth-child(3) { animation-delay: 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  .enter > * { animation: none; }
+}
+
+/* The whole site stands in the exchange hall: the 3D floor is fixed behind every page. */
+main:has(.floor-spacer),
+main:has(.floor-spacer) > * {
+  pointer-events: none;
+}
+main:has(.floor-spacer) > * > :not(.floor-spacer),
+.floor-spacer .placard {
+  pointer-events: auto;
+}
+@layer components {
+  /* A white card with a navy outline and a blue offset shadow. */
+  .panel {
+    position: relative;
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-card);
+    box-shadow: 6px 6px 0 var(--color-accent);
+  }
+  /* A board surface (the ranking board): the same names, light on near-black. */
+  .ink,
+  .led-board {
+    --color-text: #f4f7fb;
+    --color-muted: #9aa7b8;
+    --color-gain: #5fe08a;
+    --color-loss: #ff8a73;
+    --color-crown: #f0c75e;
+    --color-line: #263244;
+    background-color: var(--color-ink);
+    color: var(--color-text);
+  }
+  /* LED signage: board lettering for figures on the black boards. */
+  .led {
+    font-family: var(--font-led);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0.04em;
+  }
+  .led-board {
+    background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px);
+  }
+  /* Small caps labels above headings, as on the reference's "now pouring" lines. */
+  .kicker {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+}
+
+@keyframes live-blink {
+  50% { opacity: 0.25; }
+}
+.live-dot {
+  animation: live-blink 1.6s steps(2, jump-none) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}

@@ -1,0 +1,540 @@
+// Generated from shared/api by `npm run gen:types` in web/. Do not edit.
+/* eslint-disable */
+/**
+ * GET /bots. Bots that are alive, house bots first.
+ */
+export interface BotsResponse {
+  bots: Bot[];
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  as_of: string;
+}
+/**
+ * Live state of one bot. Identity (records, proofs, payment preferences) is read from ENS by name.
+ */
+export interface Bot {
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  label: string;
+  /**
+   * Full ENS name, for example chad.degenbot.eth.
+   */
+  name: string;
+  display_name: string;
+  /**
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   */
+  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  venue: "derive" | "binance";
+  /**
+   * The bot's own address. On Derive the owner registers it as a session key.
+   */
+  address: string;
+  /**
+   * Key number N: address index under BOT_MNEMONIC, also stored in degen-index.
+   */
+  index: number;
+  /**
+   * Wallet of the user who adopted the bot. Null for a house bot.
+   */
+  owner: string | null;
+  /**
+   * True once the owner's venue account is linked and the bot can trade with it.
+   */
+  linked: boolean;
+  limits: Limits | null;
+  status: "alive" | "dead";
+  mood: "hyped" | "happy" | "calm" | "nervous" | "tilted" | "rekt";
+  position: Position | null;
+  pnl: Pnl;
+  /**
+   * Return divided by max drawdown over the leaderboard window. Null until the bot has enough trades.
+   */
+  score: number | null;
+  rank: number | null;
+  is_king: boolean;
+  last_call_id: string | null;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  born_at: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  updated_at: string;
+}
+/**
+ * What the owner allows the bot to do with their money. Amounts have at most two decimals.
+ */
+export interface Limits {
+  bankroll_usd: number;
+  max_bet_usd: number;
+  /**
+   * ask_first: the bot asks before each trade with the user's money. full_send: it trades on its own within the limits.
+   */
+  mode: "ask_first" | "full_send";
+}
+export interface Position {
+  call_id: string;
+  /**
+   * Ticker, for example ETH.
+   */
+  asset: string;
+  /**
+   * Instrument name on the venue, for example ETH-PERP or ETHUSDT.
+   */
+  instrument: string;
+  market: "spot" | "perp" | "option";
+  side: "long" | "short";
+  leverage: number;
+  /**
+   * Size in units of the asset.
+   */
+  size: number;
+  notional_usd: number;
+  entry_price: number;
+  mark_price: number;
+  unrealized_pnl_usd: number;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  opened_at: string;
+}
+export interface Pnl {
+  realized_usd: number;
+  unrealized_usd: number;
+  total_usd: number;
+  /**
+   * Total PnL divided by the bankroll, in percent.
+   */
+  return_pct: number;
+}
+/**
+ * POST /bots. Adopt: spawn the user's own bot. Signed as Adopt.
+ */
+export interface AdoptRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  label: string;
+  /**
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   */
+  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  venue: "derive" | "binance";
+  limits: Limits;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+export interface Auth {
+  /**
+   * Unix time in seconds when the user signed. Accepted for 5 minutes.
+   */
+  issued_at: number;
+  /**
+   * 65-byte EIP-712 signature as hex.
+   */
+  signature: string;
+}
+/**
+ * What the owner allows the bot to do with their money. Amounts have at most two decimals.
+ */
+/**
+ * The new bot. Its address is the session key to register on Derive.
+ */
+export interface AdoptResponse {
+  bot: Bot;
+}
+/**
+ * Live state of one bot. Identity (records, proofs, payment preferences) is read from ENS by name.
+ */
+/**
+ * POST /calls/{id}/follow and POST /calls/{id}/fade. Signed as CallAction.
+ */
+export interface CallActionRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+  /**
+   * Bet size, at most two decimals. Left out: the user's max bet.
+   */
+  amount_usd?: number;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+/**
+ * The outcome of a follow or fade.
+ */
+export interface CallActionResponse {
+  id: string;
+  call_id: string;
+  action: "follow" | "fade";
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  status: "placed" | "rejected";
+  /**
+   * Why the trade was rejected. Null when placed.
+   */
+  reason: string | null;
+  order: Order | null;
+}
+export interface Order {
+  venue: "derive" | "binance";
+  venue_order_id: string;
+  instrument: string;
+  side: "long" | "short";
+  size: number;
+  price: number;
+  notional_usd: number;
+  leverage: number;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  placed_at: string;
+}
+/**
+ * GET /calls. Announced calls, newest first.
+ */
+export interface CallsResponse {
+  calls: Call[];
+  /**
+   * Pass as ?cursor= to get the next page. Null on the last page.
+   */
+  next_cursor: string | null;
+}
+export interface Call {
+  id: string;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  bot: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  created_at: string;
+  status: "open" | "target_hit" | "stopped" | "closed";
+  venue: "derive" | "binance";
+  market: "spot" | "perp" | "option";
+  asset: string;
+  instrument: string;
+  side: "long" | "short";
+  leverage: number;
+  entry: number;
+  target: number;
+  stop: number;
+  /**
+   * The bot's own bet size.
+   */
+  bet_usd: number;
+  /**
+   * The call in the bot's voice.
+   */
+  sentence: string;
+  receipts: Receipts;
+  result: CallResult | null;
+  follows: number;
+  fades: number;
+}
+export interface Receipts {
+  chart: Chart;
+  source: Source | null;
+  /**
+   * Two or three lines computed from market data.
+   *
+   * @minItems 1
+   * @maxItems 3
+   */
+  research: [string] | [string, string] | [string, string, string];
+  /**
+   * One sentence that sums up the proof.
+   */
+  summary: string;
+}
+/**
+ * Candles for the call card. Draw the call's entry, target and stop as lines on top.
+ */
+export interface Chart {
+  interval: "5m" | "15m" | "1h" | "4h" | "1d";
+  candles: Candle[];
+}
+export interface Candle {
+  /**
+   * Open time, Unix seconds.
+   */
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+/**
+ * One real post or headline behind the call.
+ */
+export interface Source {
+  kind: "reddit" | "news";
+  title: string;
+  url: string;
+  /**
+   * For example r/ethtrader or CoinDesk.
+   */
+  source: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  published_at: string;
+}
+export interface CallResult {
+  exit_price: number;
+  pnl_usd: number;
+  /**
+   * Return on the bet, leverage included.
+   */
+  return_pct: number;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  closed_at: string;
+}
+/**
+ * GET /den. Degen Den messages, newest first.
+ */
+export interface DenResponse {
+  messages: DenMessage[];
+  /**
+   * Pass as ?cursor= to get the next page. Null on the last page.
+   */
+  next_cursor: string | null;
+}
+/**
+ * pitch: a bot announces its call. reaction: another bot answers the pitch. chat: a user writes to a bot. reply: the bot answers the user.
+ */
+export interface DenMessage {
+  id: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  created_at: string;
+  author: Author;
+  /**
+   * The bot the message is addressed to. Null for a pitch to everyone and for a reply to a user.
+   */
+  to: string | null;
+  call_id: string | null;
+  kind: "pitch" | "reaction" | "chat" | "reply";
+  /**
+   * Set on reactions only.
+   */
+  stance: ("copy" | "fade" | "mock") | null;
+  text: string;
+}
+/**
+ * A bot has a label and no address; a user has an address and no label.
+ */
+export interface Author {
+  kind: "bot" | "user";
+  label: string | null;
+  address: string | null;
+}
+/**
+ * POST /den. A user message to one bot. Signed as DenPost.
+ */
+export interface DenPostRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  to: string;
+  text: string;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+/**
+ * The stored user message and the bot's reply.
+ */
+export interface DenPostResponse {
+  message: DenMessage;
+  reply: DenMessage;
+}
+/**
+ * pitch: a bot announces its call. reaction: another bot answers the pitch. chat: a user writes to a bot. reply: the bot answers the user.
+ */
+/**
+ * Body of every response with a 4xx or 5xx status.
+ */
+export interface Error {
+  error: {
+    /**
+     * Stable machine-readable code, for example not_found, invalid_request, bad_signature, expired_signature, replayed_signature, not_owner, label_taken, bot_limit, not_ready.
+     */
+    code: string;
+    message: string;
+  };
+}
+/**
+ * GET /leaderboard.
+ */
+export interface LeaderboardResponse {
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  as_of: string;
+  window_days: number;
+  king: string | null;
+  ranking: RankRow[];
+  /**
+   * Dead bots, most recent death first.
+   */
+  graveyard: Grave[];
+}
+export interface RankRow {
+  rank: number;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  label: string;
+  name: string;
+  display_name: string;
+  /**
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   */
+  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  venue: "derive" | "binance";
+  owner: string | null;
+  score: number | null;
+  return_pct: number;
+  max_drawdown_pct: number;
+  trades: number;
+  /**
+   * False while the bot has too few trades to be king or to be retired.
+   */
+  qualified: boolean;
+}
+export interface Grave {
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  label: string;
+  /**
+   * ENS name after the move under graveyard.
+   */
+  name: string;
+  display_name: string;
+  /**
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   */
+  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  venue: "derive" | "binance";
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  born_at: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  died_at: string;
+  final_score: number | null;
+  final_return_pct: number;
+  epitaph: string;
+  /**
+   * The bot spawned to replace it.
+   */
+  successor: string | null;
+}
+/**
+ * Result of linking a venue account to a bot.
+ */
+export interface VenueLink {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  bot: string;
+  venue: "derive" | "binance";
+  /**
+   * pending: Derive does not list the bot address as a session key yet.
+   */
+  status: "linked" | "pending" | "rejected";
+  /**
+   * Derive only: the bot address to register.
+   */
+  session_key: string | null;
+  can_trade: boolean;
+  /**
+   * Must be false. Null when the venue does not report it.
+   */
+  can_withdraw: boolean | null;
+  message: string;
+}
+/**
+ * POST /venues/binance. Only the bot's owner may call it. Signed as LinkBinance; the secret is not signed.
+ */
+export interface LinkBinanceRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  bot: string;
+  api_key: string;
+  /**
+   * Trading on, withdrawals off. Stored encrypted, never returned.
+   */
+  api_secret: string;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+/**
+ * POST /venues/derive. Only the bot's owner may call it. Signed as LinkDerive.
+ */
+export interface LinkDeriveRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  bot: string;
+  /**
+   * Ethereum address, any letter case.
+   */
+  wallet: string;
+  subaccount_id: number;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+
+/** Choices from shared/api/common.schema.json. */
+export const ENUMS = {
+  Persona: ["train","knife","ath","moon","martingale"],
+  Venue: ["derive","binance"],
+  Mode: ["ask_first","full_send"],
+} as const

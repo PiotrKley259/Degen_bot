@@ -7,12 +7,15 @@ from fastapi.responses import JSONResponse
 
 from agents.api import auth
 from agents.api.auth import SignatureVerifier
+from agents.api.errors import ApiError
 from agents.api.models import (
     ADDRESS_PATTERN,
     LABEL_PATTERN,
     Action,
     AdoptRequest,
     AdoptResponse,
+    BinanceAccountRequest,
+    BinanceAccountResponse,
     BotsResponse,
     CallActionRequest,
     CallActionResponse,
@@ -184,3 +187,24 @@ async def link_binance(
 ) -> VenueLink:
     verifier.verify("LinkBinance", auth.link_binance_message(req), req.user, req.auth)
     return await backend.link_binance(req)
+
+
+@router.post("/venues/binance/account", tags=["venues"])
+async def binance_account(
+    req: BinanceAccountRequest, request: Request, verifier: VerifierDep
+) -> BinanceAccountResponse:
+    runtime = request.app.state.runtime
+    if runtime is None:
+        raise ApiError(503, "not_ready", "Connect to the testnet backend to manage a Demo account.")
+    verifier.verify(
+        "BinanceAccount",
+        {
+            "bot": req.bot,
+            "operation": req.operation,
+            "apiKey": req.api_key,
+            "issuedAt": req.auth.issued_at,
+        },
+        req.user,
+        req.auth,
+    )
+    return await runtime.trader.manage_binance_account(req)

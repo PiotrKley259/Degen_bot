@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, useSignMessage, useSignTypedData, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
 import { getAddress, isAddress, type Address } from 'viem'
-import { api } from '@/lib/api'
+import { api, type BinanceAccountOperation } from '@/lib/api'
 import type { Bot, VenueLink } from '@/lib/api-types'
 import { DeriveSession, keyDays, registration } from '@/lib/derive-session'
 import { errorText, useSigner } from '@/lib/hooks'
@@ -24,12 +24,12 @@ export function VenueConnection({ bot }: { bot: Bot }) {
   const owner = address && address.toLowerCase() === bot.owner.toLowerCase()
   return (
     <section className="space-y-2">
-      <p role="status">{linked ? venue + ' connected' : 'Paper trading · No orders go to your test account.'}</p>
+      <p role="status">{linked ? venue + (bot.venue === 'binance' ? ' linked' : ' connected') : 'Paper trading · No orders go to your test account.'}</p>
       {owner && address ? <>
         <button type="button" className="btn btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close connection settings' : (linked ? 'Manage ' : 'Connect ') + venue}
         </button>
-        {open && <ConnectionForm key={address + bot.label} bot={bot} owner={address} onLinked={() => {
+        {open && <ConnectionForm key={address + bot.label} bot={{ ...bot, linked }} owner={address} onLinked={() => {
           setVerified(true)
           setOpen(false)
           void bots.invalidateQueries({ queryKey: ['api', 'bots'] })
@@ -60,22 +60,49 @@ function BinanceForm({ bot, onLinked }: FormProps) {
   const signer = useSigner()
   const [key, setKey] = useState('')
   const [secret, setSecret] = useState('')
-  const link = useMutation({
-    mutationFn: async () => {
-      const { user, auth } = await signer.sign('LinkBinance', issuedAt => linkBinanceMessage({ bot: bot.label, apiKey: key.trim(), issuedAt }))
-      return api.linkBinance({ user, auth, bot: bot.label, api_key: key.trim(), api_secret: secret.trim() })
+  const [remember, setRemember] = useState(false)
+  const [enterKey, setEnterKey] = useState(!bot.linked)
+  type Submit = BinanceAccountOperation | 'connect'
+  const action = useMutation({
+    mutationFn: async (operation: Submit) => {
+      const isNew = operation === 'connect' || operation === 'connect and remember'
+      const apiKey = isNew ? key.trim() : ''
+      if (operation === 'connect') {
+        const { user, auth } = await signer.sign('LinkBinance', issuedAt => linkBinanceMessage({ bot: bot.label, apiKey, issuedAt }))
+        const result = await api.linkBinance({ user, auth, bot: bot.label, api_key: apiKey, api_secret: secret.trim() })
+        return { connected: result.status === 'linked', message: result.message }
+      }
+      const { user, auth } = await signer.sign('BinanceAccount', issuedAt => ({
+        bot: bot.label, operation, apiKey, issuedAt: BigInt(issuedAt),
+      }))
+      return api.binanceAccount({ user, auth, bot: bot.label, operation,
+        ...(isNew ? { api_key: apiKey, api_secret: secret.trim() } : {}),
+      })
     },
-    onSuccess: result => { if (result.status === 'linked') { setSecret(''); onLinked() } },
+    onSuccess: (result, operation) => {
+      if (result.connected && ['connect', 'connect and remember', 'use remembered account'].includes(operation)) {
+        setKey('')
+        setSecret('')
+        onLinked()
+      }
+    },
   })
-  return <form className="space-y-3" onSubmit={e => { e.preventDefault(); link.mutate() }}>
-    <p>Create a Demo Trading HMAC key for Spot and USD-M Futures with withdrawals disabled. <a className="underline" href="https://demo.binance.com/en/my/settings/api-management" target="_blank" rel="noreferrer">Open Binance Demo API Management</a></p>
-    <fieldset disabled={link.isPending} className="space-y-2">
+  return <fieldset disabled={action.isPending} className="space-y-3">
+    {bot.linked ? <div className="flex flex-wrap gap-2">
+      <button className="btn btn-ghost" onClick={() => action.mutate('check connection')}>Check connection</button>
+      <button className="btn btn-ghost" onClick={() => action.mutate('remember linked account')}>Remember this account</button>
+      <button className="btn btn-ghost" onClick={() => setEnterKey(!enterKey)}>{enterKey ? 'Hide key fields' : 'Replace credentials'}</button>
+    </div> : <button className="btn btn-ghost" onClick={() => action.mutate('use remembered account')}>Use remembered account</button>}
+    {enterKey && <form className="space-y-2" onSubmit={e => { e.preventDefault(); action.mutate(remember ? 'connect and remember' : 'connect') }}>
+      <p>Create a Binance Demo HMAC key once. Use a key for Spot and USD-M Futures with withdrawals disabled. <a className="underline" href="https://demo.binance.com/en/my/settings/api-management" target="_blank" rel="noreferrer">Open Binance Demo API Management</a></p>
       <label className="block">Demo API key<input className={inputClass} value={key} onChange={e => setKey(e.target.value)} autoComplete="off" spellCheck={false} required /></label>
       <label className="block">Demo API secret<input className={inputClass} type="password" value={secret} onChange={e => setSecret(e.target.value)} autoComplete="off" required /></label>
-      <button className="btn btn-primary" disabled={!key.trim() || !secret.trim()}>{link.isPending ? 'Checking credentials…' : 'Sign and connect'}</button>
-    </fieldset>
-    <Feedback error={link.error} data={link.data} />
-  </form>
+      <label className="block"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember this account for my other Binance bots</label>
+      <button className="btn btn-primary" disabled={!key.trim() || !secret.trim()}>Sign and connect</button>
+    </form>}
+    <button className="underline text-sm" onClick={() => action.mutate('forget remembered account')}>Forget remembered account</button>
+    <p role="status" className="text-sm">{action.isPending ? 'Waiting for wallet or Binance…' : action.error ? errorText(action.error) : action.data?.message}</p>
+  </fieldset>
 }
 
 function DeriveForm({ bot, owner, onLinked }: FormProps) {

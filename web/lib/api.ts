@@ -2,6 +2,7 @@
 import { API_URL } from './config'
 import type {
   AdoptRequest,
+  Auth,
   AdoptResponse,
   BotsResponse,
   CallActionRequest,
@@ -58,7 +59,20 @@ async function request<T>(method: 'GET' | 'POST', path: string, opts: { query?: 
   return json as T
 }
 
+export type BinanceAccountOperation = 'connect and remember' | 'remember linked account' | 'use remembered account' | 'check connection' | 'forget remembered account'
+
+type BinanceAccountRequest = {
+  user: string
+  bot: string
+  operation: BinanceAccountOperation
+  auth: Auth
+  api_key?: string
+  api_secret?: string
+}
+
 export const api = {
+  binanceAccount: (body: BinanceAccountRequest) =>
+    request<{ connected: boolean; message: string }>('POST', '/venues/binance/account', { body }),
   health: () => request<{ mock: boolean }>('GET', '/health'),
   bots: (owner?: string) => request<BotsResponse>('GET', '/bots', { query: { owner } }),
   calls: (q: { bot?: string; status?: string; limit?: number; cursor?: string } = {}) => request<CallsResponse>('GET', '/calls', { query: q }),

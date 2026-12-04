@@ -65,7 +65,7 @@ class BinanceVenue(Venue):
             headers["X-MBX-APIKEY"] = self._key
         try:
             response = await self._client.request(
-                method, url, params=params, headers=headers, timeout=20
+                method, url, params=params, headers=headers, timeout=20, follow_redirects=False
             )
         except httpx.HTTPError as exc:
             raise VenueError(f"Binance did not answer ({type(exc).__name__}).") from exc
@@ -73,7 +73,7 @@ class BinanceVenue(Venue):
             body = response.json()
         except ValueError as exc:
             raise VenueError(f"Binance answered {response.status_code} without JSON.") from exc
-        if response.status_code >= 400 or (isinstance(body, dict) and body.get("code", 0) < 0):
+        if response.status_code >= 300 or (isinstance(body, dict) and body.get("code", 0) < 0):
             message = body.get("msg") if isinstance(body, dict) else None
             raise VenueError(f"Binance refused: {message or response.status_code}")
         return body
@@ -281,10 +281,16 @@ class BinanceVenue(Venue):
     async def access(self) -> Access:
         """Both products must accept the key. The testnet does not report key
         permissions (its /sapi endpoints do not exist), so withdrawal rights are unknown."""
-        account = await self._request(
-            "GET", f"{self._spot}/api/v3/account", {"omitZeroBalances": "true"}, signed=True
-        )
-        await self._request("GET", f"{self._futures}/fapi/v3/balance", signed=True)
+        try:
+            account = await self._request(
+                "GET", f"{self._spot}/api/v3/account", {"omitZeroBalances": "true"}, signed=True
+            )
+        except VenueError as exc:
+            raise VenueError(f"Spot account check failed. {exc}") from exc
+        try:
+            await self._request("GET", f"{self._futures}/fapi/v3/balance", signed=True)
+        except VenueError as exc:
+            raise VenueError(f"USD-M Futures balance check failed. {exc}") from exc
         can_trade = bool(account.get("canTrade"))
         return Access(
             can_trade=can_trade,

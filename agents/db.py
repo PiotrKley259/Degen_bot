@@ -8,6 +8,7 @@ from a worker thread.
 import sqlite3
 import threading
 from collections.abc import Iterable, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -147,6 +148,14 @@ CREATE TABLE IF NOT EXISTS inbox_grants (
 ) WITHOUT ROWID;
 
 -- A user's venue account linked to their bot. Credentials are sealed (agents/vault.py).
+CREATE TABLE IF NOT EXISTS binance_accounts (
+    owner TEXT PRIMARY KEY COLLATE NOCASE,
+    spot_url TEXT NOT NULL,
+    futures_url TEXT NOT NULL,
+    api_key_sealed TEXT NOT NULL,
+    api_secret_sealed TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS links (
     bot TEXT PRIMARY KEY,
     venue TEXT NOT NULL,
@@ -200,6 +209,18 @@ class Store:
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self.script(SCHEMA)
+
+    @contextmanager
+    def transaction(self):
+        """Group synchronous writes into one commit."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
 
     def script(self, sql: str) -> None:
         with self._lock:

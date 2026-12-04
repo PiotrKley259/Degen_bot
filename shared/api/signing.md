@@ -94,3 +94,21 @@ into a random bearer credential. SQLite stores its digest, owner, origin, expiry
 and consumed request IDs. Only the device Den and Follow/Fade endpoints accept
 it for actions. They reuse the same business logic as signed writes. A repeated
 request ID cannot place another order. Live sessions survive backend restarts.
+
+## Remember a Binance Demo account
+
+The owner can opt in to saving one encrypted Demo key pair for other Binance bots
+under the same wallet and configured test environments. The initial key comes
+from Binance Demo API Management. Existing linked bots can also save their
+current verified credentials. A new bot rechecks both products before it links.
+Forgetting removes the reusable copy. Each linked bot retains its own credentials.
+
+`POST /venues/binance/account` takes `user`, `auth`, `bot`, and `operation`.
+The EIP-712 type is `BinanceAccount(string bot,string operation,string apiKey,uint256 issuedAt)`.
+For `connect and remember`, send `api_key` and `api_secret` and sign the public key
+in `apiKey`. Other operations use an empty signed key and omit the credentials.
+The operation strings are `remember linked account`, `check connection`,
+`use remembered account`, and `forget remembered account`. The response contains
+`connected` and a human-readable `message`. A connection check reads the Spot
+account and USD-M Futures balance. It places no orders. Remembered device
+sessions cannot authorize changes to venue credentials.

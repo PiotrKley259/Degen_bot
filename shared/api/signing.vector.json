@@ -102,6 +102,24 @@
         "name": "issuedAt",
         "type": "uint256"
       }
+    ],
+    "BinanceAccount": [
+      {
+        "name": "bot",
+        "type": "string"
+      },
+      {
+        "name": "operation",
+        "type": "string"
+      },
+      {
+        "name": "apiKey",
+        "type": "string"
+      },
+      {
+        "name": "issuedAt",
+        "type": "uint256"
+      }
     ]
   },
   "cases": [
@@ -165,6 +183,16 @@
         "issuedAt": 1796400000
       },
       "signature": "0x30a314eb8ceb683d1b0346353e109d6f3a6768f17efcfa16ba5eefd7f42e1b6133f22f2aa7cc399fa2d6461b9c5f378e3f6e1399b26e29ad57bedd1e3c7ad93c1c"
+    },
+    {
+      "primaryType": "BinanceAccount",
+      "message": {
+        "bot": "wanda",
+        "operation": "use remembered account",
+        "apiKey": "",
+        "issuedAt": 1796400000
+      },
+      "signature": "0xa4dac2c205b6c07226d4ecdb6675ed925ebb9af64afcc4a3ad4b8d11e872f455353cf6f343d09bc751ae1e672b7879188bcf67298ca5521ae9bdc34f2b12c1121c"
     }
   ]
 }

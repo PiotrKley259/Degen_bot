@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxWriterRequest",
+  "description": "POST /bots/{label}/inbox-writers. Gives another bot's key the right to write degen-inbox on <label>.<project>, and nothing else.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "writer"
+  ],
+  "properties": {
+    "writer": {
+      "description": "Label of the bot that may write the inbox.",
+      "$ref": "common.schema.json#/$defs/Label"
+    }
+  }
+}

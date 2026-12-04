@@ -26,4 +26,27 @@ jobs:
         if: hashFiles('agents/pyproject.toml') != ''
         run: uv run --project agents pytest agents
 
-  # Person B: add the TypeScript typecheck and build jobs for ens/ and web/ here.
+  # Person B: ens/ and web/ jobs below. Each is skipped until its folder exists.
+  ens:
+    name: ens (typecheck, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ens
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        if: hashFiles('ens/package-lock.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ens/package-lock.json
+      - name: Install
+        if: hashFiles('ens/package-lock.json') != ''
+        run: npm ci
+      - name: Typecheck
+        if: hashFiles('ens/package-lock.json') != ''
+        run: npm run typecheck
+      - name: Tests (offline; the BOT_MNEMONIC check is skipped without a secret)
+        if: hashFiles('ens/package-lock.json') != ''
+        run: npm test

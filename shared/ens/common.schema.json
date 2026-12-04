@@ -60,7 +60,10 @@
         "name",
         "address",
         "status",
-        "records"
+        "resolver",
+        "agent_id",
+        "records",
+        "data"
       ],
       "properties": {
         "label": {
@@ -79,12 +82,61 @@
             "dead"
           ]
         },
+        "resolver": {
+          "description": "The bot's own PermissionedResolver.",
+          "$ref": "#/$defs/Address"
+        },
+        "agent_id": {
+          "description": "ERC-8004 agentId from degen-agent-id; null if the bot is not registered.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "records": {
           "description": "Every text record of the name, by key.",
           "type": "object",
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "data": {
+          "description": "ENSIP-24 data records by key, as lowercase hex: accounts[11155111], its proof, payment-preference.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/HexBytes"
+          }
+        }
+      }
+    },
+    "HexBytes": {
+      "type": "string",
+      "pattern": "^0x([0-9a-f]{2})*$"
+    },
+    "VerifyCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check",
+        "ok",
+        "detail"
+      ],
+      "properties": {
+        "check": {
+          "type": "string",
+          "enum": [
+            "address",
+            "ensip25",
+            "ensip28",
+            "ensip31",
+            "status"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "detail": {
+          "type": "string"
         }
       }
     }

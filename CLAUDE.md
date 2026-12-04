@@ -143,11 +143,17 @@ agents/ (Person A), run from the repo root, needs uv:
 
 ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
 - Install:      npm ci
-- Test:         npm test          (offline; ENSIP vectors and bot key path)
+- Test:         npm test          (offline: ENSIP vectors, bot key path, HTTP API)
 - Typecheck:    npm run typecheck
-- M1 setup:     npm run m1:setup -- --dry-run   (simulates, sends nothing)
-                npm run m1:setup                (needs ENS_OWNER_PRIVATE_KEY)
-- M1 read-back: npm run m1:read
+- Setup:        npm run setup -- --dry-run   (simulates, sends nothing)
+                npm run setup     (project name, fleet and graveyard registries,
+                                   canary; idempotent; needs ENS_OWNER_PRIVATE_KEY)
+- Service:      npm start         (http://127.0.0.1:8787, ENS_SERVICE_PORT)
+- Read-back:    npm run m1:read
+- E2E:          against a throwaway name and high key numbers, never the real fleet:
+                ENS_PROJECT_NAME=degenbots-test.eth npm run setup
+                ENS_PROJECT_NAME=degenbots-test.eth ENS_SERVICE_PORT=8788 npm start
+                ENS_SERVICE_URL=http://127.0.0.1:8788 npm run e2e -- --first-index 1000
 - ENS ABIs:     npm run sync:deployments  (regenerates src/deployments/sepolia.ts
                 from the contracts-v2 commit that docs.ens.domains pins for the
                 official Sepolia deployment, the one the Universal Resolver

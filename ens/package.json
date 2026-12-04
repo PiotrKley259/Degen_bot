@@ -14,7 +14,8 @@
     "setup": "tsx scripts/m1-setup.ts",
     "sync:deployments": "tsx scripts/sync-deployments.ts",
     "m1:setup": "tsx scripts/m1-setup.ts",
-    "m1:read": "tsx scripts/m1-read.ts"
+    "m1:read": "tsx scripts/m1-read.ts",
+    "e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

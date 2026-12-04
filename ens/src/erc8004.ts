@@ -36,14 +36,17 @@ export function registrationFile(p: RegistrationInput) {
   }
 }
 
-export const toDataUri = (file: object) =>
-  `data:application/json;base64,${Buffer.from(JSON.stringify(file), 'utf8').toString('base64')}`
+// Base64 of UTF-8 without Buffer, so this module also runs in the browser.
+const toBase64 = (text: string) => btoa(Array.from(new TextEncoder().encode(text), (b) => String.fromCharCode(b)).join(''))
+const fromBase64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))
+
+export const toDataUri = (file: object) => `data:application/json;base64,${toBase64(JSON.stringify(file))}`
 
 export function fromDataUri(uri: string): unknown {
   const prefix = 'data:application/json;base64,'
   if (!uri.startsWith(prefix)) return undefined
   try {
-    return JSON.parse(Buffer.from(uri.slice(prefix.length), 'base64').toString('utf8'))
+    return JSON.parse(fromBase64(uri.slice(prefix.length)))
   } catch {
     return undefined
   }

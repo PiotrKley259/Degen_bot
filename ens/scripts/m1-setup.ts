@@ -16,7 +16,6 @@ import {
   formatEther,
   formatUnits,
   keccak256,
-  namehash,
   parseEther,
   toHex,
   zeroAddress,
@@ -45,7 +44,7 @@ import {
 import { Fleet } from '../src/fleet'
 import { botAccount, ownerAccount } from '../src/keys'
 import { labelId, readEntry } from '../src/read'
-import { canWriteText, grantTextKeyCall, readText, setEthAddressCall, setTextCall } from '../src/resolver'
+import { canWriteText, multicallCall, readText, setEthAddressCall, setTextCall } from '../src/resolver'
 import { ALL_ROLES } from '../src/roles'
 import { printReport } from './m1-read'
 
@@ -96,14 +95,20 @@ async function main() {
 
   // 1. Parent resolver: WALLET's own PermissionedResolver, records set in initialize.
   console.log('\n1. Parent resolver')
+  // WALLET's own resolver serves every name WALLET owns (the ENSv2 "owned resolver"),
+  // so it may already exist for another project name: then only the records are written.
   const parentResolver = await predictProxy(client, op, ownedResolverSalt(op, 0n))
-  if (await hasCode(client, parentResolver)) console.log(`  exists at ${parentResolver}`)
-  else {
-    const call = resolverDeployCall(ownedResolverSalt(op, 0n), admin, [
-      setEthAddressCall(project, op),
-      setTextCall(project, 'agent-context', FLEET_CONTEXT(project)),
-      setTextCall(project, 'degen-fleet', '[]'),
-    ])
+  const projectRecords = [
+    setEthAddressCall(project, op),
+    setTextCall(project, 'agent-context', FLEET_CONTEXT(project)),
+    setTextCall(project, 'degen-fleet', '[]'),
+  ]
+  if (await hasCode(client, parentResolver)) {
+    console.log(`  exists at ${parentResolver}`)
+    if (await readText(client, parentResolver, project, 'agent-context')) console.log(`  ${project} records present`)
+    else await send(operator, multicallCall(parentResolver, projectRecords), `write ${project} records`, opts)
+  } else {
+    const call = resolverDeployCall(ownedResolverSalt(op, 0n), admin, projectRecords)
     await checkPrediction(op, call, parentResolver)
     await send(operator, call, `deploy parent resolver ${parentResolver}`, opts)
   }
@@ -144,13 +149,17 @@ async function main() {
   const canaryName = `${CANARY}.${project}`
   console.log(`\n5. ${canaryName}`)
   const canaryResolver = await predictProxy(client, op, ownedResolverSalt(op, 1n))
-  if (await hasCode(client, canaryResolver)) console.log(`  resolver exists at ${canaryResolver}`)
-  else {
-    const call = resolverDeployCall(ownedResolverSalt(op, 1n), admin, [
-      setEthAddressCall(canaryName, op),
-      setTextCall(canaryName, 'agent-context', `Health-check name of the ${project} fleet. Not a bot.`),
-      setTextCall(canaryName, 'degen-status', 'pending'),
-    ])
+  const canaryRecords = [
+    setEthAddressCall(canaryName, op),
+    setTextCall(canaryName, 'agent-context', `Health-check name of the ${project} fleet. Not a bot.`),
+    setTextCall(canaryName, 'degen-status', 'pending'),
+  ]
+  if (await hasCode(client, canaryResolver)) {
+    console.log(`  resolver exists at ${canaryResolver}`)
+    if (!(await readText(client, canaryResolver, canaryName, 'agent-context')))
+      await send(operator, multicallCall(canaryResolver, canaryRecords), `write ${canaryName} records`, opts)
+  } else {
+    const call = resolverDeployCall(ownedResolverSalt(op, 1n), admin, canaryRecords)
     await checkPrediction(op, call, canaryResolver)
     await send(operator, call, `deploy canary resolver ${canaryResolver}`, opts)
   }

@@ -7,7 +7,6 @@ import {
   formatEther,
   getAddress,
   parseEther,
-  recoverTypedDataAddress,
   zeroAddress,
   type Address,
   type Hex,
@@ -17,16 +16,8 @@ import {
 import { publicClient, send, sendBurst, withLock, type BurstItem } from './chain'
 import { config } from './config'
 import { sepoliaAddresses as A, userRegistryImplAbi } from './deployments/sepolia'
-import {
-  accountProofKey,
-  accountsKey,
-  consentTypedData,
-  decodeAccountProof,
-  decodeAccounts,
-  parseErc7930List,
-  SEPOLIA_CHAIN_ID,
-} from './encoding'
-import { agentIdFromReceipt, fromDataUri, identityRegistry, registrationFile, toDataUri } from './erc8004'
+import { consentTypedData, SEPOLIA_CHAIN_ID } from './encoding'
+import { agentIdFromReceipt, identityRegistry, registrationFile, toDataUri } from './erc8004'
 import { hasCode, ownedResolverSalt, predictProxy, resolverDeployCall, userRegistryDeployCall, userRegistrySalt } from './factory'
 import { botAccount, ownerAccount } from './keys'
 import { labelId, readEntry, readName } from './read'
@@ -59,6 +50,7 @@ import {
 } from './resolver'
 import { ALL_ROLES } from './roles'
 import { StateFile } from './state'
+import { checkEnsip25, checkEnsip28, checkEnsip31, checkStatus, liveLabelOf, type EnsBot, type VerifyCheck } from './verify'
 
 /** An error with an HTTP status and a stable code (shared/api/error.schema.json). */
 export class ApiError extends Error {
@@ -83,18 +75,7 @@ export type SpawnRequest = {
   a2a_url: string
 }
 
-export type EnsBot = {
-  label: string
-  name: string
-  address: Address
-  status: 'alive' | 'dead'
-  resolver: Address
-  agent_id: string | null
-  records: Record<string, string>
-  data: Record<string, Hex>
-}
-
-export type VerifyCheck = { check: 'address' | 'ensip25' | 'ensip28' | 'ensip31' | 'status'; ok: boolean; detail: string }
+export type { EnsBot, VerifyCheck }
 
 type Infra = {
   project: string
@@ -235,7 +216,11 @@ export class Fleet {
 
   // ---------------------------------------------------------------- POST /bots
 
-  /** Register <label>.<project> for bot key N with the full record set. 201 when anything was sent, 200 when it already existed. */
+  /**
+   * Register <label>.<project> for bot key N with the full record set. Idempotent and
+   * converging: a repeated call sends only what is missing or changed.
+   * `created` is true when the name was registered by this call (HTTP 201), else 200.
+   */
   async spawn(req: SpawnRequest): Promise<{ created: boolean; body: { label: string; name: string; address: Address; index: number; agent_id: string | null; tx_hashes: Hex[] } }> {
     const label = req.label
     if (RESERVED_LABELS.has(label)) throw new ApiError(400, 'invalid_request', `${label} is reserved`)
@@ -268,6 +253,20 @@ export class Fleet {
     const gen = req.parent ? await this.generationOf(req.parent) : 0
     const webUrl = config.webUrl()
 
+    const texts = spawnTexts({
+      label,
+      displayName: req.display_name,
+      persona: req.persona,
+      venue: req.venue,
+      index,
+      owner,
+      parent: req.parent ?? null,
+      gen,
+      context: req.context,
+      a2aUrl: req.a2a_url,
+      webUrl,
+    })
+
     // Block 1 (operator): gas for the bot, its resolver with every record, its subname.
     const burst1: BurstItem[] = []
     const balance = await this.client.getBalance({ address: bot.address })
@@ -277,19 +276,6 @@ export class Fleet {
       const signature = await bot.signTypedData(
         consentTypedData({ name, recordsChainId: SEPOLIA_CHAIN_ID, accountChainId: ACCOUNTS_CHAIN_ID, account: bot.address, expiresAt }),
       )
-      const texts = spawnTexts({
-        label,
-        displayName: req.display_name,
-        persona: req.persona,
-        venue: req.venue,
-        index,
-        owner,
-        parent: req.parent ?? null,
-        gen,
-        context: req.context,
-        a2aUrl: req.a2a_url,
-        webUrl,
-      })
       const calls = [
         setEthAddressCall(name, bot.address),
         ...Object.entries(texts).map(([k, v]) => setTextCall(name, k, v)),
@@ -322,6 +308,12 @@ export class Fleet {
     // Block 3: operator writes the agent records, grants the bot its keys and lists it;
     // the bot completes its registration file with its own id. Two accounts, in parallel.
     const finalCalls: Hex[] = []
+    // A repeated spawn converges: spawn-time records that changed (context, endpoints, owner...)
+    // are rewritten. degen-status belongs to the bot and is left alone.
+    if (resolverLive) {
+      const current = await readName(this.client, name, Object.keys(texts))
+      for (const [k, v] of Object.entries(texts)) if (k !== 'degen-status' && (current.texts[k] ?? '') !== v) finalCalls.push(setTextCall(name, k, v))
+    }
     if ((await readText(this.client, resolver, name, 'degen-agent-id')) !== agentId.toString())
       finalCalls.push(...Object.entries(agentTexts(agentId)).map(([k, v]) => setTextCall(name, k, v)))
     for (const key of WRITABLE_KEYS) if (!(await canWriteText(this.client, resolver, key, bot.address))) finalCalls.push(grantTextKeyCall(key, bot.address))
@@ -346,7 +338,7 @@ export class Fleet {
     txs.push(...opHashes)
     if (botHash) txs.push(botHash.transactionHash)
     this.invalidate()
-    return { created: txs.length > 0, body: { label, name, address: bot.address, index, agent_id: agentId.toString(), tx_hashes: txs } }
+    return { created: !registered, body: { label, name, address: bot.address, index, agent_id: agentId.toString(), tx_hashes: txs } }
   }
 
   private async generationOf(parent: string): Promise<number> {
@@ -531,10 +523,10 @@ export class Fleet {
     if (!bot) throw new ApiError(404, 'not_found', `${name} does not resolve`)
     const checks: VerifyCheck[] = [
       this.checkAddress(bot),
-      await this.checkEnsip25(bot),
-      await this.checkEnsip28(bot, isDead ? this.nameOf(label) : undefined),
+      await checkEnsip25(this.client, bot, isDead ? this.nameOf(liveLabelOf(label)) : undefined),
+      await checkEnsip28(bot, isDead ? this.nameOf(liveLabelOf(label)) : undefined),
       checkEnsip31(bot),
-      { check: 'status', ok: bot.status === 'alive', detail: bot.status },
+      checkStatus(bot),
     ]
     return { name, verified: checks.every((c) => c.ok), checks }
   }
@@ -548,85 +540,6 @@ export class Fleet {
     return { check: 'address', ok, detail: ok ? `address record equals bot key ${index}` : `address record ${bot.address}, bot key ${index} is ${expected}` }
   }
 
-  private async checkEnsip25(bot: EnsBot): Promise<VerifyCheck> {
-    if (!bot.agent_id) return { check: 'ensip25', ok: false, detail: 'no degen-agent-id record' }
-    const key = agentRegistrationRecordKey(bot.agent_id)
-    if (!bot.records[key]) return { check: 'ensip25', ok: false, detail: `${key} is not set` }
-    const id = BigInt(bot.agent_id)
-    const [owner, uri] = await Promise.all([
-      this.client.readContract({ ...identityRegistry, functionName: 'ownerOf', args: [id] }).catch(() => zeroAddress),
-      this.client.readContract({ ...identityRegistry, functionName: 'tokenURI', args: [id] }).catch(() => ''),
-    ])
-    if (owner.toLowerCase() !== bot.address.toLowerCase())
-      return { check: 'ensip25', ok: false, detail: `agent ${id} is owned by ${owner}, not by ${bot.address}` }
-    const file = fromDataUri(uri) as { services?: { name?: string; endpoint?: string }[] } | undefined
-    const names = (file?.services ?? []).filter((s) => s.name === 'ENS').map((s) => s.endpoint)
-    const claims = names.includes(bot.name) || names.includes(this.nameOf(bot.label.replace(/-n\d+$/, '')))
-    return {
-      check: 'ensip25',
-      ok: true,
-      detail: `agent ${id} in ERC-8004 ${A.erc8004IdentityRegistry} is owned by the bot and ${key} is set${claims ? '; its registration file names this bot' : ''}`,
-    }
-  }
-
-  /** ENSIP-28: every listed account has an unexpired EIP-712 consent for this name. */
-  private async checkEnsip28(bot: EnsBot, liveName?: string): Promise<VerifyCheck> {
-    const listed = bot.data[accountsKey(ACCOUNTS_CHAIN_ID)]
-    if (!listed) return { check: 'ensip28', ok: false, detail: `no ${accountsKey(ACCOUNTS_CHAIN_ID)} record` }
-    let accounts: Address[]
-    try {
-      accounts = decodeAccounts(listed)
-    } catch (err) {
-      return { check: 'ensip28', ok: false, detail: String(err) }
-    }
-    const now = BigInt(Math.floor(Date.now() / 1000))
-    let good = 0
-    let latest = 0n
-    const notes: string[] = []
-    for (const account of accounts) {
-      const proof = bot.data[accountProofKey(ACCOUNTS_CHAIN_ID, account)]
-      if (!proof) {
-        notes.push(`${account}: no proof`)
-        continue
-      }
-      const { expiresAt, signature } = decodeAccountProof(proof)
-      const signer = await recoverTypedDataAddress({
-        ...consentTypedData({ name: bot.name, recordsChainId: SEPOLIA_CHAIN_ID, accountChainId: ACCOUNTS_CHAIN_ID, account, expiresAt }),
-        signature,
-      })
-      if (signer.toLowerCase() !== account.toLowerCase()) {
-        let forLive = false
-        if (liveName) {
-          const s = await recoverTypedDataAddress({ ...consentTypedData({ name: liveName, recordsChainId: SEPOLIA_CHAIN_ID, accountChainId: ACCOUNTS_CHAIN_ID, account, expiresAt }), signature })
-          forLive = s.toLowerCase() === account.toLowerCase()
-        }
-        notes.push(forLive ? `${account}: consent was given to ${liveName}, not to this name` : `${account}: signature does not match`)
-        continue
-      }
-      if (expiresAt <= now) {
-        notes.push(`${account}: consent expired`)
-        continue
-      }
-      good++
-      latest = expiresAt > latest ? expiresAt : latest
-    }
-    const ok = accounts.length > 0 && good === accounts.length
-    const until = latest ? `, expires ${new Date(Number(latest) * 1000).toISOString().slice(0, 10)}` : ''
-    return { check: 'ensip28', ok, detail: `${good} of ${accounts.length} accounts on chain ${ACCOUNTS_CHAIN_ID} verified${until}${notes.length ? `; ${notes.join('; ')}` : ''}` }
-  }
-}
-
-function checkEnsip31(bot: EnsBot): VerifyCheck {
-  const v = bot.data['payment-preference']
-  if (!v) return { check: 'ensip31', ok: false, detail: 'no payment-preference record' }
-  try {
-    const entries = parseErc7930List(v)
-    if (!entries.length) return { check: 'ensip31', ok: false, detail: 'payment-preference is empty' }
-    const parts = entries.map((e) => (e.address ? `token ${e.address.toLowerCase()} on ${e.chainId}` : `native ETH on ${e.chainId}`))
-    return { check: 'ensip31', ok: true, detail: `${entries.length} entries: ${parts.join(', ')}` }
-  } catch (err) {
-    return { check: 'ensip31', ok: false, detail: err instanceof Error ? err.message : String(err) }
-  }
 }
 
 type Note = { from: string; text: string; t: number }

@@ -1,66 +1,89 @@
 'use client'
 
-// The back wall: a big board with the ranking and a scrolling ticker tape.
+// The back wall: a curved stock panel with the market as arrows, and a scrolling ticker tape.
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
-import { RepeatWrapping } from 'three'
-import type { RankRow } from '@/lib/api-types'
+import { DoubleSide, RepeatWrapping } from 'three'
 import type { TickerItem } from '@/lib/floor'
-import { pct, score } from '@/lib/format'
 import { GAIN, GOLD, led, LOSS, useCanvasTexture, useLedFont } from './textures'
 
-export type BoardData = { rows: RankRow[]; king: string | null; windowDays: number; names: Record<string, string> } | null
+const BOARD_W = 8.6
+const BOARD_H = 3.95
+const BOARD_R = 9
+const BOARD_ARC = BOARD_W / BOARD_R
 
-export function BigBoard({ board }: { board: BoardData }) {
+/**
+ * The stock panel on the back wall: a curved LED screen in a brass frame showing
+ * the market as green and red arrows (the same items as the ticker).
+ */
+export function BigBoard({ items }: { items: TickerItem[] }) {
   const font = useLedFont()
   const texture = useCanvasTexture(
     1024,
-    440,
+    470,
     (ctx, w, h) => {
-      ctx.fillStyle = '#05070a'
+      ctx.fillStyle = '#060606'
       ctx.fillRect(0, 0, w, h)
       ctx.textBaseline = 'middle'
-      ctx.fillStyle = '#7dd3fc'
-      ctx.font = led(46)
-      ctx.fillText(board ? `BIG BOARD  ${board.windowDays}-DAY SCORE` : 'BIG BOARD', 34, 40)
-      ctx.fillStyle = '#1e293b'
-      ctx.fillRect(34, 72, w - 68, 3)
-      if (!board || board.rows.length === 0) {
+      ctx.fillStyle = GOLD
+      ctx.font = led(42)
+      ctx.fillText('DEGENBOT EXCHANGE', 40, 46)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = GAIN
+      ctx.fillText('TESTNET', w - 40, 46)
+      ctx.textAlign = 'left'
+      const shown = items.slice(0, 6)
+      if (shown.length === 0) {
         ctx.fillStyle = '#64748b'
-        ctx.font = led(44)
-        ctx.fillText(board ? 'NO RANKING YET' : 'WAITING FOR THE BACKEND', 34, 160)
+        ctx.font = led(56)
+        ctx.fillText('WAITING FOR THE MARKET', 40, h / 2 + 20)
         return
       }
-      board.rows.slice(0, 5).forEach((r, i) => {
-        const y = 112 + i * 62
-        const king = r.label === board.king
-        ctx.font = led(50)
-        ctx.fillStyle = king ? GOLD : '#e2e8f0'
-        ctx.fillText(`${r.rank}`, 34, y)
-        const name = (board.names[r.label] ?? r.display_name).toUpperCase()
-        // The name stops before the score column; an unranked bot shows a dash there.
-        const label = king ? `${name} (KING)` : name
-        let fit = label
-        while (fit.length > 4 && ctx.measureText(fit).width > 560) fit = fit.slice(0, -1)
-        ctx.fillText(fit === label ? label : `${fit.trimEnd()}…`, 90, y)
-        ctx.textAlign = 'right'
-        ctx.fillStyle = r.qualified ? '#e2e8f0' : '#64748b'
-        ctx.fillText(r.qualified ? score(r.score).toUpperCase() : '--', 760, y)
-        ctx.fillStyle = r.return_pct >= 0 ? GAIN : LOSS
-        ctx.fillText(pct(r.return_pct), w - 34, y)
-        ctx.textAlign = 'left'
+      shown.forEach((it, i) => {
+        const col = i % 2
+        const row = Math.floor(i / 2)
+        const x = 40 + col * (w / 2)
+        const y = 140 + row * 112
+        const up = (it.change ?? 0) >= 0
+        ctx.strokeStyle = up ? GAIN : LOSS
+        ctx.lineWidth = 9
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.beginPath()
+        if (up) {
+          ctx.moveTo(x, y + 30)
+          ctx.lineTo(x + 26, y)
+          ctx.lineTo(x + 44, y + 14)
+          ctx.lineTo(x + 78, y - 26)
+          ctx.moveTo(x + 52, y - 26)
+          ctx.lineTo(x + 78, y - 26)
+          ctx.lineTo(x + 78, y)
+        } else {
+          ctx.moveTo(x + 40, y - 30)
+          ctx.lineTo(x + 40, y + 30)
+          ctx.moveTo(x + 16, y + 8)
+          ctx.lineTo(x + 40, y + 32)
+          ctx.lineTo(x + 64, y + 8)
+        }
+        ctx.stroke()
+        ctx.font = led(54)
+        ctx.fillStyle = '#f3ead8'
+        ctx.fillText(it.symbol, x + 104, y)
+        ctx.fillStyle = it.change === null ? '#94a3b8' : up ? GAIN : LOSS
+        ctx.fillText(it.value, x + 104 + ctx.measureText(it.symbol).width + 22, y)
       })
     },
-    [board, font],
+    [items, font],
   )
+  // A slice of a cylinder bulging toward the floor; the frame is a slightly bigger slice behind it.
   return (
-    <group position={[0, 5.05, -9.1]}>
-      <mesh>
-        <boxGeometry args={[8.6, 3.95, 0.12]} />
-        <meshStandardMaterial color="#0f172a" emissive="#0ea5e9" emissiveIntensity={0.12} />
+    <group position={[0, 5.05, -9.1 - BOARD_R]}>
+      <mesh position={[0, 0, -0.08]}>
+        <cylinderGeometry args={[BOARD_R, BOARD_R, BOARD_H + 0.36, 48, 1, true, -(BOARD_ARC + 0.05) / 2, BOARD_ARC + 0.05]} />
+        <meshStandardMaterial color="#b08c48" metalness={0.75} roughness={0.35} side={DoubleSide} />
       </mesh>
-      <mesh position={[0, 0, 0.07]}>
-        <planeGeometry args={[8.3, 3.57]} />
+      <mesh>
+        <cylinderGeometry args={[BOARD_R + 0.02, BOARD_R + 0.02, BOARD_H, 48, 1, true, -BOARD_ARC / 2, BOARD_ARC]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
     </group>

@@ -22,7 +22,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-card border border-line bg-panel p-4 ${className}`}>{children}</div>
+  return <div className={`rounded-card border-2 border-ink bg-panel p-4 shadow-[4px_4px_0_var(--color-accent)] ${className}`}>{children}</div>
 }
 
 export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'gain' | 'loss' | 'crown' | 'dead' }) {

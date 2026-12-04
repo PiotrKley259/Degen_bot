@@ -28,7 +28,7 @@ export function PitchDialog({ call, degen, names, onClose }: { call: Call | null
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="story-h"
-      className="m-auto max-h-[90vh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border border-line bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70"
+      className="m-auto max-h-[90vh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card border-2 border-ink bg-panel p-0 text-text shadow-[8px_8px_0_var(--color-accent)] backdrop:bg-[#1b1612]/55"
     >
       {call && <Story call={call} degen={degen} names={names} onClose={onClose} />}
     </dialog>
@@ -45,8 +45,8 @@ function Story({ call, degen, names, onClose }: { call: Call; degen: Degen | und
       <header className="flex items-start gap-3">
         <Avatar persona={String(degen?.persona.key ?? 'unknown')} size={60} title={`${name} avatar`} />
         <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-wide text-muted">{name} proposes</p>
-          <h2 id="story-h" className={`font-mono text-2xl font-bold uppercase ${long ? 'text-gain' : 'text-loss'}`}>
+          <p className="kicker text-muted">{name} proposes</p>
+          <h2 id="story-h" className={`text-3xl [text-shadow:none] ${long ? 'text-gain' : 'text-loss'}`}>
             {call.side} {call.asset} {call.leverage > 1 ? `${call.leverage}x` : ''} {call.market}
           </h2>
           <p className="text-xs text-muted">

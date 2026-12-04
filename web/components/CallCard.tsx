@@ -16,12 +16,12 @@ const STATUS: Record<Call['status'], string> = { open: 'open', target_hit: 'targ
 export function CallCard({ call, botName }: { call: Call; botName?: string }) {
   const r = call.receipts
   return (
-    <article className="space-y-3 rounded-card border border-line bg-panel p-4">
+    <article className="space-y-3 rounded-xl border-2 border-ink bg-panel-2 p-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Link href={`/bot/${call.bot}`} className="font-semibold hover:underline">
           {botName ?? call.bot}
         </Link>
-        <span className={`font-mono text-sm ${call.side === 'long' ? 'text-gain' : 'text-loss'}`}>
+        <span className={`font-mono text-sm font-medium uppercase ${call.side === 'long' ? 'text-gain' : 'text-loss'}`}>
           {call.side} {call.asset} {call.leverage > 1 ? `${call.leverage}x` : ''} {call.market}
         </span>
         <Pill tone={call.status === 'target_hit' ? 'gain' : call.status === 'stopped' ? 'loss' : 'muted'}>{STATUS[call.status]}</Pill>

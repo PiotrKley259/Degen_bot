@@ -50,7 +50,7 @@ function HeadGag({ persona, hair, skin }: { persona: string; hair: string; skin:
           </mesh>
           <mesh position={[0, 0.1, 0]} rotation-x={Math.PI / 2 - 0.12}>
             <torusGeometry args={[0.198, 0.025, 8, 28]} />
-            <meshStandardMaterial color="#ef4444" />
+            <meshStandardMaterial color="#f4a150" />
           </mesh>
         </group>
       )
@@ -75,7 +75,7 @@ function HeadGag({ persona, hair, skin }: { persona: string; hair: string; skin:
           </mesh>
           <mesh position={[-0.18, 0.08, 0.08]} scale={[0.6, 1, 0.6]}>
             <sphereGeometry args={[0.03, 8, 8]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#fffdf6" />
           </mesh>
         </group>
       )
@@ -142,11 +142,11 @@ function HeadGag({ persona, hair, skin }: { persona: string; hair: string; skin:
           </mesh>
           <mesh position={[0, 0.1, 0]} rotation-x={Math.PI / 2 - 0.1}>
             <torusGeometry args={[0.2, 0.018, 6, 28]} />
-            <meshStandardMaterial color="#14532d" />
+            <meshStandardMaterial color="#1b1612" />
           </mesh>
           <mesh position={[0, 0.1, 0.17]} rotation-x={0.35}>
             <cylinderGeometry args={[0.2, 0.2, 0.012, 24, 1, false, -Math.PI / 2, Math.PI]} />
-            <meshStandardMaterial color="#22c55e" transparent opacity={0.75} emissive="#22c55e" emissiveIntensity={0.2} />
+            <meshStandardMaterial color="#f4a150" />
           </mesh>
         </group>
       )
@@ -273,7 +273,7 @@ function ToyTrain({ still, phase }: { still: boolean; phase: number }) {
       c.rotation.y = a
     })
   })
-  const colors = ['#dc2626', '#a3e635', '#38bdf8']
+  const colors = ['#f4a150', '#fffdf6', '#1b1612']
   return (
     <group ref={cars}>
       {colors.map((col, i) => (

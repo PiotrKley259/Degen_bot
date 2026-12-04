@@ -49,10 +49,6 @@ export function FloorStage() {
   const fresh = useFreshIds(calls.data?.calls)
   const names = useMemo(() => Object.fromEntries([...(degens?.live ?? []), ...(degens?.dead ?? [])].map((d) => [d.label, d.displayName])), [degens])
   const ticker = useMemo(() => tickerItems(board.data?.ranking ?? [], calls.data?.calls ?? []), [board.data, calls.data])
-  const boardData = useMemo(
-    () => (board.data ? { rows: board.data.ranking, king: board.data.king, windowDays: board.data.window_days, names } : null),
-    [board.data, names],
-  )
   const openByVenue = useMemo(() => {
     if (!calls.data) return null
     const out: Record<string, number> = {}
@@ -75,7 +71,7 @@ export function FloorStage() {
     <>
       <div className="fixed inset-0 z-0 overflow-hidden" inert={!live} aria-hidden={live ? undefined : true}>
         {webgl === false ? (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#3a2b1d_0%,#0c0a08_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,#f7efdd_0%,#e3d2b1_75%)]" />
         ) : webgl === null ? null : (
           <FloorBoundary>
             <FloorCanvas
@@ -86,7 +82,6 @@ export function FloorStage() {
               chatter={chatter}
               fresh={fresh}
               ticker={ticker}
-              board={boardData}
               openByVenue={openByVenue}
               me={address}
               king={king}
@@ -101,11 +96,11 @@ export function FloorStage() {
         {/* darkens the hall behind the content; on the home page it fades in as you scroll */}
         <div
           ref={shade}
-          className="pointer-events-none absolute inset-0 z-[70] bg-[linear-gradient(180deg,rgb(12_10_8/0.66)_0%,rgb(12_10_8/0.84)_45%,rgb(12_10_8/0.92)_100%)] backdrop-blur-[3px]"
+          className="pointer-events-none absolute inset-0 z-[70] bg-[linear-gradient(180deg,rgb(239_228_205/0.55)_0%,rgb(239_228_205/0.84)_45%,rgb(239_228_205/0.93)_100%)] backdrop-blur-[2px]"
           style={{ opacity: home ? 0 : 1 }}
         />
         {live && plaque && (
-          <p role="status" className="pointer-events-none absolute inset-x-0 top-36 z-[71] mx-auto w-fit max-w-[90%] rounded-full border border-crown/40 bg-black/75 px-4 py-1.5 text-center text-sm text-crown">
+          <p role="status" className="pointer-events-none absolute inset-x-0 top-36 z-[71] mx-auto w-fit max-w-[90%] rounded-full border-2 border-ink bg-panel px-4 py-1.5 text-center text-sm font-semibold text-text shadow-[3px_3px_0_var(--color-accent)]">
             {plaque}
           </p>
         )}

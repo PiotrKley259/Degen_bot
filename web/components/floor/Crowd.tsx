@@ -43,15 +43,15 @@ export function Crowd({ spots, still }: { spots: Spot[]; still: boolean }) {
     <group>
       <instancedMesh ref={legs} args={[undefined, undefined, spots.length]} castShadow>
         <capsuleGeometry args={[0.2, 0.42, 4, 10]} />
-        <meshStandardMaterial color="#1a1d22" roughness={0.95} />
+        <meshStandardMaterial color="#2a2420" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={bodies} args={[undefined, undefined, spots.length]} castShadow>
         <capsuleGeometry args={[0.29, 0.42, 4, 12]} />
-        <meshStandardMaterial color="#252a31" roughness={0.9} />
+        <meshStandardMaterial color="#efe6d4" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={heads} args={[undefined, undefined, spots.length]} castShadow>
         <sphereGeometry args={[0.19, 16, 12]} />
-        <meshStandardMaterial color="#2c3038" roughness={0.9} />
+        <meshStandardMaterial color="#f3ead8" roughness={1} />
       </instancedMesh>
     </group>
   )

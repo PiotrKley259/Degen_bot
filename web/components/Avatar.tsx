@@ -1,13 +1,19 @@
-// One small original SVG per persona. Dead degens are drawn in grey.
-const COLORS: Record<string, string> = { train: '#a3e635', knife: '#38bdf8', ath: '#f472b6', moon: '#facc15', martingale: '#fb923c' }
+// One small original SVG per persona, printed in two inks: black lines with the amber plate a
+// little off register. Dead degens are drawn in faded ink.
 
 export function Avatar({ persona, dead = false, size = 56, title }: { persona: string; dead?: boolean; size?: number; title?: string }) {
-  const c = dead ? '#6b7280' : (COLORS[persona] ?? '#9aa3ad')
+  const ink = dead ? '#8a7b6a' : '#0d0d0d'
+  const shape = SHAPES[persona] ?? SHAPES.unknown
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={title ?? `${persona} avatar`} className="shrink-0">
-      <rect width="64" height="64" rx="16" fill="#1b1f26" stroke={c} strokeOpacity="0.5" />
-      <g fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{SHAPES[persona] ?? SHAPES.unknown}</g>
-      {dead && <path d="M12 12 L52 52 M52 12 L12 52" stroke="#6b7280" strokeWidth="2" opacity="0.35" />}
+      <rect x="1" y="1" width="62" height="62" rx="16" fill="#fffdf6" stroke={ink} strokeWidth="2" />
+      {!dead && (
+        <g fill="none" stroke="#f4a150" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" transform="translate(2 2)">
+          {shape}
+        </g>
+      )}
+      <g fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{shape}</g>
+      {dead && <path d="M12 12 L52 52 M52 12 L12 52" stroke="#8a7b6a" strokeWidth="2" opacity="0.5" />}
     </svg>
   )
 }

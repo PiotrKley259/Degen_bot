@@ -31,16 +31,20 @@ export function TradingPost({ id, post, open }: { id: string; post: Vec2 & { tit
       {/* counter */}
       <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.15, 1.25, 1.1, 40]} />
-        <meshStandardMaterial color="#3a2a1c" roughness={0.45} metalness={0.1} />
+        <meshStandardMaterial color="#e9dcc2" roughness={1} />
       </mesh>
       <mesh position={[0, 1.12, 0]}>
         <cylinderGeometry args={[1.22, 1.22, 0.06, 40]} />
-        <meshStandardMaterial color="#c9a46a" roughness={0.3} metalness={0.6} />
+        <meshStandardMaterial color="#f3ead8" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.13, 0]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[1.2, 0.05, 6, 48]} />
+        <meshStandardMaterial color="#f4a150" roughness={0.6} />
       </mesh>
       {/* pole and ring of screens */}
       <mesh position={[0, 2.1, 0]}>
         <cylinderGeometry args={[0.09, 0.09, 2, 12]} />
-        <meshStandardMaterial color="#555" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#1b1612" roughness={1} />
       </mesh>
       {Array.from({ length: screens }, (_, i) => {
         const a = (i / screens) * Math.PI * 2
@@ -48,7 +52,7 @@ export function TradingPost({ id, post, open }: { id: string; post: Vec2 & { tit
           <group key={i} position={[Math.sin(a) * 1.02, 3.05, Math.cos(a) * 1.02]} rotation-y={a}>
             <mesh>
               <boxGeometry args={[1.12, 0.62, 0.06]} />
-              <meshStandardMaterial color="#0a0d12" />
+              <meshBasicMaterial color="#0d0d0d" />
             </mesh>
             <mesh position={[0, 0, 0.035]}>
               <planeGeometry args={[1.06, 0.56]} />
@@ -65,7 +69,6 @@ export function TradingPost({ id, post, open }: { id: string; post: Vec2 & { tit
         <torusGeometry args={[1.08, 0.035, 8, 48]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      <pointLight position={[0, 3.1, 0]} color={color} intensity={6} distance={7} decay={2} />
     </group>
   )
 }

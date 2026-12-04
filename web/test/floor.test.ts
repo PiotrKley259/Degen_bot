@@ -118,4 +118,9 @@ describe('ticker tape', () => {
     expect(shortName('Demo Degen (Knife Catcher Kevin)')).toBe('Degen')
     expect(shortName('Solo')).toBe('Solo')
   })
+
+  it('keeps a lane open in front of every broker', () => {
+    const slots = brokerSlots(fleet(5))
+    for (const c of crowdSlots(140, slots)) for (const b of slots) expect(Math.abs(c.x - b.x) < 0.95 && c.z > b.z && c.z < b.z + 4.5).toBe(false)
+  })
 })

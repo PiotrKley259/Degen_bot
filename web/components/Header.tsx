@@ -14,12 +14,10 @@ const NAV = [
 export function Header() {
   const path = usePathname()
   return (
-    <header className="sticky top-0 z-[100] border-b border-[#3a3024] bg-bg/80 backdrop-blur-md">
+    <header className="sticky top-0 z-[100] border-b-2 border-ink bg-bg/92 backdrop-blur-md">
       <div className="wrap mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5 sm:px-8">
-        <Link href="/" className="display order-1 flex min-h-11 items-center gap-2 text-xl">
-          <span aria-hidden className="grid size-7 place-items-center rounded-md bg-accent font-mono text-sm font-semibold text-accent-ink">
-            D
-          </span>
+        <Link href="/" className="display order-1 flex min-h-11 items-center gap-2.5 text-[1.65rem] [text-shadow:0.06em_0.06em_0_var(--color-accent)]">
+          <Mark />
           DegenBot
         </Link>
         <nav aria-label="Main" className="order-3 -mx-2 flex w-full items-center gap-0.5 text-sm sm:order-2 sm:mx-0 sm:w-auto">
@@ -30,16 +28,16 @@ export function Header() {
                 key={n.href}
                 href={n.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-11 items-center rounded-md px-2.5 transition-colors sm:px-3 ${active ? 'text-text' : 'text-muted hover:text-text'}`}
+                className={`flex min-h-11 items-center rounded-md px-2.5 font-semibold transition-colors sm:px-3 ${active ? 'text-text' : 'text-muted hover:text-text'}`}
               >
-                <span className={active ? 'border-b-2 border-accent pb-0.5' : 'pb-0.5'}>{n.label}</span>
+                <span className={active ? 'border-b-[3px] border-accent pb-0.5' : 'pb-0.5'}>{n.label}</span>
               </Link>
             )
           })}
           <Link
             href="/adopt"
             aria-current={path.startsWith('/adopt') ? 'page' : undefined}
-            className="ml-auto flex min-h-11 items-center rounded-md px-2.5 font-medium text-accent hover:text-accent-hover sm:ml-1 sm:px-3"
+            className="ml-auto flex min-h-11 items-center rounded-md px-2.5 font-bold text-text underline decoration-accent decoration-[3px] underline-offset-4 hover:decoration-ink sm:ml-1 sm:px-3"
           >
             Adopt a degen
           </Link>
@@ -52,3 +50,24 @@ export function Header() {
     </header>
   )
 }
+
+/** The mark: a little broker's face in two inks, the amber plate printed off register. */
+function Mark() {
+  return (
+    <svg aria-hidden viewBox="0 0 40 40" className="size-9 shrink-0 [text-shadow:none]">
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6">
+        <g stroke="#f4a150" transform="translate(1.6 1.6)">
+          <circle cx="19" cy="20" r="13" />
+          <path d="M12 17 h5 M22 17 h5 M14 26 q5 4 10 0" />
+        </g>
+        <g stroke="#0d0d0d">
+          <circle cx="19" cy="20" r="13" fill="#fffdf6" />
+          <path d="M12 17 h5 M22 17 h5 M14 26 q5 4 10 0 M19 7 l2 -4 M25 8 l4 -3 M13 8 l-3 -3" />
+          <circle cx="14.5" cy="20" r="1.2" fill="#0d0d0d" />
+          <circle cx="24.5" cy="20" r="1.2" fill="#0d0d0d" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+

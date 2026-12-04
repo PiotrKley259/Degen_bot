@@ -1,26 +1,30 @@
 @import "tailwindcss";
 
-/* Design tokens. Palette "warm black and gold" and type "Mona Sans + Geist Mono", dealt by the
-   design-taste skill for a game: the exchange hall is warm wood and brass, gold marks the brand and
-   the King. Lime and pink stay reserved for gains and losses. Components only use the names. */
+/* Design tokens. Two inks on paper, after the look the team picked (seeingdouble.beer): cream
+   paper, black ink and amber ink, with green and red kept only for market direction. Type is
+   Anybody (heavy display), Bricolage Grotesque (text) and DM Mono (figures and labels).
+   Components only use the names; an .ink surface swaps them for light-on-black. */
 @theme {
-  --color-bg: #0c0a08;
-  --color-panel: rgb(24 21 18 / 0.9);
-  --color-panel-2: rgb(34 30 25 / 0.94);
-  --color-line: #352f28;
-  --color-text: #ffffff;
-  --color-muted: #aca69e;
-  --color-gain: #a3e635;
-  --color-loss: #f472b6;
-  --color-crown: #facc15;
-  --color-accent: #c9a45a;
-  --color-accent-hover: #d9b871;
-  --color-accent-ink: #0c0a08;
-  --color-dead: #78716c;
-  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-bg: #efe4cd;
+  --color-paper-deep: #e3d2b1;
+  --color-panel: #fffdf6;
+  --color-panel-2: #f7efdd;
+  --color-line: #cbb790;
+  --color-text: #1b1612;
+  --color-muted: #5b4a3a;
+  --color-ink: #0d0d0d;
+  --color-gain: #2a6b33;
+  --color-loss: #b3261e;
+  --color-crown: #8a4f0e;
+  --color-accent: #f4a150;
+  --color-accent-hover: #f7b574;
+  --color-accent-ink: #0d0d0d;
+  --color-dead: #6b5d4f;
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-anybody), var(--font-bricolage), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-led: 'VT323', ui-monospace, monospace;
-  --radius-card: 0.9rem;
+  --radius-card: 1.1rem;
 }
 
 @font-face {
@@ -29,39 +33,54 @@
   font-display: swap;
 }
 
-html {
-  color-scheme: dark;
-  overflow-x: clip;
-  -webkit-text-size-adjust: 100%;
-}
-body {
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-feature-settings: 'ss01';
-}
-h1,
-h2,
-.display {
-  font-weight: 500;
-  font-stretch: 104%;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-h1 {
-  letter-spacing: -0.04em;
-}
-.font-mono,
-td,
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-a {
-  text-underline-offset: 3px;
+/* Element defaults sit in the base layer, so utilities on an element still win. */
+@layer base {
+  html {
+    color-scheme: light;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-feature-settings: 'ss01';
+  }
+  h1,
+  h2,
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 78%;
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+  /* the second ink, printed a little off: an amber copy of the heading behind it */
+  h1,
+  h2 {
+    text-shadow: 0.055em 0.055em 0 var(--color-accent);
+  }
+  h3 {
+    font-weight: 700;
+  }
+  .font-mono,
+  td,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  .ink :focus-visible {
+    outline-color: var(--color-accent);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
 }
 
 /* A bigger tap area for small links and pills on touch screens, without changing their look. */
@@ -81,19 +100,22 @@ a {
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0 1.15rem;
-    border-radius: 0.65rem;
-    border: 1px solid transparent;
-    font-weight: 500;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink);
+    font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
-    transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+    box-shadow: 3px 3px 0 var(--btn-shadow, var(--color-accent));
+    transition: transform 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
   }
   .btn:hover {
-    transform: translateY(-1px);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--btn-shadow, var(--color-accent));
   }
   .btn:active {
-    transform: translateY(1px) scale(0.98);
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--btn-shadow, var(--color-accent));
     transition-duration: 60ms;
   }
   .btn:disabled {
@@ -102,23 +124,43 @@ a {
     transform: none;
   }
   .btn-primary {
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
+    background: var(--color-ink);
+    color: #fffdf6;
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-hover);
+    background: #2a2420;
   }
   .btn-ghost {
-    border-color: var(--color-line);
-    color: var(--color-text);
+    background: var(--color-panel);
+    color: var(--color-ink);
   }
   .btn-ghost:hover:not(:disabled) {
-    border-color: var(--color-muted);
-    background: var(--color-panel);
+    background: #ffffff;
+  }
+  /* on a black surface: amber ink with a cream offset, and a cream outline */
+  .ink .btn {
+    --btn-shadow: #fffdf6;
+    border-color: #fffdf6;
+  }
+  .ink .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-ink);
+    border-color: var(--color-accent);
+  }
+  .ink .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+  .ink .btn-ghost {
+    --btn-shadow: var(--color-accent);
+    background: transparent;
+    color: #fffdf6;
+  }
+  .ink .btn-ghost:hover:not(:disabled) {
+    background: rgb(255 253 246 / 0.08);
   }
   .btn-sm {
     min-height: 2.75rem;
-    padding: 0 0.85rem;
+    padding: 0 0.95rem;
     font-size: 0.875rem;
   }
   /* A card that links somewhere lifts 2px. */
@@ -127,7 +169,6 @@ a {
   }
   .card-lift:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line));
   }
   /* An underline that draws in from the left. */
   .link-draw {
@@ -207,33 +248,45 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
 .floor-spacer .placard {
   pointer-events: auto;
 }
-/* Smoked glass with a brass rail along the top: the fixtures content sits in. */
-.panel {
-  position: relative;
-  background: rgb(14 12 10 / 0.78);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-  backdrop-filter: blur(16px) saturate(1.15);
-  border: 1px solid rgb(201 164 90 / 0.22);
-  border-radius: var(--radius-card);
-  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 236 200 / 0.06);
-}
-.panel::before {
-  content: '';
-  position: absolute;
-  inset: -1px -1px auto;
-  height: 3px;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  background: linear-gradient(90deg, #6b5226, #e2c27a 35%, #a9843f 65%, #6b5226);
-}
-/* LED signage: board lettering for kickers and figures. */
-.led {
-  font-family: var(--font-led);
-  letter-spacing: 0.04em;
-}
-.led-board {
-  background:
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
-    #060606;
+@layer components {
+  /* A cream card printed in ink, with the amber plate a little off. */
+  .panel {
+    position: relative;
+    background: var(--color-panel);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-card);
+    box-shadow: 6px 6px 0 var(--color-accent);
+  }
+  /* A black surface (boards, ticker, the stock panel): the same names, light on black. */
+  .ink,
+  .led-board {
+    --color-text: #f3ead8;
+    --color-muted: #b9a88f;
+    --color-gain: #8fdc8a;
+    --color-loss: #ff8a73;
+    --color-crown: #f4a150;
+    --color-line: #3a332c;
+    background-color: var(--color-ink);
+    color: var(--color-text);
+  }
+  /* LED signage: board lettering for figures on the black boards. */
+  .led {
+    font-family: var(--font-led);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0.04em;
+  }
+  .led-board {
+    background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 3px);
+  }
+  /* Small caps labels above headings, as on the reference's "now pouring" lines. */
+  .kicker {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
 }
 
 /* Ticker tape under the header. */
@@ -249,4 +302,34 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; }
+}
+
+/* The landing's stock panel: a curved black screen printed in ink, with the amber plate a
+   little off. The top edge dips in the middle and the bottom edge bows down, like a screen bent
+   around the hall. Drop shadows follow the curved shape. */
+.stock-hang {
+  filter: drop-shadow(7px 7px 0 var(--color-accent));
+}
+.stock-frame {
+  padding: 3px;
+  background: var(--color-ink);
+  border-radius: 0 0 50% 50% / 0 0 30px 30px;
+  -webkit-mask: radial-gradient(50% 24px at 50% 0, transparent 98%, #000 100%);
+  mask: radial-gradient(50% 24px at 50% 0, transparent 98%, #000 100%);
+}
+.stock-screen {
+  border-radius: 0 0 50% 50% / 0 0 27px 27px;
+  outline: 2px solid #fffdf6;
+  outline-offset: -9px;
+  -webkit-mask: radial-gradient(50% 21px at 50% 0, transparent 98%, #000 100%);
+  mask: radial-gradient(50% 21px at 50% 0, transparent 98%, #000 100%);
+}
+@keyframes live-blink {
+  50% { opacity: 0.25; }
+}
+.live-dot {
+  animation: live-blink 1.6s steps(2, jump-none) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
 }

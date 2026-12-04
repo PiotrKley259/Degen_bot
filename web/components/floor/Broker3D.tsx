@@ -7,7 +7,7 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
-import { Color, Group, Mesh, Object3D } from 'three'
+import { Color, Group, Mesh, Object3D, Shape, ShapeGeometry } from 'three'
 import type { Bot, Call } from '@/lib/api-types'
 import type { BrokerSlot } from '@/lib/floor'
 import { personaLook, skinTone, shortName } from '@/lib/floor'
@@ -172,7 +172,7 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
             <group key={x}>
               <mesh position={[x, 0.42, 0]} castShadow>
                 <capsuleGeometry args={[0.1, 0.5, 4, 10]} />
-                <meshStandardMaterial color="#1f232b" roughness={0.8} />
+                <meshStandardMaterial color="#1b1612" roughness={1} />
               </mesh>
               <mesh position={[x, 0.06, 0.06]} castShadow>
                 <boxGeometry args={[0.17, 0.1, 0.32]} />
@@ -183,15 +183,15 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
           {/* trading jacket */}
           <mesh position={[0, 1.07, 0]} scale={[1.1, 1, 0.8]} castShadow>
             <capsuleGeometry args={[0.3, 0.42, 6, 16]} />
-            <meshStandardMaterial color={look.jacket} roughness={0.55} emissive={look.jacket} emissiveIntensity={hover ? 0.35 : 0.12} />
+            <meshStandardMaterial color={look.jacket} roughness={1} emissive={look.jacket} emissiveIntensity={hover ? 0.25 : 0} />
           </mesh>
           <mesh position={[0, 1.25, 0.23]} rotation-x={-0.12}>
             <planeGeometry args={[0.16, 0.26]} />
-            <meshStandardMaterial color="#f5f5f4" />
+            <meshBasicMaterial color="#fffdf6" />
           </mesh>
           <mesh position={[0, 1.2, 0.24]} rotation-x={-0.12}>
             <boxGeometry args={[0.05, 0.22, 0.01]} />
-            <meshStandardMaterial color="#1e293b" />
+            <meshStandardMaterial color="#1b1612" />
           </mesh>
           <Badge index={index} />
           <Gag persona={persona} still={still} phase={phase} body />
@@ -231,15 +231,20 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
                 </mesh>
               </group>
             ))}
+            {/* a big round cartoon nose: the print pass draws it by its outline */}
+            <mesh position={[0, -0.01, 0.262]} scale={[1, 0.9, 0.8]}>
+              <sphereGeometry args={[0.072, 16, 12]} />
+              <meshStandardMaterial color={skin} roughness={1} />
+            </mesh>
             {open ? (
               <mesh position={[0, -0.1, 0.235]} scale={[1, 0.8, 0.35]}>
                 <sphereGeometry args={[0.07, 14, 10]} />
-                <meshStandardMaterial color="#3b0d0d" />
+                <meshStandardMaterial color="#1b1612" />
               </mesh>
             ) : (
               <mesh position={[0, frown ? -0.12 : -0.1, 0.245]} rotation-z={smile ? Math.PI : 0}>
                 <torusGeometry args={[0.06, 0.013, 6, 16, Math.PI]} />
-                <meshStandardMaterial color="#3b1d1d" />
+                <meshStandardMaterial color="#1b1612" />
               </mesh>
             )}
             <Gag persona={persona} still={still} phase={phase} head hair={look.hair} skin={skin} />
@@ -254,11 +259,11 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
       <Html position={[0, 2.22, 0]} center zIndexRange={[40, 0]}>
         <Link
           href={`/bot/${d.label}`}
-          className={`${call ? 'hidden sm:block' : 'block'} whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold shadow ${hover ? 'border-white bg-black text-white' : 'border-white/20 bg-black/70 text-white/90'}`}
+          className={`${call ? 'hidden sm:block' : 'block'} whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-[11px] font-bold shadow-[2px_2px_0_var(--color-accent)] ${hover ? 'bg-ink text-[#fffdf6]' : 'bg-panel text-ink'}`}
         >
           <span className="sm:hidden">{shortName(d.displayName)}</span>
           <span className="hidden sm:inline">{d.displayName}</span>
-          {mine && <span className="ml-1 rounded bg-accent px-1 text-[10px] text-bg">yours</span>}
+          {mine && <span className="ml-1 rounded bg-accent px-1 text-[10px] text-ink">yours</span>}
         </Link>
       </Html>
       )}
@@ -268,8 +273,8 @@ export function Broker3D({ slot, call, chatter, level, fresh, order, mine, king,
           {/* the outer box sets the side (inward from the edges); the inner one runs the pop animation */}
           <div aria-hidden className="pointer-events-none" style={{ transform: slot.x > 4 ? 'translateX(-100%)' : undefined }}>
             <div key={chatter.key} className="chatter-pop">
-              <div className={`w-max max-w-[140px] rounded-xl ${slot.x > 4 ? 'rounded-br-none' : 'rounded-bl-none'} border border-white/20 bg-[#1f2937]/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-lg sm:max-w-[200px]`}>
-                {chatter.stance && <span className="mr-1 font-mono font-bold uppercase text-crown">{chatter.stance}!</span>}
+              <div className={`w-max max-w-[140px] rounded-xl ${slot.x > 4 ? 'rounded-br-none' : 'rounded-bl-none'} border-2 border-ink bg-panel px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-ink shadow-[2px_2px_0_var(--color-accent)] sm:max-w-[200px]`}>
+                {chatter.stance && <span className="mr-1 font-mono font-medium uppercase text-crown">{chatter.stance}!</span>}
                 {chatter.text}
               </div>
             </div>
@@ -307,7 +312,19 @@ function Arm({ color, skin }: { color: string; skin: string }) {
   )
 }
 
-/** Mood effects: a rain cloud when rekt, sparkles when hyped, flying sweat when nervous. */
+/** A flat five-pointed star for the dazed gag. */
+const STAR = (() => {
+  const shape = new Shape()
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 0.035 : 0.085
+    const a = (i / 10) * Math.PI * 2
+    if (i === 0) shape.moveTo(Math.sin(a) * r, Math.cos(a) * r)
+    else shape.lineTo(Math.sin(a) * r, Math.cos(a) * r)
+  }
+  return new ShapeGeometry(shape)
+})()
+
+/** Mood effects: stars and birds circling the head when rekt, sparkles when hyped, flying sweat when nervous. */
 function MoodFx({ mood, still }: { mood: Bot['mood'] | undefined; still: boolean }) {
   const ref = useRef<Group>(null)
   useFrame(({ clock }) => {
@@ -315,10 +332,11 @@ function MoodFx({ mood, still }: { mood: Bot['mood'] | undefined; still: boolean
     if (!g || still) return
     const t = clock.elapsedTime
     g.children.forEach((c, i) => {
-      if (mood === 'rekt' && c.userData.drop) {
-        const k = (t * 1.4 + i * 0.37) % 1
-        c.position.y = 2.28 - k * 0.55
-        c.visible = k < 0.9
+      if (mood === 'rekt' && c.userData.orbit !== undefined) {
+        // dazed: stars and two little birds going round the head
+        const a = -t * 1.6 + (c.userData.orbit as number) * ((Math.PI * 2) / 5)
+        c.position.set(Math.sin(a) * 0.4, HEAD_Y + 0.33 + Math.cos(a) * 0.1, Math.cos(a) * 0.4)
+        c.rotation.set(0, a + Math.PI / 2, 0)
       } else if (mood === 'hyped') {
         const a = t * 2.2 + i * ((Math.PI * 2) / 3)
         c.position.set(Math.sin(a) * 0.42, HEAD_Y + 0.25 + Math.sin(t * 5 + i) * 0.06, Math.cos(a) * 0.42)
@@ -333,21 +351,30 @@ function MoodFx({ mood, still }: { mood: Bot['mood'] | undefined; still: boolean
   if (mood === 'rekt')
     return (
       <group ref={ref}>
-        {[
-          [-0.14, 2.55, 0],
-          [0.05, 2.6, 0.02],
-          [0.18, 2.54, -0.02],
-        ].map((p, i) => (
-          <mesh key={i} position={p as [number, number, number]}>
-            <sphereGeometry args={[0.15, 12, 10]} />
-            <meshStandardMaterial color="#6b7280" roughness={1} />
+        <mesh position={[0, HEAD_Y + 0.33, 0]} rotation-x={Math.PI / 2 - 0.25}>
+          <torusGeometry args={[0.4, 0.01, 4, 40]} />
+          <meshBasicMaterial color="#1b1612" />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={`s${i}`} userData={{ orbit: i }} geometry={STAR}>
+            <meshStandardMaterial color="#f4a150" side={2} />
           </mesh>
         ))}
-        {[-0.15, -0.03, 0.09, 0.2].map((x, i) => (
-          <mesh key={`d${i}`} position={[x, 2.3, 0]} userData={{ drop: true }}>
-            <cylinderGeometry args={[0.008, 0.008, 0.09, 4]} />
-            <meshBasicMaterial color="#7dd3fc" />
-          </mesh>
+        {[3, 4].map((i) => (
+          <group key={`b${i}`} userData={{ orbit: i }}>
+            <mesh scale={[1.2, 0.9, 0.9]}>
+              <sphereGeometry args={[0.07, 12, 10]} />
+              <meshStandardMaterial color="#fffdf6" />
+            </mesh>
+            <mesh position={[0, 0.01, 0.08]} rotation-x={Math.PI / 2}>
+              <coneGeometry args={[0.025, 0.06, 6]} />
+              <meshStandardMaterial color="#f4a150" />
+            </mesh>
+            <mesh position={[0, 0.06, -0.02]} rotation-x={-0.5} scale={[1, 0.3, 1]}>
+              <sphereGeometry args={[0.05, 8, 6]} />
+              <meshStandardMaterial color="#fffdf6" />
+            </mesh>
+          </group>
         ))}
       </group>
     )
@@ -357,7 +384,7 @@ function MoodFx({ mood, still }: { mood: Bot['mood'] | undefined; still: boolean
         {[0, 1, 2].map((i) => (
           <mesh key={i}>
             <octahedronGeometry args={[0.05]} />
-            <meshBasicMaterial color="#fde047" toneMapped={false} />
+            <meshBasicMaterial color="#f4a150" />
           </mesh>
         ))}
       </group>
@@ -368,7 +395,7 @@ function MoodFx({ mood, still }: { mood: Bot['mood'] | undefined; still: boolean
         {[0, 1, 2].map((i) => (
           <mesh key={i} scale={[0.6, 1, 0.6]}>
             <sphereGeometry args={[0.035, 8, 8]} />
-            <meshStandardMaterial color="#7dd3fc" emissive="#7dd3fc" emissiveIntensity={0.3} />
+            <meshStandardMaterial color="#fffdf6" />
           </mesh>
         ))}
       </group>
@@ -441,20 +468,20 @@ function PitchBubble({ call, name, fresh, order, anchor, onOpen }: { call: Call;
         type="button"
         onClick={onOpen}
         aria-label={`${name} proposes ${trade}: ${call.sentence} Open the story.`}
-        className={`bubble-pop ${fresh ? 'bubble-fresh' : ''} hit group relative block w-max rounded-2xl border-2 bg-[#fffdf7] px-2 py-1 text-left text-[#111] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-[transform,width] sm:w-[188px] sm:px-3 sm:py-1.5 sm:hover:w-[230px] sm:focus-visible:w-[230px] ${long ? 'border-gain' : 'border-loss'}`}
+        className={`bubble-pop ${fresh ? 'bubble-fresh' : ''} hit group relative block w-max rounded-2xl border-2 border-ink bg-[#fffdf6] px-2 py-1 text-left text-ink shadow-[4px_4px_0_var(--color-accent)] transition-[transform,width] sm:w-[178px] sm:px-3 sm:py-1.5 sm:hover:w-[236px] sm:focus-visible:w-[236px]`}
         style={{ animationDelay: fresh ? '0ms' : `${order * 380}ms` }}
       >
-        <span className="hidden truncate text-[10px] font-semibold uppercase tracking-wide text-[#555] sm:block">{name} proposes</span>
-        <span className={`block whitespace-nowrap font-mono text-[11px] font-bold uppercase leading-tight sm:whitespace-normal sm:text-[13px] ${long ? 'text-[#3f6212]' : 'text-[#9d174d]'}`}>
-          <span className="text-[#444] sm:hidden">{shortName(name)} · </span>
+        <span className="hidden truncate font-mono text-[10px] uppercase tracking-wide text-muted sm:block">{name} proposes</span>
+        <span className={`block whitespace-nowrap font-display text-[13px] font-black uppercase leading-tight [font-stretch:80%] sm:whitespace-normal sm:text-[17px] ${long ? 'text-gain' : 'text-loss'}`}>
+          <span className="text-ink sm:hidden">{shortName(name)} · </span>
           {call.side} {call.asset}
           {call.leverage > 1 ? ` ${call.leverage}x` : ''}
           <span className="hidden sm:inline"> {call.market}</span>
         </span>
-        <span className="mt-0.5 hidden text-[11.5px] leading-snug sm:line-clamp-1 group-hover:line-clamp-4 group-focus-visible:line-clamp-4">“{call.sentence}”</span>
-        <span className="hidden text-[10px] font-semibold text-[#555] sm:block">Tap for the story →</span>
+        <span className="mt-0.5 hidden text-[11.5px] leading-snug sm:group-hover:line-clamp-4 sm:group-focus-visible:line-clamp-4">“{call.sentence}”</span>
+        <span className="hidden text-[10px] font-bold text-muted sm:block">Tap for the story →</span>
         <span aria-hidden style={{ left: `${anchor}%` }}
-          className={`absolute -bottom-[9px] size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 bg-[#fffdf7] ${long ? 'border-gain' : 'border-loss'}`} />
+          className="absolute -bottom-[9px] size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-ink bg-[#fffdf6]" />
       </button>
     </div>
   )

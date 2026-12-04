@@ -6,10 +6,11 @@ import { useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import type { Call } from '@/lib/api-types'
 import { bubbleLevels, crowdSlots, POSTS, type BrokerSlot, type CameraView, type TickerItem } from '@/lib/floor'
-import { BigBoard, TickerTape, type BoardData } from './Boards'
+import { BigBoard, TickerTape } from './Boards'
 import { Broker3D, CAMERA_HOME, type Chatter } from './Broker3D'
 import { Crowd } from './Crowd'
 import { Hall } from './Hall'
+import { InkPrint } from './InkPrint'
 import { TradingPost } from './TradingPost'
 
 export type FloorProps = {
@@ -21,7 +22,6 @@ export type FloorProps = {
   chatter: Chatter | null
   fresh: Set<string>
   ticker: TickerItem[]
-  board: BoardData
   openByVenue: Record<string, number> | null
   me: string | undefined
   king: string | null
@@ -34,7 +34,7 @@ export type FloorProps = {
 }
 
 export default function FloorCanvas(p: FloorProps) {
-  const crowd = useMemo(() => crowdSlots(34, p.slots), [p.slots])
+  const crowd = useMemo(() => crowdSlots(p.compact ? 70 : 110, p.slots), [p.slots, p.compact])
   const levels = useMemo(() => bubbleLevels(p.slots.filter((s) => p.proposals.has(s.degen.label)).map((s) => ({ key: s.degen.label, x: s.x, z: s.z })), p.compact ? 6.5 : 3), [p.slots, p.proposals, p.compact])
   // Bubbles pop out left to right on first load.
   const order = useMemo(() => {
@@ -53,7 +53,8 @@ export default function FloorCanvas(p: FloorProps) {
     >
       <CameraRig view={p.view} still={p.still} />
       <Hall />
-      <BigBoard board={p.board} />
+      <InkPrint />
+      <BigBoard items={p.ticker} />
       <TickerTape items={p.ticker} still={p.still} />
       {Object.entries(POSTS).map(([id, post]) => (
         <TradingPost key={id} id={id} post={post} open={p.openByVenue ? (p.openByVenue[id] ?? 0) : null} />
@@ -91,6 +92,7 @@ export default function FloorCanvas(p: FloorProps) {
 function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
   const { camera, size } = useThree()
   const look = useRef<Vector3 | null>(null)
+  const shift = useRef(0)
   const pos = useMemo(() => new Vector3(), [])
   const lookTarget = useMemo(() => new Vector3(), [])
   useFrame(({ clock, pointer }, delta) => {
@@ -122,6 +124,14 @@ function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
     cam.position.lerp(pos, ease)
     look.current.lerp(lookTarget, ease)
     cam.lookAt(look.current)
+    // lens shift: slide the picture down without tilting the camera, so the floor fills
+    // the lower part of the screen under the landing's stock panel
+    shift.current += ((view.shift ?? 0) * (tall ? 1.3 : 1) - shift.current) * ease
+    if (Math.abs(shift.current) < 0.002) {
+      if (cam.view?.enabled) cam.clearViewOffset()
+    } else {
+      cam.setViewOffset(size.width, size.height, 0, -shift.current * size.height, size.width, size.height)
+    }
   })
   return null
 }

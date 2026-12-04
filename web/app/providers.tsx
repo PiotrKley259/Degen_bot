@@ -1,7 +1,7 @@
 'use client'
 
 import '@rainbow-me/rainbowkit/styles.css'
-import { connectorsForWallets, darkTheme, getDefaultConfig, RainbowKitProvider } from '@rainbow-me/rainbowkit'
+import { connectorsForWallets, lightTheme, getDefaultConfig, RainbowKitProvider } from '@rainbow-me/rainbowkit'
 import { injectedWallet } from '@rainbow-me/rainbowkit/wallets'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -25,7 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider theme={darkTheme({ accentColor: '#c9a45a', accentColorForeground: '#0c0a08', borderRadius: 'medium', fontStack: 'system' })} initialChain={sepolia} locale="en-US">
+        <RainbowKitProvider theme={lightTheme({ accentColor: '#0d0d0d', accentColorForeground: '#fffdf6', borderRadius: 'large', fontStack: 'system' })} initialChain={sepolia} locale="en-US">
           {children}
         </RainbowKitProvider>
       </QueryClientProvider>

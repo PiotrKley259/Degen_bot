@@ -83,10 +83,12 @@ export function crowdSlots(count: number, avoid: Vec2[], seed = 7): (Vec2 & { ph
   const rand = seeded(seed)
   const out: (Vec2 & { phase: number; scale: number })[] = []
   const blocked = [...avoid.map((p) => ({ ...p, r: 1.1 })), ...Object.values(POSTS).map((p) => ({ x: p.x, z: p.z, r: 1.9 }))]
+  // keep a lane open in front of each broker, so the crowd never hides one from the gallery
+  const inFront = (p: Vec2) => avoid.some((b) => Math.abs(p.x - b.x) < 0.95 && p.z > b.z && p.z < b.z + 4.5)
   for (let tries = 0; out.length < count && tries < count * 60; tries++) {
-    const p = { x: round(-11.5 + rand() * 23), z: round(-7.6 + rand() * 9.4) }
-    if (blocked.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r)) continue
-    if (out.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.85)) continue
+    const p = { x: round(-11.5 + rand() * 23), z: round(-7.6 + rand() * 12.6) }
+    if (blocked.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r) || inFront(p)) continue
+    if (out.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 0.82)) continue
     out.push({ ...p, phase: rand() * Math.PI * 2, scale: 0.92 + rand() * 0.16 })
   }
   return out
@@ -145,25 +147,27 @@ export function tickerItems(ranking: RankRow[], calls: Call[]): TickerItem[] {
   return [...bots, ...assets.values()]
 }
 
-/** How each persona dresses on the floor. Unknown personas get a plain grey jacket. */
+/** How each persona dresses on the floor. Every bot wears the amber ink, so bots stand out from the paper crowd. */
 export type Look = { jacket: string; accessory: 'headband' | 'plaster' | 'glasses' | 'bun' | 'visor' | 'none'; hair: string }
 const LOOKS: Record<string, Look> = {
-  train: { jacket: '#a3e635', accessory: 'headband', hair: '#3b2a1a' },
-  knife: { jacket: '#38bdf8', accessory: 'plaster', hair: '#5a3b22' },
-  ath: { jacket: '#f472b6', accessory: 'glasses', hair: '#1f1a17' },
-  moon: { jacket: '#facc15', accessory: 'bun', hair: '#c9c3d9' },
-  martingale: { jacket: '#fb923c', accessory: 'visor', hair: '#2b2b2b' },
+  train: { jacket: '#f4a150', accessory: 'headband', hair: '#1b1612' },
+  knife: { jacket: '#f4a150', accessory: 'plaster', hair: '#2a2420' },
+  ath: { jacket: '#f4a150', accessory: 'glasses', hair: '#1b1612' },
+  moon: { jacket: '#f4a150', accessory: 'bun', hair: '#efe6d4' },
+  martingale: { jacket: '#f4a150', accessory: 'visor', hair: '#1b1612' },
 }
-export const personaLook = (key: string): Look => LOOKS[key] ?? { jacket: '#9aa3ad', accessory: 'none', hair: '#3a3a3a' }
+export const personaLook = (key: string): Look => LOOKS[key] ?? { jacket: '#f4a150', accessory: 'none', hair: '#1b1612' }
 
-const SKIN = ['#f1c27d', '#c68642', '#ffdbac', '#8d5524', '#e0ac69', '#a0662f']
+// In the two-ink print every face is paper, as in the drawings the look comes from; light and shade do the rest.
+const SKIN = ['#f6ece0', '#efe2cf', '#f3e7d6', '#ebdcc6', '#f8f0e4', '#eee0cb']
 export const skinTone = (index: number) => SKIN[((index % SKIN.length) + SKIN.length) % SKIN.length]!
 
 /** Where the camera stands and what it looks at. `sweep`: drift along the line of brokers. */
-export type CameraView = { pos: [number, number, number]; look: [number, number, number]; sweep: boolean }
+/** pos and look in world units; shift slides the picture down by that share of the screen height. */
+export type CameraView = { pos: [number, number, number]; look: [number, number, number]; sweep: boolean; shift?: number }
 
 /** The gallery view of the whole floor, the home page. */
-export const HOME_VIEW: CameraView = { pos: [0, 5.4, 13.2], look: [0, 1.95, -1.8], sweep: true }
+export const HOME_VIEW: CameraView = { pos: [0, 5.6, 13.2], look: [0, 2.1, -2], sweep: true, shift: 0.23 }
 
 /**
  * Each page of the site has its own spot in the hall: the floor from the

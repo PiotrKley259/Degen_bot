@@ -34,7 +34,7 @@ export default function GraveyardPage() {
             const grave = board.data?.graveyard.find((g) => g.name === d.name || g.label === d.label)
             const epitaph = grave?.epitaph ?? parseInbox(d.ens.records['degen-inbox']).at(-1)?.text
             return (
-              <li key={d.name} className="flex flex-wrap items-start gap-4 rounded-card border border-line bg-panel p-4">
+              <li key={d.name} className="flex flex-wrap items-start gap-4 rounded-card border-2 border-ink bg-panel p-4 shadow-[4px_4px_0_var(--color-accent)]">
                 <Avatar persona={String(d.persona.key)} dead title={`${d.displayName} avatar`} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <h2 className="font-semibold">

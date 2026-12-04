@@ -22,10 +22,10 @@ export function MiniChart({ candles, entry, target, stop, label }: { candles: Ca
   )
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-28 w-full" role="img" aria-label={label}>
-      {line(target, '#a3e635', 'target')}
-      {line(entry, '#9aa3ad', 'entry')}
-      {line(stop, '#f472b6', 'stop')}
-      <path d={path} fill="none" stroke="#e8eaed" strokeWidth="1.5" />
+      {line(target, '#2a6b33', 'target')}
+      {line(entry, '#5b4a3a', 'entry')}
+      {line(stop, '#b3261e', 'stop')}
+      <path d={path} fill="none" stroke="#0d0d0d" strokeWidth="1.75" />
     </svg>
   )
 }

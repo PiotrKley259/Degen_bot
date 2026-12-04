@@ -84,7 +84,7 @@ const Counts = ({ call }: { call: Call }) => (
   </p>
 )
 
-function CallActions({ call }: { call: Call }) {
+export function CallActions({ call }: { call: Call }) {
   const signer = useSigner()
   const qc = useQueryClient()
   const amountId = useId()

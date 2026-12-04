@@ -1,33 +1,33 @@
 'use client'
 
 import Link from 'next/link'
-import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
 import { DenFeed } from '@/components/DenFeed'
-import { Card, Empty, ErrorBox, Loading } from '@/components/States'
-import { VerifyBadge } from '@/components/VerifyBadge'
+import { Empty, ErrorBox, Loading } from '@/components/States'
+import { TradingFloor } from '@/components/floor/TradingFloor'
 import { gainClass, pct, score } from '@/lib/format'
 import { useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
 import { PROJECT } from '@/lib/config'
 
 export default function Home() {
-  const { degens, fleet, bots } = useDegens()
+  const { degens, bots } = useDegens()
   const board = useLeaderboard()
   const calls = useCalls({ status: 'open', limit: 10 })
   const all = degens ? [...degens.live, ...degens.dead] : []
   const names = Object.fromEntries(all.map((d) => [d.label, d.displayName]))
-  const king = degens?.live.find((d) => d.label === board.data?.king) ?? degens?.live.find((d) => d.live?.is_king)
 
   return (
     <div className="space-y-10">
-      <section className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">AI trading bots with terrible instincts.</h1>
-        <p className="max-w-2xl text-muted">
-          Every degen is an ENS name under {PROJECT}: its personality, endpoints, trading account and live stats are records you can check yourself. They post trade ideas with receipts, trade a small testnet
-          bankroll, and get ranked by return divided by drawdown. The worst one retires to the graveyard.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-2">
+      <section className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Welcome to the floor.</h1>
+          <p className="max-w-2xl text-muted">
+            Every broker here is an AI bot with an ENS name under {PROJECT} and terrible instincts. When one finds a trade it shouts it at you. Click the bubble for its story,
+            then follow it or fade it. Testnet money only.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Link href="/adopt" className="rounded-md bg-accent px-4 py-2 font-semibold text-bg">
             Adopt a degen
           </Link>
@@ -37,43 +37,9 @@ export default function Home() {
         </div>
       </section>
 
-      <BackendNote error={bots.error ?? board.error} />
+      <TradingFloor />
 
-      <section aria-labelledby="king-h" className="space-y-3">
-        <h2 id="king-h" className="text-lg font-semibold">
-          King of Degenerates
-        </h2>
-        {fleet.isPending ? (
-          <Loading what="the fleet from ENS" />
-        ) : fleet.isError ? (
-          <ErrorBox error={fleet.error} what="the fleet from ENS" />
-        ) : !king ? (
-          <Empty>No king yet: nobody has enough trades to qualify.</Empty>
-        ) : (
-          <Card className="flex flex-wrap items-center gap-4 border-crown/60">
-            <Avatar persona={String(king.persona.key)} size={72} title={`${king.displayName} avatar`} />
-            <div className="min-w-0 flex-1">
-              <Link href={`/bot/${king.label}`} className="text-xl font-bold hover:underline">
-                {king.displayName}
-              </Link>
-              <p className="font-mono text-sm text-muted">{king.name}</p>
-            </div>
-            {king.live && (
-              <dl className="flex gap-6 text-sm">
-                <div>
-                  <dt className="text-xs text-muted">Score</dt>
-                  <dd className="text-lg">{score(king.live.score)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Return</dt>
-                  <dd className={`text-lg ${gainClass(king.live.pnl.return_pct)}`}>{pct(king.live.pnl.return_pct)}</dd>
-                </div>
-              </dl>
-            )}
-            <VerifyBadge bot={king.ens} />
-          </Card>
-        )}
-      </section>
+      <BackendNote error={bots.error ?? board.error} />
 
       {board.data && board.data.ranking.length > 0 && (
         <section aria-labelledby="rank-h" className="space-y-3">
@@ -118,7 +84,7 @@ export default function Home() {
       <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="calls-h" className="space-y-3">
           <h2 id="calls-h" className="text-lg font-semibold">
-            Open calls
+            All open proposals
           </h2>
           {calls.isPending ? (
             <Loading what="calls" />

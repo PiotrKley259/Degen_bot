@@ -97,12 +97,12 @@ export function Broker3D({ slot, call, labels, fresh, order, mine, king, overlay
           <div style={{ transform: labels.tag.overhead ? `translate(-${labels.tag.anchor}%, -100%)` : 'translate(-50%, -50%)' }}>
             <Link
               href={`/bot/${d.label}`}
-              className={`hit relative flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-[13px] leading-[1.4] font-bold ${hover ? 'bg-ink text-white' : 'bg-panel text-ink'}`}
+              className={`hit relative flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-ink px-2 py-0.5 text-[15px] leading-[1.25] font-bold ${hover ? 'bg-ink text-white' : 'bg-panel text-ink'}`}
               style={{ boxShadow: `2px 2px 0 ${slot.color}`, maxWidth: labels.tag.right - labels.tag.left - 4 }}
             >
               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: slot.color }} />
               <span className="truncate">{d.displayName}</span>
-              {mine && <span className="rounded bg-accent px-1 text-[10px] text-white">yours</span>}
+              {mine && <span className="rounded bg-accent px-1 text-[12px] text-white">yours</span>}
             </Link>
           </div>
         </Html>
@@ -151,14 +151,14 @@ function PitchBubble({ call, name, color, fresh, order, anchor, width, onOpen }:
         className={`bubble-pop ${fresh ? 'bubble-fresh' : ''} hit relative block w-max rounded-2xl border-2 border-ink bg-white px-2 py-1 text-left text-ink sm:px-3 sm:py-1.5`}
         style={{ animationDelay: fresh ? '0ms' : `${order * 380}ms`, boxShadow: `4px 4px 0 ${color}`, maxWidth: width }}
       >
-        <span className="hidden truncate font-mono text-[10px] uppercase tracking-wide text-muted sm:block">{name} proposes</span>
-        <span className={`block truncate font-display text-[15px] font-black uppercase leading-tight sm:whitespace-normal sm:text-[19px] ${long ? 'text-gain' : 'text-loss'}`}>
+        <span className="hidden truncate font-mono text-[11px] uppercase leading-tight tracking-wide text-muted sm:block">{name} proposes</span>
+        <span className={`block truncate font-display text-[15px] font-black uppercase leading-tight sm:whitespace-normal sm:text-[20px] ${long ? 'text-gain' : 'text-loss'}`}>
           <span className="text-ink sm:hidden">{name} · </span>
           {call.side} {call.asset}
           {call.leverage > 1 ? ` ${call.leverage}x` : ''}
           <span className="hidden sm:inline"> {call.market}</span>
         </span>
-        <span className="hidden text-[12px] font-bold leading-tight text-muted sm:block">Tap for the story →</span>
+        <span className="hidden text-[13px] font-bold leading-tight text-muted sm:block">Tap for the story →</span>
         <span aria-hidden style={{ left: `${anchor}%` }} className="absolute -bottom-[9px] size-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-ink bg-white" />
       </button>
     </div>

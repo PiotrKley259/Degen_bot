@@ -26,12 +26,15 @@
   --font-display: var(--font-barlow-condensed), 'Arial Narrow', ui-sans-serif, sans-serif;
   --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-led: 'VT323', ui-monospace, monospace;
-  /* Barlow Condensed is narrow: a line holds more of it, so the small steps of the type scale sit
-     a little higher than the defaults and stay easy to read. */
-  --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --text-base: 1.0625rem;
-  --text-lg: 1.1875rem;
+  /* Barlow Condensed is narrow: a line holds more of it and it reads smaller than a face of
+     normal width, so the whole type scale sits about a fifth higher than the defaults. */
+  --text-xs: 0.9375rem;
+  --text-sm: 1.0625rem;
+  --text-base: 1.1875rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.8125rem;
+  --text-3xl: 2.125rem;
   --radius-card: 1.1rem;
 }
 
@@ -168,7 +171,7 @@
   .btn-sm {
     min-height: 2.75rem;
     padding: 0 0.95rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
   /* A card that links somewhere lifts 2px. */
   .card-lift {
@@ -290,7 +293,7 @@ main:has(.floor-spacer) > * > :not(.floor-spacer),
   .kicker {
     font-family: var(--font-mono);
     font-weight: 500;
-    font-size: 0.8rem;
+    font-size: 0.9rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }

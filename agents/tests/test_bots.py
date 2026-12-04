@@ -5,16 +5,21 @@ import random
 import pytest
 
 from agents.bots import CAST, PERSONAS, persona_for
-from agents.bots.base import BotView
+from agents.bots.base import BotView, Idea
 from agents.bots.voice import (
+    REACTIONS,
     STYLE,
+    call_messages,
     character,
     clean,
     confident,
     one_sided,
     proposes,
     scripted_line,
+    scripted_reaction,
+    turn,
 )
+from agents.engine import numbers_ok
 from agents.repo import CallRow
 from agents.tests.market_helpers import market, put
 
@@ -169,11 +174,23 @@ def test_scripted_lines_follow_the_voice_rules(key):
     persona = persona_for(key)
     state = market(NOW, {"BTC": (60500, 5, 60000), "ETH": (1500, -7, 2500)})
     idea = persona.look(view(state))
-    lines = [*persona.scripted_lines(), persona.scripted_call(idea, 1234.5)]
-    assert len(persona.scripted_lines()) >= 3
+    calls = persona.scripted_calls(idea, 1234.5)
+    lines = [*persona.scripted_lines(), *calls]
+    assert len(persona.scripted_lines()) >= 6 and len(calls) >= 4
+    assert len(set(lines)) == len(lines)
     for line in lines:
         assert clean(line) == line and len(line) <= 220
         assert confident(line) and proposes(line)
+    for line in calls:
+        # Every wording names the asset, the price and the side, and only numbers of the idea.
+        assert idea.asset in line and "1234.5" in line and one_sided(line, idea.side)
+        assert numbers_ok(line, f"1234.5 {idea.leverage:g} {idea.bet_usd:g}")
+    # A bot moves through its wordings one by one and starts again after the last.
+    said = [persona.scripted_call(idea, 1234.5, turn) for turn in range(len(calls) + 1)]
+    assert said[:-1] == calls and said[-1] == calls[0]
+    assert [scripted_line(persona, "hello", turn) for turn in range(6)] == (
+        persona.scripted_lines()[:6]
+    )
     assert scripted_line(persona, "hello") == scripted_line(persona, "hello")
     assert scripted_line(persona, "hello") in persona.scripted_lines()
 
@@ -256,3 +273,33 @@ def test_an_owners_character_is_tidied_and_held_to_the_house_rules():
     assert "Buys whatever has fallen furthest below its 30-day high." in persona.voice
     assert "Knife Catcher Kevin" in persona_for("knife").voice  # the house voice is unchanged
     assert all(cls.summary.endswith(".") for cls in PERSONAS.values())
+
+
+def test_fixed_reactions_differ_between_bots_and_between_turns():
+    for stance, wordings in REACTIONS.items():
+        assert len(wordings) >= 5 and len(set(wordings)) == len(wordings)
+        for text in wordings:
+            line = text.format(sender="Top Signal Tina")
+            assert clean(line) == line and confident(line) and proposes(line)
+        # One bot, five reactions in a row: five different lines.
+        mine = [scripted_reaction(stance, "Tina", turn("kevin", n)) for n in range(5)]
+        assert len(set(mine)) == 5
+        # Three bots answering the same call never share a line, wherever each one starts.
+        thread: list[str] = []
+        for label in ("chad", "dave", "kevin"):
+            thread.append(scripted_reaction(stance, "Tina", turn(label, 0), set(thread)))
+        assert len(set(thread)) == 3
+    assert turn("chad", 0) != turn("dave", 0) and turn("chad", 1) == turn("chad", 0) + 1
+
+
+def test_a_pitch_prompt_changes_its_angle_and_bans_earlier_openings():
+    persona = persona_for("train")
+    idea = Idea("ETH", "long", 3, 4.0, 2.0, 25, ["ETH is up 5.1% in 24 hours."])
+    systems = [call_messages(persona, idea, 2000, n)[0]["content"] for n in range(7)]
+    assert len(set(systems[:6])) == 6 and systems[6] == systems[0]
+    assert all("Pitch your new trade idea" in text and "open differently" not in text
+               for text in systems)  # fmt: skip
+    earlier = ["Bro, listen up! Buy ETH at 1990.", "Bro, listen up, ETH again.", "Yo, bro! Long."]
+    system, user = (m["content"] for m in call_messages(persona, idea, 2000, 0, earlier))
+    assert 'already opened with "Bro, listen up" or "Yo, bro! Long"' in system
+    assert "1990" not in system + user  # an old price cannot leak into the new pitch

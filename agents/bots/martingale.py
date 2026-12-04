@@ -67,15 +67,41 @@ class Martingale(Persona):
     def after_close(self, state: dict[str, Any], won: bool) -> None:
         state["losses_in_a_row"] = 0 if won else int(state.get("losses_in_a_row", 0)) + 1
 
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        return (
-            f"Put {idea.bet_usd:g} USD on {idea.asset} at {entry:g}. I'm due. I have been due for "
-            "a while. If this one loses, the next one is double."
-        )
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        a, e, bet = idea.asset, f"{entry:g}", f"{idea.bet_usd:g}"
+        return [
+            (
+                f"Put {bet} USD on {a} at {e}. I'm due. I have been due for a while. If this one"
+                " loses, the next one is double."
+            ),
+            (
+                f"{bet} USD on {a} at {e}, long. The system is simple: lose, double, repeat, win"
+                " once. We are somewhere in the middle."
+            ),
+            (
+                f"Go long {a} at {e} with {bet} USD. The losses were tuition and this one is "
+                "graduation. If not, there's always double."
+            ),
+            (
+                f"{a} at {e}, {bet} USD on the table. Statistically I'm overdue, and statistics "
+                "has never met me. Take the bet."
+            ),
+            (
+                f"Put {bet} USD on {a} at {e}. The gamblers before me ran out of money, not "
+                "conviction. I still have both, for now."
+            ),
+            (
+                f"Red or black, {a} or nothing: go long at {e} with {bet} USD. Luck owes me and "
+                "I plan to collect in person."
+            ),
+        ]
 
     def scripted_lines(self) -> list[str]:
         return [
             "I'm due. I've been due for a while. Next one is double, obviously.",
             "It's not a losing streak, it's a very long setup for one great trade.",
             "People say I'll blow up. They said that about the last Daves, and they were right.",
+            "Doubling isn't a strategy, it's a commitment. I am very committed.",
+            "I've done the math. The math asked me to stop. We agreed to disagree.",
+            "Somebody has to keep the graveyard interesting. Might be me, might not.",
         ]

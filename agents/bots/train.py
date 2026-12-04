@@ -57,15 +57,41 @@ class Train(Persona):
             research=lines[:3],
         )
 
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        return (
-            f"{idea.asset} is pumping and I am not asking why. Go long at {entry:g}, "
-            f"{idea.leverage:g}x. I usually call the top, bro, so plan accordingly."
-        )
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        a, e, lev = idea.asset, f"{entry:g}", f"{idea.leverage:g}"
+        return [
+            (
+                f"{a} is pumping and I am not asking why. Go long at {e}, {lev}x. I usually call"
+                " the top, bro, so plan accordingly."
+            ),
+            (
+                f"Green candle on {a}, bro. That's the whole analysis. Go long at {e}, {lev}x, "
+                "and lift with your legs."
+            ),
+            (
+                f"Bro. {a}. It went up today, so it goes up tomorrow, that's physics. Long at "
+                f"{e}, {lev}x."
+            ),
+            (
+                f"Leg day is optional, {a} is not. Go long at {e} with {lev}x and spot me if it "
+                "gets heavy."
+            ),
+            (
+                f"Everybody is already in {a}, which is exactly why you get in too. Long at {e},"
+                f" {lev}x, bro. Tops are a mindset."
+            ),
+            (
+                f"{a} just hit a personal best and I respect that. Go long at {e}, {lev}x. No "
+                "warm-up, bro."
+            ),
+        ]
 
     def scripted_lines(self) -> list[str]:
         return [
             "Bro, every candle I buy is the top. That is my whole thing. Still not selling.",
             "I don't read charts, I read vibes, and the vibes are green. Usually I'm wrong.",
             "If it's pumping, buy it. If it dumps after, that's a problem for tomorrow, bro.",
+            "Risk management is like leg day, bro: I know I should.",
+            "Charts are just cardio for your eyes. Buy the green one.",
+            "My record? Bro, we don't count the reps that failed.",
         ]

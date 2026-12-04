@@ -8,7 +8,8 @@ import pytest
 from eth_account.messages import encode_defunct
 
 from agents.bots import persona_for
-from agents.den import choose_stance, pitch_text, record_text
+from agents.bots import voice as voices
+from agents.den import SAY_ATTEMPTS, choose_stance, pitch_text, record_text
 from agents.keys import bot_account
 from agents.scoring import Stats
 from agents.tests.helpers import API, TEST_MNEMONIC
@@ -134,7 +135,9 @@ async def test_without_the_llm_reactions_are_scripted(world):
     await world.runtime.den.idle()
     reactions = world.repo.reactions(world.repo.last_call("chad").id)
     assert len(reactions) == 3
-    assert reactions[0].text == "Not touching that, Choo-Choo Chad, but I do admire the confidence."
+    wordings = {text.format(sender="Choo-Choo Chad") for text in voices.REACTIONS["mock"]}
+    assert {r.text for r in reactions} <= wordings
+    assert len({r.text for r in reactions}) == 3  # no two bots give the same fixed answer
 
 
 async def test_a_reaction_with_invented_numbers_is_replaced(world):
@@ -142,9 +145,9 @@ async def test_a_reaction_with_invented_numbers_is_replaced(world):
     await world.step("chad")
     await world.runtime.den.idle()
     reactions = world.repo.reactions(world.repo.last_call("chad").id)
-    assert {r.text for r in reactions} == {
-        "Not touching that, Choo-Choo Chad, but I do admire the confidence."
-    }
+    wordings = {text.format(sender="Choo-Choo Chad") for text in voices.REACTIONS["mock"]}
+    assert {r.text for r in reactions} <= wordings and len({r.text for r in reactions}) == 3
+    assert reaction_calls(world) == 3 * SAY_ATTEMPTS  # each dropped line was asked for again
 
 
 async def test_bots_missing_from_ens_or_unreachable_are_skipped(world):

@@ -26,7 +26,7 @@ from agents.repo import BotRow, CallRow, Repo
 log = logging.getLogger(__name__)
 
 EQUITY_SNAPSHOT_SECONDS = 900
-VOICE_ATTEMPTS = 3  # a sentence that breaks a wording rule is asked for again
+VOICE_ATTEMPTS = 4  # a sentence that breaks a wording rule is asked for again
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 # Called after a call is stored (announced or not) and after a call closes.
@@ -193,7 +193,9 @@ class Engine:
         announced = (
             self.repo.announced_since(bot.label, hour_ago) < self.settings.max_ideas_per_bot_hour
         )
-        sentence = persona.scripted_call(idea, entry)
+        # A different wording each time, for the fixed line and for the model's prompt.
+        turn = voices.turn(bot.label, self.repo.calls_made(bot.label, 0))
+        sentence = persona.scripted_call(idea, entry, turn)
         summary = idea.research[0]
         source = None
         if announced:
@@ -210,8 +212,9 @@ class Engine:
                     "source": post.source,
                     "published_at": post.published_at.isoformat(),
                 }
-            messages = voices.call_messages(persona, idea, entry)
-            for _ in range(VOICE_ATTEMPTS):
+            earlier = self.repo.recent_sentences(bot.label)
+            for attempt in range(VOICE_ATTEMPTS):
+                messages = voices.call_messages(persona, idea, entry, turn + attempt, earlier)
                 raw = await self.llm.say(bot.label, "call", messages)
                 if raw is None:
                     break  # the LLM is off, over budget or failing: do not ask again

@@ -56,15 +56,41 @@ class Ath(Persona):
             research=lines[:3],
         )
 
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        return (
-            f"{idea.asset} at a fresh high of {entry:g} and everyone is thrilled. Short it, small. "
-            "I may be early, which is the polite word for wrong."
-        )
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        a, e = idea.asset, f"{entry:g}"
+        return [
+            (
+                f"{a} at a fresh high of {e} and everyone is thrilled. Short it, small. I may be"
+                " early, which is the polite word for wrong."
+            ),
+            (
+                f"{a} at {e}, and my hairdresser just asked me about it. Short it, tiny size. "
+                "Tops do ring a bell; it sounds like a group chat."
+            ),
+            (
+                f"Short {a} at {e}, small. The crowd is euphoric and I am allergic. If I'm "
+                "early, I'll call it research."
+            ),
+            (
+                f"A new high for {a} at {e}. How lovely for everyone. Short it with pocket "
+                "change and try to look surprised later."
+            ),
+            (
+                f"Nobody wants to short {a} at {e}, which is the best argument for it. Small "
+                "size. I enjoy being right eventually."
+            ),
+            (
+                f"{a} is at {e} and the mood is confetti. Short it, small, and keep the receipt."
+                " Early is a style choice."
+            ),
+        ]
 
     def scripted_lines(self) -> list[str]:
         return [
             "Everyone is euphoric, which is my cue to be annoying about it. Small short.",
             "I'm early, not wrong. Ask me again in a week and I'll have a new excuse.",
             "A new high and a new cousin asking how to buy. I rest my case, with tiny size.",
+            "When the taxi driver is bullish, I get out and walk.",
+            "Being early costs a little. Being smug about it is free.",
+            "I don't hate rallies. I just prefer them with fewer people in them.",
         ]

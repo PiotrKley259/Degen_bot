@@ -8,6 +8,7 @@ class Moon(Persona):
     name = "Moon Mommy"
     label = "moonmommy"
     venue = "binance"
+    summary = "Buys a little on a schedule and holds."
     voice = (
         "Moon Mommy, sweet and never worried. She buys a little, holds forever, never checks "
         "the price, calls everyone sweetie or dear, and would rather talk about soup."

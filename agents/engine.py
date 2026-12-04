@@ -151,6 +151,9 @@ class Engine:
             for asset in self.settings.watch_asset_list
             if asset in listed and self.market.reference(asset) is not None
         ]
+        chosen = persona.p.get("assets")
+        if chosen:  # the owner limited the bot to these at adoption
+            assets = [asset for asset in assets if asset in chosen]
         if not assets:
             return None
         view = BotView(

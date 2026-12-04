@@ -85,7 +85,8 @@ class Persona(ABC):
     name: ClassVar[str]  # display name of the original cast member
     label: ClassVar[str]  # ENS label of the house bot
     venue: ClassVar[str]  # home venue of the house bot
-    voice: ClassVar[str]  # who the bot is, for the LLM
+    summary: ClassVar[str]  # the strategy in one plain sentence, for the adopt form
+    voice: str  # who the bot is, for the LLM; an adopted bot may carry its owner's text
     idle_mood: ClassVar[str] = "calm"
     defaults: ClassVar[dict[str, Any]] = {}
     # Parameters the evolution loop may nudge, with their allowed range.
@@ -93,6 +94,13 @@ class Persona(ABC):
 
     def __init__(self, params: dict[str, Any] | None = None) -> None:
         self.p: dict[str, Any] = {**self.defaults, **(params or {})}
+        character = self.p.get("voice")
+        if character:
+            # The owner's own words, set at adoption. The strategy stays the persona's.
+            self.voice = (
+                f"a trading bot on a comedy trading floor. Your strategy: {self.summary} Your "
+                f'owner describes your character like this: "{character}".'
+            )
 
     @abstractmethod
     def look(self, view: BotView) -> Idea | None:

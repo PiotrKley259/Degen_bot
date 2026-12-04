@@ -96,6 +96,7 @@ class Signer:
         bankroll_usd: float = 250,
         max_bet_usd: float = 25,
         mode: str = "ask_first",
+        **own: Any,  # display_name, voice, assets: signed as AdoptCustom
     ) -> dict[str, Any]:
         message = {
             "label": label,
@@ -105,14 +106,26 @@ class Signer:
             "maxBetCents": cents(max_bet_usd),
             "mode": mode,
         }
+        primary_type = "Adopt"
+        if own:
+            primary_type = "AdoptCustom"
+            message |= {
+                "displayName": own.get("display_name") or "",
+                "voice": own.get("voice") or "",
+                "assets": ",".join(own.get("assets") or []),
+            }
         return {
             "user": self.address,
-            "auth": self.auth("Adopt", message),
+            "auth": self.auth(primary_type, message),
             "label": label,
             "persona": persona,
             "venue": venue,
             "limits": {"bankroll_usd": bankroll_usd, "max_bet_usd": max_bet_usd, "mode": mode},
+            **own,
         }
+
+    def retire(self, label: str, issued_at: int | None = None) -> dict[str, Any]:
+        return {"user": self.address, "auth": self.auth("Retire", {"label": label}, issued_at)}
 
     def link_derive(
         self, bot: str, wallet: str, subaccount_id: int, issued_at=None

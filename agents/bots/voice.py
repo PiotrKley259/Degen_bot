@@ -84,6 +84,23 @@ def usable(text: str) -> str | None:
     return None
 
 
+UNFIT = re.compile(r"\b(?:sex\w*|porn\w*|nude\w*|nsfw|fuck\w*|rape\w*)\b", re.IGNORECASE)
+
+
+def character(text: str) -> str:
+    """An owner's description of their bot, tidied for the prompt and for ENS. Raises
+    ValueError when it breaks a house rule that can be checked by pattern; the rules in
+    STYLE come after it in the prompt and win over whatever it says."""
+    line = " ".join(text.split()).replace('"', "'")
+    if len(line) < 3:
+        raise ValueError("The character description is too short.")
+    if BANNED.search(line):
+        raise ValueError("A bot may not promise or guarantee profit.")
+    if UNFIT.search(line):
+        raise ValueError("Keep the character description free of sexual content and swearing.")
+    return line
+
+
 def clean(text: str | None) -> str | None:
     """Model output made safe to show, or None if it must not be shown."""
     if not text:

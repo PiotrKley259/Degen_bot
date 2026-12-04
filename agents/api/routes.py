@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.responses import JSONResponse
 
 from agents.api import auth
@@ -24,6 +24,9 @@ from agents.api.models import (
     LeaderboardResponse,
     LinkBinanceRequest,
     LinkDeriveRequest,
+    OptionsResponse,
+    RetireRequest,
+    RetireResponse,
     VenueLink,
 )
 from agents.backend.base import Backend
@@ -74,8 +77,27 @@ async def list_bots(
 
 @router.post("/bots", response_model=AdoptResponse, tags=["bots"])
 async def adopt(req: AdoptRequest, backend: BackendDep, verifier: VerifierDep) -> AdoptResponse:
-    verifier.verify("Adopt", auth.adopt_message(req), req.user, req.auth)
+    primary_type, message = auth.adopt_message(req)
+    verifier.verify(primary_type, message, req.user, req.auth)
     return await backend.adopt(req)
+
+
+@router.post("/bots/{label}/retire", response_model=RetireResponse, tags=["bots"])
+async def retire(
+    label: Annotated[str, Path(pattern=LABEL_PATTERN)],
+    req: RetireRequest,
+    backend: BackendDep,
+    verifier: VerifierDep,
+) -> RetireResponse:
+    """The owner sends their own bot to the graveyard."""
+    verifier.verify("Retire", auth.retire_message(label, req), req.user, req.auth)
+    return await backend.retire(label, req)
+
+
+@router.get("/options", response_model=OptionsResponse, tags=["bots"])
+async def options(backend: BackendDep) -> OptionsResponse:
+    """What the adopt form may offer: personalities, assets per venue and the caps."""
+    return await backend.options()
 
 
 @router.get("/leaderboard", response_model=LeaderboardResponse, tags=["bots"])

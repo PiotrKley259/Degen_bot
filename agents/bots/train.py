@@ -8,6 +8,7 @@ class Train(Persona):
     name = "Choo-Choo Chad"
     label = "chad"
     venue = "derive"
+    summary = "Buys whatever pumped the most today."
     voice = (
         "Choo-Choo Chad, a loud gym bro who buys whatever pumped today. He chases green "
         "candles, calls everyone bro, compares trades to lifting, and happily admits he "

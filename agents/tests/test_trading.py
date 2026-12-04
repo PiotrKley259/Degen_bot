@@ -1,6 +1,8 @@
 """Linking a venue account and trading from calls, through the HTTP API.
 The venue itself is faked; agents/tests/test_venues.py covers the real clients."""
 
+from dataclasses import replace
+
 import pytest
 
 from agents.bots import persona_for
@@ -161,6 +163,7 @@ async def test_linking_binance_stores_the_key_sealed(desk):
     API.check("venue.post.response", body)
     assert (body["status"], body["can_trade"], body["session_key"]) == ("linked", True, None)
     assert API_SECRET not in response.text and API_KEY not in response.text
+    assert not desk.repo.store.one("SELECT * FROM binance_accounts")
 
     bots = (await desk.api.get("/bots", params={"owner": desk.alice.address})).json()["bots"]
     assert {bot["label"]: bot["linked"] for bot in bots} == {"wanda": True, "dora": False}
@@ -379,3 +382,61 @@ async def test_a_retiring_bot_closes_its_real_orders_and_forgets_the_account(des
     assert desk.repo.bot("wanda").status == "dead" and not desk.repo.bot("wanda").linked
     assert desk.repo.call(call_id).status == "open"  # Dave's call is his own business
     assert desk.repo.exposure(desk.alice.address) == 0
+
+
+async def test_remember_recheck_reuse_and_forget_binance(desk, bob):
+    async def manage(op, bot="wanda", signer=None, key="", secret=""):
+        signer = signer or desk.alice
+        fields = {"operation": op, "bot": bot, "apiKey": key}
+        proof = signer.auth("BinanceAccount", fields, desk.issued())
+        return await desk.api.post(
+            "/venues/binance/account",
+            json={
+                "user": signer.address,
+                "auth": proof,
+                "operation": op,
+                "bot": bot,
+                "api_key": key,
+                "api_secret": secret,
+            },
+        )
+
+    assert (await manage("use remembered account")).status_code == 404
+    assert (await manage("connect and remember", key=API_KEY, secret=API_SECRET)).json()[
+        "connected"
+    ]
+    row = desk.repo.store.one("SELECT * FROM binance_accounts")
+    assert API_KEY not in str(tuple(row)) and API_SECRET not in str(tuple(row))
+    assert (await manage("remember linked account", signer=bob)).status_code == 403
+    assert (await manage("forget remembered account", signer=bob)).status_code == 200
+    assert (await manage("check connection")).json()["connected"]
+    desk.repo.add_bot(
+        replace(
+            desk.repo.bot("wanda"), label="nextbot", index=77, address=f"0x{77:040x}", linked=False
+        )
+    )
+    desk.venue.error = "Demo key expired"
+    denied = (await manage("use remembered account", "nextbot")).json()
+    assert not denied["connected"] and "expired" in denied["message"]
+    assert not desk.repo.bot("nextbot").linked
+    desk.venue.error = None
+    assert (await manage("use remembered account", "nextbot")).json()["connected"]
+    assert (await manage("forget remembered account")).status_code == 200
+    assert not desk.repo.store.one("SELECT * FROM binance_accounts")
+    assert desk.repo.link("wanda") and desk.repo.bot("wanda").linked
+    assert (await manage("remember linked account")).json()["connected"]
+    assert desk.repo.store.one("SELECT * FROM binance_accounts")
+
+
+async def test_remember_requires_explicit_signature_and_valid_key(desk):
+    body = desk.alice.link_binance("wanda", API_KEY, API_SECRET)
+    body["operation"] = "connect and remember"
+    res = await desk.api.post("/venues/binance/account", json=body)
+    assert res.status_code == 401
+    fields = {"bot": "wanda", "operation": body["operation"], "apiKey": API_KEY}
+    body["auth"] = desk.alice.auth("BinanceAccount", fields, desk.issued())
+    desk.venue.error = "Spot account check failed"
+    result = await desk.api.post("/venues/binance/account", json=body)
+    assert result.status_code == 200 and not result.json()["connected"]
+    assert not desk.repo.link("wanda")
+    assert not desk.repo.store.one("SELECT * FROM binance_accounts")

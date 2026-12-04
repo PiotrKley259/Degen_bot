@@ -20,6 +20,12 @@ export const TYPES = {
     { name: 'subaccountId', type: 'uint256' },
     { name: 'issuedAt', type: 'uint256' },
   ],
+  BinanceAccount: [
+    { name: 'bot', type: 'string' },
+    { name: 'operation', type: 'string' },
+    { name: 'apiKey', type: 'string' },
+    { name: 'issuedAt', type: 'uint256' },
+  ],
   LinkBinance: [
     { name: 'bot', type: 'string' },
     { name: 'apiKey', type: 'string' },

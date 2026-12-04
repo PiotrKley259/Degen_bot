@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import httpx2 as httpx
 
 from agents.api.errors import ApiError, not_found
+from agents.api.models import BinanceAccountRequest, BinanceAccountResponse
 from agents.config import Settings
 from agents.keys import bot_account
 from agents.repo import BotRow, CallRow, Repo
@@ -130,15 +131,20 @@ class Trader:
             raise ApiError(503, "not_ready", "The server has no BOT_MNEMONIC; linking is off.")
         return bot
 
-    def _finish_link(self, bot: BotRow, venue: Venue, access: Access, **link) -> LinkResult:
+    def _finish_link(
+        self, bot: BotRow, venue: Venue, access: Access, *, remember=False, **link
+    ) -> LinkResult:
         session_key = bot.address if bot.venue == "derive" else None
         if not access.can_trade or access.can_withdraw:
             return LinkResult("rejected", session_key, access)
         now = int(self._clock())
-        self.repo.save_link(
-            bot.label, bot.venue, bot.owner, now, can_withdraw=access.can_withdraw, **link
-        )
-        self.repo.update_bot(bot.label, linked=True, updated_at=now)
+        with self.repo.store.transaction():
+            self.repo.save_link(
+                bot.label, bot.venue, bot.owner, now, can_withdraw=access.can_withdraw, **link
+            )
+            self.repo.update_bot(bot.label, linked=True, updated_at=now)
+            if remember:
+                self._remember_binance(bot.owner, link)
         self._venues[bot.label] = venue
         log.info("%s linked to a %s account", bot.label, bot.venue)
         return LinkResult("linked", session_key, access)
@@ -162,20 +168,135 @@ class Trader:
             return LinkResult("rejected", bot.address, Access(False, None, str(exc)))
         return self._finish_link(bot, venue, access, wallet=wallet, subaccount_id=subaccount_id)
 
-    async def link_binance(self, label: str, user: str, api_key: str, api_secret: str):
+    async def link_binance(
+        self, label: str, user: str, api_key: str, api_secret: str, *, remember=False
+    ):
         bot = self._owned(label, user, "binance")
         venue = self._binance(api_key, api_secret)
         try:
             access = await venue.access()
         except VenueError as exc:
             return LinkResult("rejected", None, Access(False, None, str(exc)))
+        bot = self._owned(label, user, "binance")
+        if self.repo.open_actions_of(label):
+            old = self.repo.link(label)
+            if old and self._vault.open(old["api_key_sealed"]) != api_key:
+                raise ApiError(
+                    409, "open_orders", "Close this bot's open orders before switching keys."
+                )
         return self._finish_link(
             bot,
             venue,
             access,
+            remember=remember,
             api_key_sealed=self._vault.seal(api_key),
             api_secret_sealed=self._vault.seal(api_secret),
         )
+
+    def _remember_binance(self, user: str, link) -> None:
+        self.repo.store.execute(
+            "INSERT OR REPLACE INTO binance_accounts "
+            "(owner,spot_url,futures_url,api_key_sealed,api_secret_sealed) VALUES(?,?,?,?,?)",
+            (
+                user,
+                self.settings.binance_spot_base_url,
+                self.settings.binance_futures_base_url,
+                link["api_key_sealed"],
+                link["api_secret_sealed"],
+            ),
+        )
+
+    async def manage_binance_account(self, req: BinanceAccountRequest) -> BinanceAccountResponse:
+        op = req.operation
+        if op == "connect and remember":
+            if min(len(req.api_key), len(req.api_secret)) < 16:
+                raise ApiError(422, "invalid_request", "Enter a Demo API key and secret.")
+            result = await self.link_binance(
+                req.bot, req.user, req.api_key, req.api_secret, remember=True
+            )
+            ok = result.status == "linked"
+            return BinanceAccountResponse(
+                connected=ok,
+                message=(
+                    "Binance Demo connected. Account remembered for this wallet."
+                    if ok
+                    else result.access.detail
+                ),
+            )
+        if req.api_key or req.api_secret:
+            raise ApiError(422, "invalid_request", "Only a new connection accepts credentials.")
+        db = self.repo.store
+        if op == "forget remembered account":
+            db.execute("DELETE FROM binance_accounts WHERE owner=?", (req.user,))
+            return BinanceAccountResponse(
+                connected=False,
+                message=(
+                    "Reusable account removed. Existing bot links keep their own credentials."
+                ),
+            )
+
+        bot = self._owned(req.bot, req.user, "binance")
+        reuse = op == "use remembered account"
+        if reuse:
+            source = db.one(
+                "SELECT * FROM binance_accounts WHERE owner=? AND spot_url=? AND futures_url=?",
+                (
+                    req.user,
+                    self.settings.binance_spot_base_url,
+                    self.settings.binance_futures_base_url,
+                ),
+            )
+            if source is None:
+                raise ApiError(
+                    404,
+                    "no_saved_account",
+                    "No Binance account remembered for this wallet and test environment.",
+                )
+            if bot.linked:
+                raise ApiError(
+                    409,
+                    "already_linked",
+                    "This bot already has a connection. Use Check connection.",
+                )
+        else:
+            source = self.repo.link(bot.label)
+            if (
+                not source
+                or source["user"].lower() != req.user.lower()
+                or source["venue"] != "binance"
+            ):
+                raise ApiError(409, "not_linked", "Connect this bot to Binance Demo first.")
+
+        key, secret = source["api_key_sealed"], source["api_secret_sealed"]
+        try:
+            venue = self._binance(self._vault.open(key), self._vault.open(secret))
+            access = await venue.access()
+        except (VaultError, VenueError) as exc:
+            return BinanceAccountResponse(connected=False, message=str(exc))
+        if not access.can_trade or access.can_withdraw:
+            return BinanceAccountResponse(connected=False, message=access.detail)
+
+        bot = self._owned(req.bot, req.user, "binance")
+        if reuse:
+            current = db.one(
+                "SELECT api_key_sealed FROM binance_accounts WHERE owner=?", (req.user,)
+            )
+            if bot.linked or not current or current["api_key_sealed"] != key:
+                raise ApiError(
+                    409, "account_changed", "The account changed. Reopen connection settings."
+                )
+            self._finish_link(bot, venue, access, api_key_sealed=key, api_secret_sealed=secret)
+        elif op == "remember linked account":
+            current = self.repo.link(bot.label)
+            if not current or current["api_key_sealed"] != key:
+                raise ApiError(409, "account_changed", "The bot connection changed. Try again.")
+            self._remember_binance(req.user, source)
+        message = (
+            "Account remembered for this wallet."
+            if op == "remember linked account"
+            else access.detail
+        )
+        return BinanceAccountResponse(connected=True, message=message)
 
     # ------------------------------------------------------------ orders
 

@@ -253,7 +253,12 @@ async def test_binance_errors_become_venue_errors(binance, exchange):
     exchange.fail["/fapi/v3/balance"] = httpx.Response(
         401, json={"code": -2015, "msg": "Invalid API-key, IP, or permissions for action"}
     )
-    with pytest.raises(VenueError, match="Invalid API-key"):
+    with pytest.raises(VenueError, match="USD-M Futures balance check failed.*Invalid API-key"):
+        await binance.access()
+    exchange.fail["/api/v3/account"] = httpx.Response(
+        401, json={"code": -2015, "msg": "Invalid IP"}
+    )
+    with pytest.raises(VenueError, match="Spot account check failed.*Invalid IP"):
         await binance.access()
     exchange.fail["/fapi/v1/order"] = httpx.Response(
         400, json={"code": -2019, "msg": "Margin is insufficient."}

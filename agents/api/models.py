@@ -288,6 +288,26 @@ class LinkDeriveRequest(Model):
     subaccount_id: int = Field(ge=0)
 
 
+class BinanceAccountRequest(Model):
+    user: Address
+    auth: Auth
+    bot: Label
+    operation: Literal[
+        "connect and remember",
+        "remember linked account",
+        "use remembered account",
+        "check connection",
+        "forget remembered account",
+    ]
+    api_key: str = Field(default="", max_length=128, repr=False)
+    api_secret: str = Field(default="", max_length=128, repr=False)
+
+
+class BinanceAccountResponse(Model):
+    connected: bool
+    message: str
+
+
 class LinkBinanceRequest(Model):
     user: Address
     auth: Auth

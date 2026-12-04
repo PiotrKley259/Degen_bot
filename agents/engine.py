@@ -26,7 +26,7 @@ from agents.repo import BotRow, CallRow, Repo
 log = logging.getLogger(__name__)
 
 EQUITY_SNAPSHOT_SECONDS = 900
-VOICE_ATTEMPTS = 2  # a sentence with invented numbers or an apology is asked for once more
+VOICE_ATTEMPTS = 3  # a sentence that breaks a wording rule is asked for again
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 # Called after a call is stored (announced or not) and after a call closes.
@@ -209,13 +209,18 @@ class Engine:
                 }
             messages = voices.call_messages(persona, idea, entry)
             for _ in range(VOICE_ATTEMPTS):
-                said = voices.clean(await self.llm.say(bot.label, "call", messages))
-                if said is None:
+                raw = await self.llm.say(bot.label, "call", messages)
+                if raw is None:
                     break  # the LLM is off, over budget or failing: do not ask again
-                if not numbers_ok(said, messages[1]["content"]):
+                said = voices.clean(raw)
+                if said is None:
+                    log.info("%s: the LLM promised profit or said nothing; line dropped", bot.label)
+                elif not numbers_ok(said, messages[1]["content"]):
                     log.info("%s: the LLM used numbers it was not given; line dropped", bot.label)
-                elif not voices.confident(said):
-                    log.info("%s: the LLM apologised for the trade; line dropped", bot.label)
+                elif problem := voices.usable(said):
+                    log.info("%s: the LLM %s; line dropped", bot.label, problem)
+                elif not voices.one_sided(said, idea.side):
+                    log.info("%s: the LLM pitched both sides; line dropped", bot.label)
                 else:
                     sentence = said
                     break

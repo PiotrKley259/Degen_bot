@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     ens_flush_seconds: float = 300  # how often changed records are written to ENS
     # Every so many hours the worst house bot is retired and replaced. 0 turns it off.
     evolution_hours: float = 24
+    # Personalities that are switched off: no house bot is started with one and nobody
+    # can adopt one. Bots that already have it keep running until they are retired.
+    retired_personas: str = "moon"
 
     # Storage
     database_path: str = "degenbot.db"
@@ -113,6 +116,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return _split(self.cors_origins)
+
+    @property
+    def retired_persona_list(self) -> list[str]:
+        return [key.lower() for key in _split(self.retired_personas)]
 
     @property
     def watch_asset_list(self) -> list[str]:

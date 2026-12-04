@@ -97,7 +97,10 @@ class Fleet:
             known = {bot.label for bot in listed}
             fresh = set()
             # House bots that ENS does not know yet, and that never lived before.
+            retired = self.settings.retired_persona_list
             for index, persona in enumerate(CAST):
+                if persona.key in retired:
+                    continue  # its seat in the cast keeps its key number, and stays empty
                 if persona.label not in known and not self.repo.label_taken(persona.label):
                     await self._spawn(
                         persona.label, index, persona(), persona.name, persona.venue, None, None, 0
@@ -107,7 +110,8 @@ class Fleet:
             # changed, which is how agent-endpoint[a2a] follows PUBLIC_BASE_URL.
             for bot in self.repo.bots():
                 if bot.label not in fresh:
-                    await self.ens.spawn(self._spawn_request(bot, persona_for(bot.persona)))
+                    request = self._spawn_request(bot, persona_for(bot.persona, bot.params))
+                    await self.ens.spawn(request)
         except EnsError as exc:
             self.last_error = str(exc)
             log.warning("ENS sync failed, will retry: %s", exc)
@@ -250,6 +254,11 @@ class Fleet:
                     409, "bot_limit",
                     f"You already have {len(owned)} bot(s); the limit is "
                     f"{self.settings.max_bots_per_user}.",
+                )  # fmt: skip
+            if persona_key in self.settings.retired_persona_list:
+                raise ApiError(
+                    422, "invalid_request",
+                    f"The {persona_key} personality is retired and cannot be adopted.",
                 )  # fmt: skip
             persona = persona_for(persona_key)
             display_name = f"{label.replace('-', ' ').title()} ({persona.name})"

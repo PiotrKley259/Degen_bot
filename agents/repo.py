@@ -453,6 +453,11 @@ class Repo:
             ),  # fmt: skip
         )
 
+    def delete_link(self, bot: str) -> None:
+        """Forget a bot's venue account, including the stored API key and secret."""
+        self.store.execute("DELETE FROM links WHERE bot = ?", (bot,))
+        self.store.execute("UPDATE bots SET linked = 0 WHERE label = ?", (bot,))
+
     def link(self, bot: str) -> dict[str, Any] | None:
         row = self.store.one("SELECT * FROM links WHERE bot = ?", (bot,))
         return dict(row) if row else None
@@ -473,6 +478,15 @@ class Repo:
             "SELECT * FROM actions WHERE call_id = ? AND status = 'placed' AND closed_at IS NULL"
             " ORDER BY seq",
             (call_id,),
+        )
+        return [dict(row) for row in rows]
+
+    def open_actions_of(self, bot: str) -> list[dict[str, Any]]:
+        """Real orders a bot placed for its owner that are still open."""
+        rows = self.store.query(
+            "SELECT * FROM actions WHERE bot = ? AND status = 'placed' AND closed_at IS NULL"
+            " ORDER BY seq",
+            (bot,),
         )
         return [dict(row) for row in rows]
 

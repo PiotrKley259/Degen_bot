@@ -6,7 +6,7 @@ import pytest
 
 from agents.bots import CAST, PERSONAS, persona_for
 from agents.bots.base import BotView
-from agents.bots.voice import STYLE, clean, confident, scripted_line
+from agents.bots.voice import STYLE, clean, confident, one_sided, proposes, scripted_line
 from agents.repo import CallRow
 from agents.tests.market_helpers import market, put
 
@@ -165,7 +165,7 @@ def test_scripted_lines_follow_the_voice_rules(key):
     assert len(persona.scripted_lines()) >= 3
     for line in lines:
         assert clean(line) == line and len(line) <= 220
-        assert confident(line)
+        assert confident(line) and proposes(line)
     assert scripted_line(persona, "hello") == scripted_line(persona, "hello")
     assert scripted_line(persona, "hello") in persona.scripted_lines()
 
@@ -189,6 +189,37 @@ def test_a_bot_stands_behind_its_trade():
     assert "apologises" not in persona_for("knife").voice
 
 
+def test_a_call_is_a_proposal_not_a_report():
+    # The user on 2026-12-04: "the bots cannot say that they bought something, they are
+    # proposing you to buy it".
+    for report in (
+        "I just bought BTC at 48379.1 with 2x leverage, the deal of the century.",
+        "Bro, I went long ETH at 1548.6 and I'm not looking back.",
+        "I've shorted SOL at 88.2 because the euphoria has to end.",
+        "I'm so sure about this that I already bought it.",
+        "Just bought the dip, sweetie.",
+        "I made another savvy trade, dear.",
+        "I'm shorting SOL with 2x leverage at 88.2, and the euphoria can thank me later.",
+        "I'm puttin' my 25 bucks on this one, bro.",
+        "I'll short SOL at 88.2 because it is due.",
+        "I'm gonna buy XRP at 0.7834 with 5x leverage.",
+    ):
+        assert not proposes(report), report
+    for proposal in (
+        "Buy BTC at 48379.1 with 2x leverage. This is the bottom and I called it.",
+        "Go long ETH at 1548.6, bro. I usually call the top, so plan accordingly.",
+        "Short SOL at 88.2, small. Everyone is thrilled, which is my cue.",
+        "I would buy this knife by the handle. You should too.",
+        "This is your trade to take, and what a trade.",
+    ):
+        assert proposes(proposal), proposal
+    assert "never say that you bought" in STYLE and "do not give advice" not in STYLE
+    assert one_sided("Buy BTC at 48379.1, this is the bottom.", "long")
+    assert not one_sided("Buy SOL at 88.2. Short SOL at 88.2.", "short")
+    assert not one_sided("Buy ETH, bro, and short the bears.", "long")
+    assert one_sided("Short SOL at 88.2, small. Everyone is thrilled.", "short")
+
+
 def test_clean_rejects_what_the_voice_rules_forbid():
     assert clean('  "Long ETH, bro.\n Probably the top."  ') == "Long ETH, bro. Probably the top."
     assert clean(None) is None and clean("") is None and clean("ok") is None
@@ -196,6 +227,9 @@ def test_clean_rejects_what_the_voice_rules_forbid():
         "This is guaranteed to print, bro.",
         "Risk-free money, you can't lose on this one.",
         "It's a sure thing, trust me on this trade.",
+        "Buy ETH with 3x leverage, can't go wrong, green candles everywhere!",
+        "This is the bottom and I'm never wrong. Buy BTC.",
+        "This bet of 10 bucks will change your life, trust me.",
     ):
         assert clean(bad) is None
     long = "I bought the top again. " * 30

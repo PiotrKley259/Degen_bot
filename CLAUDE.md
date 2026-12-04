@@ -149,6 +149,9 @@ agents/ (Person A), run from the repo root, needs uv:
 - Deploy (VM):  sudo agents/deploy/install.sh   (again after every git pull)
 - Logs (VM):    journalctl -u degenbot-agents -f
 - Restart (VM): sudo systemctl restart degenbot-agents
+- Retire a bot: uv run --project agents python -m agents retire <label>
+                (on the machine the backend runs on; moves the ENS name under the
+                 graveyard. RETIRED_PERSONAS in .env switches a personality off)
 
 ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
 - Install:      npm ci

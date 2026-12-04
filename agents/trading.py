@@ -275,21 +275,42 @@ class Trader:
     async def on_close(self, _: BotRow, call: CallRow) -> None:
         """When a call ends, close every real order that was opened from it."""
         for action in self.repo.open_actions(call.id):
-            bot = self.repo.bot(action["bot"]) if action["bot"] else None
-            venue = self.venue_of(bot) if bot else None
-            now = int(self._clock())
-            if venue is None:
-                self.repo.close_action(action["seq"], now, error="The venue link is gone.")
-                continue
-            try:
-                order = await venue.close_position(
-                    action["instrument"], action["market"], action["side"], action["size"]
-                )
-            except Exception as exc:
-                # Recorded and not retried: the user sees it and can close by hand.
-                log.warning("closing order %s on %s failed: %s", action["seq"], call.id, exc)
-                self.repo.close_action(action["seq"], now, error=str(exc)[:200])
-                continue
-            self.repo.close_action(
-                action["seq"], now, price=order.price, order_id=order.venue_order_id
+            await self._close_action(action, f"call {call.id}")
+
+    async def _close_action(self, action: dict, why: str) -> bool:
+        """Close one real order. A failure is recorded and not retried: the user sees
+        it and can close by hand."""
+        bot = self.repo.bot(action["bot"]) if action["bot"] else None
+        venue = self.venue_of(bot) if bot else None
+        now = int(self._clock())
+        if venue is None:
+            self.repo.close_action(action["seq"], now, error="The venue link is gone.")
+            return False
+        try:
+            order = await venue.close_position(
+                action["instrument"], action["market"], action["side"], action["size"]
             )
+        except Exception as exc:
+            log.warning("closing order %s (%s) failed: %s", action["seq"], why, exc)
+            self.repo.close_action(action["seq"], now, error=str(exc)[:200])
+            return False
+        self.repo.close_action(action["seq"], now, price=order.price, order_id=order.venue_order_id)
+        return True
+
+    async def release(self, bot: BotRow) -> tuple[int, int]:
+        """A bot is retiring: close the real orders it still holds for its owner, then
+        forget the owner's venue account. Returns (orders closed, orders that failed)."""
+        closed = failed = 0
+        for action in self.repo.open_actions_of(bot.label):
+            if await self._close_action(action, f"{bot.label} is retiring"):
+                closed += 1
+            else:
+                failed += 1
+        venue = self._venues.pop(bot.label, None)
+        if venue is not None:
+            try:
+                await venue.close()
+            except Exception:
+                log.exception("closing the venue of %s failed", bot.label)
+        self.repo.delete_link(bot.label)
+        return closed, failed

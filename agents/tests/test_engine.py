@@ -59,7 +59,7 @@ class Model:
     async def __call__(self, model, provider, messages, max_tokens, temperature):
         self.prompts.append(messages)
         system = messages[0]["content"]
-        if "Announce the trade" in system:
+        if "Pitch your new trade idea" in system:
             text = self.call
         elif "pitched a trade" in system:
             text = self.reaction
@@ -77,7 +77,7 @@ class World:
         defaults = {
             "database_path": ":memory:", "bot_mnemonic": TEST_MNEMONIC, "hf_token": "hf_test",
             "hf_price_input_per_m": 0.02, "hf_price_output_per_m": 0.04,
-            "watch_assets": "BTC,ETH", "ens_mock": True, "public_base_url": "http://test",
+            "watch_assets": "BTC,ETH", "ens_mock": True, "retired_personas": "", "public_base_url": "http://test",
             # Bots do not answer each other unless a test asks for it.
             "max_reactions_per_idea": 0,
         }  # fmt: skip
@@ -194,7 +194,8 @@ async def test_a_call_gets_its_sentence_and_receipts_from_two_llm_requests(world
     system, user = world.model.prompts[0]
     assert "Choo-Choo Chad" in system["content"] and "guarantee" in system["content"]
     assert user["content"].startswith(
-        "You bought ETH (with 3x leverage) at 2000, betting 25 USD.\nFacts: ETH is up 5.0%"
+        "Your proposal: buy ETH (with 3x leverage) at 2000. Suggested bet: 25 USD.\n"
+        "Facts: ETH is up 5.0%"
     )
     assert world.model.prompts[1][1]["content"].startswith("Idea: long ETH.\nFacts: ETH is up")
 
@@ -213,7 +214,9 @@ async def test_a_call_gets_its_sentence_and_receipts_from_two_llm_requests(world
     [
         "ETH to 9000 by Friday, bro.",  # a number that is not in the facts
         "Guaranteed gains on ETH, bro, trust me.",  # a promise
-        "Sorry bro, I think I just bought the top of ETH again.",  # an apology for the trade
+        "Sorry bro, this ETH long is probably the top again.",  # an apology for the trade
+        "I just bought ETH at 2000 with 3x, bro, all aboard.",  # a report, not a proposal
+        "Buy ETH at 2000, bro, and short the bears while you are at it.",  # both sides
         None,  # the model returned nothing
     ],
 )
@@ -222,11 +225,11 @@ async def test_bad_model_output_is_replaced_by_the_scripted_line(world, said):
     world.model.receipt = "It will reach 3500 soon."
     await world.step("chad")
     (call,) = world.repo.open_calls("chad")
-    assert call.sentence.startswith("ETH is pumping and I am not asking why. Long at 2000, 3x.")
+    assert call.sentence.startswith("ETH is pumping and I am not asking why. Go long at 2000, 3x.")
     assert call.receipts["summary"] == call.receipts["research"][0]
-    # Invented numbers and apologies get one more try; a promise or an empty answer does not.
-    asked = world.llm_purposes().count("call")
-    assert asked == (2 if said and ("9000" in said or "Sorry" in said) else 1)
+    # A line that breaks a wording rule is asked for again, three times in all; when the
+    # model returns nothing it is off or failing, and is left alone.
+    assert world.llm_purposes().count("call") == (3 if said else 1)
 
 
 async def test_without_a_post_the_source_is_empty_and_the_call_still_goes_out(world):
@@ -336,7 +339,10 @@ async def test_over_the_hourly_cap_ideas_are_stored_but_not_announced():
         assert [call.announced for call in calls] == [True, False, False, False]
         assert [call.status for call in calls] == ["target_hit"] * 3 + ["open"]
         assert world.llm_purposes() == ["call", "receipt"]  # nothing spent on the quiet ones
-        assert calls[1].sentence.startswith("10 USD on ETH") and calls[1].receipts["source"] is None
+        assert (
+            calls[1].sentence.startswith("Put 10 USD on ETH")
+            and calls[1].receipts["source"] is None
+        )
         page, _ = world.repo.calls_page("dave", None, 10, None)
         assert [call.id for call in page] == [calls[0].id]
         assert len(world.repo.den_page("dave", None, 10, None)[0]) == 1
@@ -470,3 +476,48 @@ async def test_health_fails_when_a_background_task_has_died(world):
         assert response.json()["status"] == "degraded" and response.json()["tasks"] == {
             "bots": False
         }
+
+
+async def test_the_call_prompt_asks_for_a_proposal(world):
+    await world.step("chad")
+    system, user = (m["content"] for m in world.model.prompts[0])
+    assert "Pitch your new trade idea" in system and "never say that you bought" in system
+    assert user.startswith("Your proposal: buy ETH (with 3x leverage) at 2000. Suggested bet:")
+    assert "tell them to buy ETH" in system and "their trade to take" in system
+
+
+async def test_the_operator_retires_a_house_bot_by_hand(world):
+    world.runtime.evolution._clock = world.clock
+    await world.step("chad")  # an open call, which retirement closes
+    async with world.api() as api:
+        response = await api.post("/admin/bots/chad/retire")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["name"] == "chad.graveyard.degenbots.eth"
+        assert body["epitaph"].startswith("Retired by the house. ")
+        assert (body["orders_closed"], body["orders_failed"]) == (0, 0)
+        assert (await api.post("/admin/bots/chad/retire")).status_code == 404  # already dead
+        assert (await api.post("/admin/bots/nobody/retire")).status_code == 404
+        labels = [bot["label"] for bot in (await api.get("/bots")).json()["bots"]]
+        graves = (await api.get("/leaderboard")).json()["graveyard"]
+    assert "chad" not in labels and [grave["label"] for grave in graves] == ["chad"]
+    assert world.repo.open_calls("chad") == []
+    assert "chad" not in await world.runtime.fleet.directory(fresh=True)
+
+
+async def test_retiring_by_hand_changes_nothing_when_ens_is_down(world):
+    world.ens.down = True
+    async with world.api() as api:
+        response = await api.post("/admin/bots/chad/retire")
+    assert (response.status_code, response.json()["error"]["code"]) == (503, "not_ready")
+    assert world.repo.bot("chad").status == "alive"
+
+
+async def test_the_retire_endpoint_is_for_the_operator_only():
+    world = await World.make(admin_token="s3cret")
+    try:
+        async with world.api() as api:
+            assert (await api.post("/admin/bots/chad/retire")).status_code == 401
+        assert world.repo.bot("chad").status == "alive"
+    finally:
+        await world.stop()

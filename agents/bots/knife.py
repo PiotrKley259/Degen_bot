@@ -55,12 +55,12 @@ class Knife(Persona):
     def scripted_call(self, idea: Idea, entry: float) -> str:
         return (
             f"{idea.asset} at {entry:g} is a gift. I said that higher up too and I meant it both "
-            "times. I'm catching this knife by the handle."
+            "times. Catch this knife by the handle: buy."
         )
 
     def scripted_lines(self) -> list[str]:
         return [
             "This is the bottom. I called the last one too, a little early. Conviction is free.",
-            "It was cheap 20% ago, so now it's the same bargain with a discount on top. Buying.",
+            "It was cheap 20% ago, so now it's the same bargain with a discount on top. Buy it.",
             "Copy me or don't. There's plenty of room down here and the prices are great.",
         ]

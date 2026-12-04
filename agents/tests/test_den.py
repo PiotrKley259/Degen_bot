@@ -246,7 +246,10 @@ async def test_a_user_chats_with_a_bot_inside_the_daily_cap(alice, bob):
             system, user = world.model.prompts[-1]
             assert "A user wrote to you" in system["content"]
             assert "Equity 1002 USD from a bankroll of 1000 USD." in user["content"]
-            assert "Open: long ETH from 2000, now 2040 (+6.0% on the bet)." in user["content"]
+            assert (
+                "Your open proposal: long ETH from 2000, now 2040 (+6.0% on the bet)."
+                in user["content"]
+            )
             assert user["content"].endswith("User: Are you sure about ETH?")
 
             await say(alice, "And now?")

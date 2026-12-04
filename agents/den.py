@@ -91,11 +91,11 @@ class Den:
         self._tasks: set[asyncio.Task] = set()
 
     async def _say(self, bot: str, purpose: str, messages: list[dict[str, str]]) -> str | None:
-        """The LLM's line, or None if it is unusable, apologises for a trade or uses
-        numbers it was not given."""
+        """The LLM's line, or None if it is unusable, breaks a wording rule (an apology,
+        a report of its own purchase) or uses numbers it was not given."""
         said = voices.clean(await self.llm.say(bot, purpose, messages))
-        if said and not voices.confident(said):
-            log.info("%s: the LLM apologised in a %s; line dropped", bot, purpose)
+        if said and (problem := voices.usable(said)):
+            log.info("%s: the LLM %s in a %s; line dropped", bot, problem, purpose)
             return None
         if said and not numbers_ok(said, messages[1]["content"]):
             log.info(
@@ -253,11 +253,11 @@ class Den:
             price = self.engine.price(call)
             if price is not None:
                 parts.append(
-                    f"Open: {call.side} {call.asset} from {call.entry:g}, now {price:g} "
-                    f"({accounting.return_pct(call, price):+.1f}% on the bet)."
+                    f"Your open proposal: {call.side} {call.asset} from {call.entry:g}, "
+                    f"now {price:g} ({accounting.return_pct(call, price):+.1f}% on the bet)."
                 )
         if len(parts) == 1:
-            parts.append("No open position.")
+            parts.append("No open proposal.")
         return " ".join(parts)
 
     async def chat(self, user: str, to: str, text: str) -> tuple[DenRow, DenRow]:

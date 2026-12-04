@@ -20,7 +20,7 @@ from agents.api.models import (
     Bot,
     BotsResponse,
     Call,
-    CallActionRequest,
+    CallActionData,
     CallActionResponse,
     CallResult,
     CallsResponse,
@@ -28,7 +28,7 @@ from agents.api.models import (
     Candle,
     Chart,
     DenMessage,
-    DenPostRequest,
+    DenPostData,
     DenPostResponse,
     DenResponse,
     Grave,
@@ -927,7 +927,7 @@ class MockBackend(Backend):
         )
 
     async def act_on_call(
-        self, call_id: str, action: Action, req: CallActionRequest
+        self, call_id: str, action: Action, req: CallActionData
     ) -> CallActionResponse:
         s = self._s
         call = self._call(call_id)
@@ -984,7 +984,7 @@ class MockBackend(Backend):
             ),
         )
 
-    async def post_den(self, req: DenPostRequest) -> DenPostResponse:
+    async def post_den(self, req: DenPostData) -> DenPostResponse:
         bot = self._bot(req.to)
         now = self._now()
         message = DenMessage(

@@ -74,3 +74,23 @@ const signature = await walletClient.signTypedData({
   message: { to: "chad", text: "Chad, is this the top?", issuedAt: 1796400000n },
 });
 ```
+
+## Remember this device
+
+A connected wallet can sign one Sign-In with Ethereum message to authorize Den
+posts and manual Follow/Fade testnet orders in this browser for seven days.
+The header's **Forget this device** button revokes that session immediately.
+Adoption and venue permissions still use their individual wallet signatures.
+The Derive session-key expiry is independent.
+
+The Next.js route `POST /api/device?op=...` keeps the credential in a host-only,
+HttpOnly, SameSite=Strict cookie per wallet. Production requires HTTPS and the
+web origin in the backend's `CORS_ORIGINS`. The web server must be able to reach
+`NEXT_PUBLIC_API_URL`. The proxy accepts same-origin JSON requests only.
+
+The backend issues a five-minute challenge bound to the owner and web origin,
+verifies the exact server-generated message, and rotates the single-use challenge
+into a random bearer credential. SQLite stores its digest, owner, origin, expiry,
+and consumed request IDs. Only the device Den and Follow/Fade endpoints accept
+it for actions. They reuse the same business logic as signed writes. A repeated
+request ID cannot place another order. Live sessions survive backend restarts.

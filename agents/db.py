@@ -12,6 +12,21 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS device_sessions (
+    digest TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    issued INTEGER NOT NULL,
+    expires INTEGER NOT NULL,
+    active INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS device_expiry ON device_sessions(expires);
+CREATE TABLE IF NOT EXISTS device_actions (
+    session TEXT NOT NULL REFERENCES device_sessions(digest) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,
+    PRIMARY KEY (session, request_id)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS ticks (
     venue TEXT NOT NULL,
     market TEXT NOT NULL,

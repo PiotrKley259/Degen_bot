@@ -226,8 +226,52 @@ export function Phone({ children }: { children: ReactNode }) {
   )
 }
 
-/** A glass ashtray seen from above, a lit cigarette on its rim and a thread of smoke. Scenery. */
-export function Ashtray() {
+/** A glass ashtray seen from above with a lit cigarette on its rim, and its smoke. Clicking it leads to the calmest bot. */
+export function Ashtray({ pick }: { pick?: Pick }) {
+  return (
+    <div className="relative">
+      <Picked pick={pick}>
+        <AshtrayDrawing />
+      </Picked>
+      <Smoke />
+    </div>
+  )
+}
+
+/** A bot that a thing on the desk leads to: where, and the sentence that says so. */
+export type Pick = { href: string; label: string }
+
+/** A thing on the desk: a link to its bot once the backend has named one, plain scenery before. */
+function Picked({ pick, children }: { pick?: Pick; children: ReactNode }) {
+  if (!pick) return <div aria-hidden>{children}</div>
+  return (
+    <Link href={pick.href} className="desk-pick" aria-label={pick.label} data-tip={pick.label}>
+      {children}
+    </Link>
+  )
+}
+
+/** How each puff of smoke drifts: sideways by the end of its rise (in vw), and how large it grows. */
+const PUFFS = [
+  [5, 2.6], [9, 3.4], [2, 2.2], [11, 3.8], [6, 3], [1, 2.4], [12, 3.6], [8, 3.2], [4, 2.8], [10, 4],
+] as const
+
+/**
+ * The cigarette's smoke: it rises from the ashtray over the desk and ends a little way into the
+ * first screen, so from the floor a wisp shows at the bottom and leads down to the desk.
+ * Scenery; it stands still under reduced motion.
+ */
+function Smoke() {
+  return (
+    <div aria-hidden className="plume">
+      {PUFFS.map(([x, grow], i) => (
+        <span key={i} className="puff" style={{ '--i': i, '--n': PUFFS.length, '--x': `${x}vw`, '--s': grow } as CSSProperties} />
+      ))}
+    </div>
+  )
+}
+
+function AshtrayDrawing() {
   return (
     <svg aria-hidden viewBox="0 0 170 130" className="w-full overflow-visible">
       <ellipse cx="78" cy="84" rx="62" ry="40" fill="#000000" opacity="0.32" transform="translate(8 8)" />
@@ -254,11 +298,6 @@ export function Ashtray() {
         <rect x="93" y="65.5" width="5" height="8" rx="2" fill="#ff7a2b" className="ember" />
         <path d="M-12 67 h24 M20 67 h62" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.5" />
       </g>
-      {/* the smoke */}
-      <g fill="none" stroke="#f4f1ea" strokeLinecap="round" strokeWidth="3" className="smoke">
-        <path d="M148 34 q-12 -10 0 -22 q12 -12 0 -24 q-10 -10 2 -22" opacity="0.5" />
-        <path d="M156 38 q10 -12 -2 -22 q-10 -10 4 -24" opacity="0.32" />
-      </g>
       <defs>
         <radialGradient id="ash-glass" cx="35%" cy="30%" r="80%">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
@@ -269,8 +308,16 @@ export function Ashtray() {
   )
 }
 
-/** A brown bottle of beer with the house's arrow on its label, standing on the desk. Scenery. */
-export function Bottle() {
+/** A brown bottle of beer with the house's arrow on its label. Clicking it leads to the most degenerate bot. */
+export function Bottle({ pick }: { pick?: Pick }) {
+  return (
+    <Picked pick={pick}>
+      <BottleDrawing />
+    </Picked>
+  )
+}
+
+function BottleDrawing() {
   const points = (list: readonly (readonly [number, number])[], at: [number, number], k: number) => list.map(([x, y]) => `${at[0] + x * k},${at[1] + y * k}`).join(' ')
   return (
     <svg aria-hidden viewBox="0 0 100 300" className="w-full overflow-visible">

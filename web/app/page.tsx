@@ -11,7 +11,7 @@ import { gainClass, pct, score } from '@/lib/format'
 import { useCalls, useDegens, useLeaderboard } from '@/lib/hooks'
 import { PROJECT } from '@/lib/config'
 import { plainName } from '@/lib/degens'
-import { BOARD, FLOOR_CAST } from '@/lib/floor'
+import { BOARD, FLOOR_CAST, temperaments } from '@/lib/floor'
 
 export default function Home() {
   const { degens, bots } = useDegens()
@@ -19,6 +19,12 @@ export default function Home() {
   const calls = useCalls({ status: 'open', limit: 100 })
   const all = degens ? [...degens.live, ...degens.dead] : []
   const names = Object.fromEntries(all.map((d) => [d.label, d.displayName]))
+  // the beer leads to the most degenerate live bot, the cigarette to the calmest
+  const alive = new Set(degens?.live.map((d) => d.label))
+  const mood = temperaments(board.data?.ranking.filter((r) => alive.has(r.label)) ?? [], calls.data?.calls ?? [])
+  const nameOf = (label: string) => names[label] ?? label
+  const wild = mood.wildest ? { href: `/bot/${mood.wildest}`, label: `The most degenerate bot right now: ${nameOf(mood.wildest)}` } : undefined
+  const calm = mood.calmest ? { href: `/bot/${mood.calmest}`, label: `The calmest bot right now: ${nameOf(mood.calmest)}` } : undefined
 
   return (
     <div className="home space-y-12 sm:space-y-16">
@@ -60,7 +66,7 @@ export default function Home() {
               title="Trade proposals on the floor"
               titleId="calls-h"
               tray={BOARD.note}
-              aside={<Ashtray />}
+              aside={<Ashtray pick={calm} />}
               status={
                 calls.data
                   ? `${calls.data.calls.length} open ${calls.data.calls.length === 1 ? 'proposal' : 'proposals'}, newest first${degens && degens.live.length > FLOOR_CAST ? `. ${degens.live.length} degens are live; the floor shows ${FLOOR_CAST}.` : ''}`
@@ -87,7 +93,7 @@ export default function Home() {
               <DenFeed degens={all} limit={20} look="phone" />
             </Phone>
             <div className="bottle">
-              <Bottle />
+              <Bottle pick={wild} />
             </div>
           </DeskScene>
         </Desk>

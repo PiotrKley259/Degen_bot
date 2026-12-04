@@ -313,6 +313,27 @@ export function floorCast(degens: Degen[], who: { me?: string | null; king?: str
     .slice(0, limit)
 }
 
+/**
+ * The two bots the desk points at: the most degenerate (the beer) and the calmest (the
+ * cigarette). Measured from the backend's own numbers and nothing else: first the deepest
+ * drawdown over the ranking window, then the highest leverage among the bot's open proposals,
+ * then the number of trades. The calmest is the other end of the same order; bots that are
+ * level keep the ranking's order. With one bot it is both.
+ */
+export function temperaments(
+  ranking: { label: string; max_drawdown_pct: number; trades: number }[],
+  calls: { bot: string; leverage: number }[] = [],
+): { wildest: string | null; calmest: string | null } {
+  if (ranking.length === 0) return { wildest: null, calmest: null }
+  const leverage = new Map<string, number>()
+  for (const c of calls) leverage.set(c.bot, Math.max(leverage.get(c.bot) ?? 0, c.leverage))
+  const heat = (a: (typeof ranking)[number], b: (typeof ranking)[number]) =>
+    a.max_drawdown_pct - b.max_drawdown_pct || (leverage.get(a.label) ?? 0) - (leverage.get(b.label) ?? 0) || a.trades - b.trades
+  const wildest = ranking.reduce((best, r) => (heat(r, best) > 0 ? r : best))
+  const calmest = ranking.reduce((best, r) => (heat(r, best) < 0 ? r : best), ranking.find((r) => r !== wildest) ?? wildest)
+  return { wildest: wildest.label, calmest: calmest.label }
+}
+
 export type BrokerSlot = Vec2 & { degen: Degen; color: string }
 
 /**

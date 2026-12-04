@@ -681,8 +681,11 @@ button.win-key:active,
   grid-column: 1 / -1;
 }
 .desk-scene > .bottle {
-  width: 4.75rem;
+  width: 6rem;
   align-self: end;
+}
+.computer-aside {
+  position: relative;
 }
 .computer-aside {
   width: 8rem;
@@ -693,6 +696,9 @@ button.win-key:active,
   .desk-scene > .computer {
     width: min(100%, 46rem);
     margin-inline: auto;
+  }
+  .desk-scene > .bottle {
+    width: 9rem;
   }
   .computer-aside {
     position: absolute;
@@ -720,7 +726,7 @@ button.win-key:active,
     min-height: 0;
   }
   .desk-scene > .bottle {
-    width: 5.25rem;
+    width: min(10.5rem, calc(var(--scene-h) / 3.25));
     align-self: start;
   }
 }
@@ -728,21 +734,71 @@ button.win-key:active,
 @keyframes ember {
   50% { fill: #ffd08a; }
 }
-@keyframes smoke {
-  from { transform: translateY(6px); opacity: 0; }
-  30% { opacity: 1; }
-  to { transform: translateY(-14px); opacity: 0; }
-}
 .ember {
   animation: ember 2.6s ease-in-out infinite;
 }
-.smoke {
-  animation: smoke 5s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .ember {
+    animation: none;
+  }
+}
+
+/* The cigarette's smoke. It starts at the ember, rises over the desk and ends a little way into
+   the first screen, so from the floor a wisp of it shows at the bottom edge and asks to be
+   followed down. Each puff is a soft blot that only moves, grows and fades (transform and
+   opacity), light at its heart so it shows on the dark wood and grey at its edge so it shows
+   against the pale hall. */
+.plume {
+  --rise: calc(var(--scene-h, 40rem) + 4.5rem + 24svh);
+  --time: 18s;
+  position: absolute;
+  z-index: 5;
+  left: 55%;
+  top: 38%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.puff {
+  position: absolute;
+  left: -2rem;
+  bottom: 0;
+  width: 4rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), rgb(150 158 170 / 0.5) 50%, transparent);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: puff var(--time) linear calc(var(--time) / var(--n) * var(--i) * -1) infinite;
+}
+@keyframes puff {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.14);
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.9;
+  }
+  35% {
+    transform: translate3d(calc(var(--x) * 0.2), calc(var(--rise) * -0.35), 0) scale(calc(var(--s) * 0.32));
+    opacity: 0.75;
+  }
+  78% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(var(--x), calc(var(--rise) * -1), 0) scale(var(--s));
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ember,
-  .smoke {
+  /* still smoke: each puff stays where it would be at its own moment of the rise */
+  .puff {
+    --p: calc((var(--i) + 0.5) / var(--n));
     animation: none;
+    opacity: calc(0.8 - var(--p) * 0.7);
+    transform: translate3d(calc(var(--x) * var(--p) * var(--p)), calc(var(--rise) * var(--p) * -1), 0) scale(calc(0.14 + (var(--s) - 0.14) * var(--p)));
   }
 }
 
@@ -871,5 +927,67 @@ button.win-key:active,
   .wb-table th,
   .wb-table td {
     padding-inline: 0.3rem;
+  }
+}
+
+/* A thing on the desk that leads to a bot: it lifts a little under the pointer and says where
+   it goes. */
+.desk-pick {
+  position: relative;
+  display: block;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+.desk-pick:hover,
+.desk-pick:focus-visible {
+  transform: translateY(-4px) rotate(-1.5deg);
+}
+.desk-pick:active {
+  transform: translateY(-1px);
+}
+.desk-pick:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+.desk-pick::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.3rem 0.6rem;
+  color: #17243a;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  background: #fff3a6;
+  box-shadow: 2px 4px 8px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) rotate(1.5deg);
+  transition: opacity 160ms ease-out;
+}
+.desk-pick:hover::after,
+.desk-pick:focus-visible::after {
+  opacity: 1;
+}
+.bottle .desk-pick::after {
+  left: auto;
+  right: 0;
+  bottom: auto;
+  top: -0.5rem;
+  transform: rotate(1.5deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-pick,
+  .desk-pick::after {
+    transition: none;
+  }
+  .desk-pick:hover,
+  .desk-pick:focus-visible {
+    transform: none;
   }
 }

@@ -29,6 +29,7 @@ import {
   project,
   spots,
   STAGE_POSTS,
+  temperaments,
   type Rect,
 } from '../lib/floor'
 import { COINS, fromBinance, fromCoinGecko } from '../lib/market'
@@ -327,5 +328,26 @@ describe('floorCast', () => {
     // the rest by key number, and the same answer every time
     expect(cast.slice(5).map((d) => d.label)).toEqual(['bot0', 'bot1', 'bot2'])
     expect(floorCast([...many].reverse(), { me: '0xabc', king: 'bot500', ranking: ['bot500', 'bot42', 'bot7'] }).map((d) => d.label)).toEqual(cast.map((d) => d.label))
+  })
+})
+
+describe('the beer and the cigarette', () => {
+  const row = (label: string, max_drawdown_pct: number, trades = 0) => ({ label, max_drawdown_pct, trades })
+
+  it('points the beer at the deepest drawdown and the cigarette at the shallowest', () => {
+    const picks = temperaments([row('kevin', 0.3, 1), row('dave', 4.2, 9), row('tina', 0.05, 2)])
+    expect(picks).toEqual({ wildest: 'dave', calmest: 'tina' })
+  })
+
+  it('breaks a level drawdown by the leverage of open proposals, then by trades', () => {
+    const ranking = [row('a', 0), row('b', 0), row('c', 0, 3)]
+    expect(temperaments(ranking, [{ bot: 'b', leverage: 5 }, { bot: 'b', leverage: 2 }, { bot: 'c', leverage: 2 }])).toEqual({ wildest: 'b', calmest: 'a' })
+    expect(temperaments(ranking)).toEqual({ wildest: 'c', calmest: 'a' })
+  })
+
+  it('never points both at the same bot when there are two, and handles one and none', () => {
+    expect(temperaments([row('a', 0), row('b', 0)])).toEqual({ wildest: 'a', calmest: 'b' })
+    expect(temperaments([row('solo', 1)])).toEqual({ wildest: 'solo', calmest: 'solo' })
+    expect(temperaments([])).toEqual({ wildest: null, calmest: null })
   })
 })

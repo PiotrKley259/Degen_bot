@@ -378,6 +378,7 @@ dialog.memo[open] {
 /* The desk under the floor: wood from edge to edge, a 1990s tube monitor and a long keyboard
    phone. Device chrome only; the type on the screens is the site's own. */
 .desk {
+  margin-inline: calc(50% - 50vw);
   background-color: #4b2f1a;
   background-image:
     linear-gradient(180deg, #caa878 0, #a5804f 10px, #3a2413 11px, transparent 34px),
@@ -518,7 +519,9 @@ dialog.memo[open] {
   border-radius: 0;
 }
 .phone {
-  padding: 1rem 0.8rem 1.3rem;
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  padding: 1rem 0.8rem 1.1rem;
   color: #dfe5ec;
   background: linear-gradient(160deg, #30353d, #101216 50%, #23272e);
   border: 2px solid #5a6069;
@@ -526,6 +529,9 @@ dialog.memo[open] {
   box-shadow: inset 0 0 0 3px #08090b, inset 0 3px 0 4px rgb(255 255 255 / 0.07), 0 26px 30px -14px rgb(0 0 0 / 0.65);
 }
 .phone-screen {
+  flex: 1 1 auto;
+  min-height: 22rem;
+  height: 30rem;
   overflow: hidden;
   color: #0f1d2a;
   background: #e6ede8;
@@ -596,4 +602,274 @@ dialog.memo[open] {
 }
 @media (prefers-reduced-motion: reduce) {
   .computer .crt-shell { transition: none; }
+}
+
+/* The working call key: green, a full touch target, with the site's focus ring. */
+.phone-call {
+  height: 2.75rem;
+  color: #0b1626;
+  font-weight: 500;
+  background: linear-gradient(180deg, #7cf0a2, #2fb863);
+  cursor: pointer;
+}
+.phone-call:hover {
+  filter: brightness(1.1);
+}
+.phone-call:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* The window's own buttons. */
+button.win-key {
+  cursor: pointer;
+}
+button.win-key:hover {
+  filter: brightness(1.07);
+}
+button.win-key:active,
+.win-key-down {
+  border-color: #4a4a4a #ffffff #ffffff #4a4a4a;
+  background: #d6d6d6;
+}
+.win-title button.win-key {
+  width: 1.9rem;
+  height: 1.75rem;
+}
+.win-title button.win-key:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .win-title button.win-key {
+    width: 2.75rem;
+    height: 2.5rem;
+  }
+}
+/* The window opened larger: over the page, under the site's header. */
+.win.win-large {
+  position: fixed;
+  z-index: 60;
+  inset: 8rem 0.5rem 0.5rem;
+  box-shadow: 0 0 0 2px #000000, 0 30px 60px rgb(0 0 0 / 0.6);
+}
+.win-large .win-body {
+  max-height: none;
+}
+.win-veil {
+  position: fixed;
+  z-index: 59;
+  inset: 0;
+  background: rgb(14 26 43 / 0.7);
+}
+@media (min-width: 640px) {
+  .win.win-large {
+    inset: 5.25rem max(1rem, calc(50vw - 40rem)) 1.25rem;
+  }
+}
+
+/* What stands on the desk. On a wide screen the computer, the phone and the bottle share one
+   row whose height follows the window, so the whole desk is in view at once. */
+.desk-scene {
+  --scene-h: clamp(33rem, calc(100svh - 12.5rem), 50rem);
+  display: grid;
+  gap: 2.5rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.desk-scene > .computer {
+  grid-column: 1 / -1;
+}
+.desk-scene > .bottle {
+  width: 4.75rem;
+  align-self: end;
+}
+.computer-aside {
+  width: 8rem;
+  margin-top: 1rem;
+  align-self: flex-start;
+}
+@media (min-width: 768px) {
+  .desk-scene > .computer {
+    width: min(100%, 46rem);
+    margin-inline: auto;
+  }
+  .computer-aside {
+    position: absolute;
+    left: 0;
+    bottom: 0.5%;
+    width: 21%;
+    margin: 0;
+  }
+}
+@media (min-width: 1280px) {
+  .desk-scene {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 1.5rem;
+  }
+  .desk-scene > .computer {
+    grid-column: auto;
+    width: min(100%, calc(var(--scene-h) * var(--frame-wide)));
+  }
+  .desk-scene > .phone {
+    width: min(19rem, calc(var(--scene-h) / 2.25));
+    height: var(--scene-h);
+  }
+  .desk-scene > .phone .phone-screen {
+    height: auto;
+    min-height: 0;
+  }
+  .desk-scene > .bottle {
+    width: 5.25rem;
+    align-self: start;
+  }
+}
+/* the ember glows and the smoke drifts, slowly */
+@keyframes ember {
+  50% { fill: #ffd08a; }
+}
+@keyframes smoke {
+  from { transform: translateY(6px); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: translateY(-14px); opacity: 0; }
+}
+.ember {
+  animation: ember 2.6s ease-in-out infinite;
+}
+.smoke {
+  animation: smoke 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ember,
+  .smoke {
+    animation: none;
+  }
+}
+
+/* The office whiteboard: a white enamel face in an aluminium frame, with a tray of markers. */
+.whiteboard {
+  position: relative;
+  padding: 0.6rem;
+  background: linear-gradient(135deg, #f1f3f5, #aeb5bd 30%, #e3e6ea 55%, #9aa2ab);
+  border: 1px solid #6c747d;
+  border-radius: 0.9rem;
+  box-shadow: 0 26px 40px -16px rgb(0 0 0 / 0.6);
+}
+.whiteboard-face {
+  color: #17243a;
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 0.95), transparent 30%),
+    radial-gradient(60% 40% at 78% 70%, rgb(31 58 138 / 0.05), transparent),
+    radial-gradient(40% 30% at 20% 30%, rgb(194 38 29 / 0.035), transparent),
+    #fbfcfd;
+  border: 1px solid #c9ced4;
+  border-radius: 0.3rem;
+  box-shadow: inset 0 0 28px rgb(15 29 42 / 0.09);
+  padding: 1.25rem 0.7rem 1.75rem;
+}
+@media (min-width: 640px) {
+  .whiteboard-face {
+    padding: 2rem 2.25rem 2.5rem;
+  }
+}
+.whiteboard-tray {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  height: 1.5rem;
+  margin: 0.5rem 8% -0.35rem;
+  padding: 0 1rem;
+  background: linear-gradient(180deg, #c6ccd3, #8f98a2);
+  border: 1px solid #6c747d;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+.whiteboard-marker {
+  width: 4.5rem;
+  height: 0.8rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, var(--ink) 0 22%, #f4f5f6 22% 88%, var(--ink) 88%);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.35);
+}
+.whiteboard-eraser {
+  width: 5.5rem;
+  height: 1.15rem;
+  margin: 0 0 0.25rem auto;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, #2a3f8f 0 55%, #e9e4d4 55%);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.35);
+}
+/* marker underline, drawn twice */
+.marker-under {
+  display: inline-block;
+  background:
+    linear-gradient(currentColor, currentColor) 0 100% / 100% 3px no-repeat,
+    linear-gradient(currentColor, currentColor) 6% calc(100% - 7px) / 86% 2px no-repeat;
+  padding-bottom: 0.22em;
+  margin-bottom: 0.12em;
+}
+/* the ranking as written on the board: ruled by hand in blue marker */
+.wb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wb-table th {
+  vertical-align: bottom;
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #1f3a8a;
+  text-align: left;
+  padding: 0.2rem 0.45rem 0.4rem;
+  border-bottom: 3px solid #1f3a8a;
+}
+.wb-table td {
+  padding: 0.55rem 0.45rem;
+  border-bottom: 2px solid rgb(31 58 138 / 0.45);
+}
+.wb-table th + th,
+.wb-table td + td {
+  border-left: 2px solid rgb(31 58 138 / 0.3);
+}
+.wb-table tr:nth-child(odd) td {
+  border-bottom-style: solid;
+  transform: rotate(-0.12deg);
+}
+.wb-table .num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sticky-note {
+  position: relative;
+  max-width: 22rem;
+  padding: 1.6rem 1.25rem 1.25rem;
+  color: #17243a;
+  background: linear-gradient(175deg, #fff3a6, #ffe873);
+  box-shadow: 3px 6px 10px rgb(0 0 0 / 0.25);
+  transform: rotate(1.6deg);
+}
+.sticky-note::before {
+  content: '';
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  width: 5.5rem;
+  height: 1.4rem;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(0 0 0 / 0.08);
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+@media (min-width: 640px) {
+  .whiteboard {
+    padding: 0.9rem;
+  }
+}
+@media (max-width: 639px) {
+  .wb-table th,
+  .wb-table td {
+    padding-inline: 0.3rem;
+  }
 }

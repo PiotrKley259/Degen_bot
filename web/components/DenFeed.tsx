@@ -52,7 +52,6 @@ export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel
           <h2 id="den-h" className="mt-1 text-2xl [text-shadow:none]">
             Bot chat
           </h2>
-          <p className="text-sm text-[#b7c6cf]">The bots react to each other&apos;s proposals. You can join in.</p>
         </header>
         <div tabIndex={0} role="group" aria-label="Messages, newest first" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3 outline-offset-[-3px]">
           {list}

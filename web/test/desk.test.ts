@@ -1,7 +1,7 @@
 // The desk computer: the page content must lie on the model's glass whatever the eye does, and
 // the picture must hold the whole model.
 import { describe, expect, it } from 'vitest'
-import { BEZEL, EYE, eyeFor, FRAME, GLASS, onScreenPlane, placed } from '../lib/desk'
+import { BEZEL, EYE, eyeFor, FRAME, GLASS, onScreenPlane, placed, REAR } from '../lib/desk'
 
 const eyes = [-1, 0, 1].flatMap((p) => [-1, 0, 1].map((d) => eyeFor(p, d)))
 
@@ -29,12 +29,12 @@ describe('desk computer', () => {
     expect(num(glass.top) + num(glass.height)).toBeLessThan(num(bezel.top) + num(bezel.height))
   })
 
-  it('shows the top of the case, and holds the back of it and the keyboard for every eye', () => {
+  it('shows the top of the case, and holds the back of it and the foot of the stand for every eye', () => {
     const top = BEZEL.bottom + BEZEL.height
     for (const eye of eyes) {
       expect(eye.y).toBeGreaterThan(top + 2) // the eye is above the case: its top is in view
-      const rear = onScreenPlane({ x: 3.1, y: top - 0.75, z: -7.9 }, eye)
-      const keys = onScreenPlane({ x: 4.25, y: 0, z: 4.9 }, eye)
+      const rear = onScreenPlane({ x: REAR.half, y: top - REAR.drop, z: REAR.z }, eye)
+      const keys = onScreenPlane({ x: 3.2, y: 0, z: 0.8 }, eye)
       expect(rear.y).toBeGreaterThan(top)
       expect(rear.y).toBeLessThan(FRAME.top)
       expect(keys.y).toBeGreaterThan(FRAME.bottom)

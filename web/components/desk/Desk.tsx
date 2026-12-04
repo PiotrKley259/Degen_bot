@@ -1,14 +1,16 @@
 'use client'
 
 // The visitor's desk, under the floor: looking down from the hall you see your own desk, with
-// a 1990s computer that lists the trade proposals and a very long keyboard phone that shows the
-// bots' chat. Looking up again (scrolling back) shows the whole trading floor. The devices are
-// frames: what is on their screens comes from the same data as everywhere else.
+// a 1990s computer that lists the trade proposals, a very long keyboard phone that shows the
+// bots' chat, an ashtray and a bottle of beer. Looking up again (scrolling back) shows the
+// whole trading floor. The devices are frames: what is on their screens comes from the same
+// data as everywhere else.
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useReducedMotion } from '@/components/floor/textures'
-import { Logo } from '@/components/Logo'
-import { BEZEL, FRAME_RATIO, GLASS, placed } from '@/lib/desk'
+import { ARROW, Logo } from '@/components/Logo'
+import { BEZEL, FRAME_RATIO, FRAME_WIDE, GLASS, placed } from '@/lib/desk'
 
 const Monitor3D = dynamic(() => import('./Monitor3D'), { ssr: false })
 
@@ -18,8 +20,17 @@ const MODEL_FROM = '(min-width: 768px)'
 /** The desk top, edge to edge under the hall. */
 export function Desk({ children }: { children: ReactNode }) {
   return (
-    <div className="desk relative left-1/2 w-screen -translate-x-1/2">
-      <div className="wrap mx-auto w-full max-w-7xl px-3 pb-12 pt-8 sm:px-8 sm:pb-16 sm:pt-10">{children}</div>
+    <div className="desk">
+      <div className="wrap mx-auto w-full max-w-7xl px-3 pb-10 pt-6 sm:px-8 sm:pb-12 sm:pt-7">{children}</div>
+    </div>
+  )
+}
+
+/** What stands on the desk, sized so that on a wide screen all of it is in view at once. */
+export function DeskScene({ children }: { children: ReactNode }) {
+  return (
+    <div className="desk-scene" style={{ '--frame-wide': FRAME_WIDE } as CSSProperties}>
+      {children}
     </div>
   )
 }
@@ -45,16 +56,37 @@ function useModel() {
   return on
 }
 
+type WindowState = 'open' | 'small' | 'large'
+
 /**
- * A beige tube monitor with a window on its screen, its stand and its keyboard. On a wide
- * screen it is a 3D model (Monitor3D) and the window lies exactly on the model's glass; on a
- * phone, or without WebGL, the same window sits in a drawn monitor.
+ * A beige tube monitor with a window on its screen, and its stand. On a wide screen it is a 3D
+ * model (Monitor3D) and the window lies exactly on the model's glass; on a phone, or without
+ * WebGL, the same window sits in a drawn monitor. The window's three buttons work: the first
+ * puts it away in the bar at the bottom of the screen, the second opens it over the whole page
+ * and brings it back, the third closes whichever of the two it is in.
  */
-export function Computer({ title, titleId, status, tray, children }: { title: string; titleId: string; status: ReactNode; tray: string; children: ReactNode }) {
+export function Computer({ title, titleId, status, tray, aside, children }: { title: string; titleId: string; status: ReactNode; tray: string; aside?: ReactNode; children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const grow = useRef<HTMLButtonElement>(null)
   const model = useModel()
   const still = useReducedMotion()
   const [ready, setReady] = useState(false)
+  const [win, setWin] = useState<WindowState>('open')
+  const large = win === 'large'
+
+  // the large window closes on Escape, takes the focus when it opens and gives it back after
+  const wasLarge = useRef(false)
+  useEffect(() => {
+    if (large) body.current?.focus()
+    else if (wasLarge.current) grow.current?.focus()
+    wasLarge.current = large
+    if (!large) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setWin('open')
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [large])
+
   const glass = placed(GLASS)
   const bezel = placed(BEZEL)
   const vars = {
@@ -76,34 +108,50 @@ export function Computer({ title, titleId, status, tray, children }: { title: st
       <div className="crt w-full">
         <div className="crt-tube">
           <div className="crt-glass">
-            <div className="flex h-full flex-col gap-2 p-2 md:gap-2.5 md:p-3">
-              <div className="win min-h-0 flex-1">
+            <div className="@container flex h-full flex-col gap-2 p-2 md:gap-2.5 md:p-3">
+              {large && <div aria-hidden className="win-veil" onClick={() => setWin('open')} />}
+              <div className={`win min-h-0 flex-1 ${large ? 'win-large' : ''} ${win === 'small' ? '!hidden' : ''}`}>
                 <div className="win-title">
                   <h2 id={titleId} className="min-w-0 flex-1 truncate text-xl normal-case leading-none tracking-normal [text-shadow:none] sm:text-2xl">
                     {title}
                   </h2>
-                  <span aria-hidden className="flex gap-1">
-                    {['_', '□', '×'].map((c) => (
-                      <span key={c} className="win-key">
-                        {c}
-                      </span>
-                    ))}
+                  <span className="flex gap-1">
+                    <button type="button" className="win-key" aria-label="Put the window away" onClick={() => setWin('small')}>
+                      <span aria-hidden>_</span>
+                    </button>
+                    <button ref={grow} type="button" className="win-key" aria-label={large ? 'Back to the size of the screen' : 'Open the window larger'} aria-pressed={large} onClick={() => setWin(large ? 'open' : 'large')}>
+                      <span aria-hidden>{large ? '❐' : '□'}</span>
+                    </button>
+                    <button type="button" className="win-key" aria-label={large ? 'Close the large window' : 'Close the window'} onClick={() => setWin(large ? 'open' : 'small')}>
+                      <span aria-hidden>×</span>
+                    </button>
                   </span>
                 </div>
-                <div tabIndex={0} role="group" aria-labelledby={titleId} className="win-body">
+                <div ref={body} tabIndex={0} role="group" aria-labelledby={titleId} className="win-body">
                   {children}
                 </div>
                 <p className="win-status" role="status">
                   {status}
                 </p>
               </div>
-              {/* the bar at the bottom of the screen */}
-              <div aria-hidden className="win !flex-row items-center !gap-2 !p-1">
-                <span className="win-key !h-8 !w-auto gap-1.5 !px-2 font-bold">
+              {win === 'small' && <div aria-hidden className="flex-1" />}
+              {/* the bar at the bottom of the screen: the window's button brings it back or puts it away */}
+              <div className="win !flex-row items-center !gap-2 !p-1">
+                <span aria-hidden className="win-key !h-9 !w-auto gap-1.5 !px-2 font-bold">
                   <Logo className="size-5" />
                   DegenBot
                 </span>
-                <span className="win-sunk ml-auto truncate px-2 py-1 text-sm">{tray}</span>
+                <button
+                  type="button"
+                  className={`win-key !h-9 !w-auto min-w-0 !justify-start !px-2 text-sm font-semibold ${win === 'small' ? '' : 'win-key-down'}`}
+                  aria-pressed={win !== 'small'}
+                  onClick={() => setWin(win === 'small' ? 'open' : 'small')}
+                >
+                  <span className="truncate">{title}</span>
+                </button>
+                <span aria-hidden className="win-sunk ml-auto hidden shrink-0 px-2 py-1 text-sm @lg:block">
+                  {tray}
+                </span>
               </div>
             </div>
           </div>
@@ -116,30 +164,42 @@ export function Computer({ title, titleId, status, tray, children }: { title: st
       </div>
       <div aria-hidden className="crt-neck" />
       <div aria-hidden className="crt-foot" />
+      {aside && <div className="computer-aside">{aside}</div>}
     </div>
   )
 }
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL⌫', '⇧ZXCVBNM.↵']
 
-/** A very long keyboard phone: a small screen on top, a trackball, and far too many keys below. */
+/**
+ * A very long keyboard phone: a screen on top, a trackball, and far too many keys below. One
+ * key works: the green call key rings up the page where you adopt a bot of your own.
+ */
 export function Phone({ children }: { children: ReactNode }) {
   return (
-    <div className="phone mx-auto flex w-full max-w-[22rem] flex-col xl:max-w-none">
-      <div aria-hidden className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-black shadow-[inset_0_1px_1px_rgb(255_255_255/0.2)]" />
-      <div className="phone-screen relative h-[30rem] xl:h-auto xl:min-h-[26rem] xl:flex-1">
+    <div className="phone flex flex-col">
+      <div aria-hidden className="mx-auto mb-3 h-1.5 w-16 shrink-0 rounded-full bg-black shadow-[inset_0_1px_1px_rgb(255_255_255/0.2)]" />
+      <div className="phone-screen relative">
         <div className="absolute inset-0 flex flex-col">{children}</div>
       </div>
-      <div aria-hidden className="mt-4 grid grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1.5">
-        <span className="phone-key !h-9 text-[#62e08c]">call</span>
-        <span className="phone-key !h-9">menu</span>
-        <span className="mx-1 grid size-11 place-items-center rounded-full bg-black shadow-[inset_0_0_0_2px_#4b5059]">
+      <div className="mt-3 grid shrink-0 grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1.5">
+        <Link href="/adopt" className="phone-key phone-call" aria-label="Call: adopt a degen of your own" title="Adopt a degen of your own">
+          call
+        </Link>
+        <span aria-hidden className="phone-key !h-11">
+          menu
+        </span>
+        <span aria-hidden className="mx-1 grid size-11 place-items-center rounded-full bg-black shadow-[inset_0_0_0_2px_#4b5059]">
           <span className="size-5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff,#9aa3ad_55%,#4b5059)]" />
         </span>
-        <span className="phone-key !h-9">back</span>
-        <span className="phone-key !h-9 text-[#ff8a73]">end</span>
+        <span aria-hidden className="phone-key !h-11">
+          back
+        </span>
+        <span aria-hidden className="phone-key !h-11 text-[#ff8a73]">
+          end
+        </span>
       </div>
-      <div aria-hidden className="mt-3 space-y-1.5">
+      <div aria-hidden className="mt-2.5 shrink-0 space-y-1.5">
         {ROWS.map((row) => (
           <div key={row} className="grid grid-cols-10 gap-1">
             {[...row].map((k) => (
@@ -157,11 +217,87 @@ export function Phone({ children }: { children: ReactNode }) {
           <span className="phone-key col-span-2">shift</span>
         </div>
       </div>
-      <div aria-hidden className="mx-auto mt-4 flex gap-1">
+      <div aria-hidden className="mx-auto mt-3 flex shrink-0 gap-1">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="h-3 w-1 rounded-full bg-black/70" />
+          <span key={i} className="h-2.5 w-1 rounded-full bg-black/70" />
         ))}
       </div>
     </div>
+  )
+}
+
+/** A glass ashtray seen from above, a lit cigarette on its rim and a thread of smoke. Scenery. */
+export function Ashtray() {
+  return (
+    <svg aria-hidden viewBox="0 0 170 130" className="w-full overflow-visible">
+      <ellipse cx="78" cy="84" rx="62" ry="40" fill="#000000" opacity="0.32" transform="translate(8 8)" />
+      {/* the dish */}
+      <ellipse cx="78" cy="78" rx="62" ry="40" fill="#5b6b78" stroke="#1c252d" strokeWidth="2.5" />
+      <ellipse cx="78" cy="78" rx="62" ry="40" fill="url(#ash-glass)" />
+      <ellipse cx="78" cy="81" rx="43" ry="25" fill="#2b353d" stroke="#141b21" strokeWidth="2" />
+      <path d="M40 66 q36 -22 76 0" fill="none" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />
+      {/* ash and a stub */}
+      <g fill="#aeb4b8">
+        <circle cx="66" cy="84" r="4" />
+        <circle cx="74" cy="90" r="3" />
+        <circle cx="88" cy="86" r="5" />
+        <circle cx="80" cy="79" r="2.5" />
+      </g>
+      <g transform="rotate(28 96 88)">
+        <rect x="88" y="84" width="20" height="7" rx="2" fill="#d9a05b" stroke="#6b4a22" strokeWidth="1.2" />
+      </g>
+      {/* the cigarette, across the rim */}
+      <g transform="rotate(-24 60 70)">
+        <rect x="-18" y="64" width="34" height="11" rx="2.5" fill="#e0a25a" stroke="#6b4a22" strokeWidth="1.5" />
+        <rect x="16" y="64" width="70" height="11" fill="#fbfaf5" stroke="#8a8f94" strokeWidth="1.5" />
+        <rect x="86" y="64" width="9" height="11" rx="2" fill="#6f7479" stroke="#3a3f44" strokeWidth="1.2" />
+        <rect x="93" y="65.5" width="5" height="8" rx="2" fill="#ff7a2b" className="ember" />
+        <path d="M-12 67 h24 M20 67 h62" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.5" />
+      </g>
+      {/* the smoke */}
+      <g fill="none" stroke="#f4f1ea" strokeLinecap="round" strokeWidth="3" className="smoke">
+        <path d="M148 34 q-12 -10 0 -22 q12 -12 0 -24 q-10 -10 2 -22" opacity="0.5" />
+        <path d="M156 38 q10 -12 -2 -22 q-10 -10 4 -24" opacity="0.32" />
+      </g>
+      <defs>
+        <radialGradient id="ash-glass" cx="35%" cy="30%" r="80%">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.45" />
+          <stop offset="0.6" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+    </svg>
+  )
+}
+
+/** A brown bottle of beer with the house's arrow on its label, standing on the desk. Scenery. */
+export function Bottle() {
+  const points = (list: readonly (readonly [number, number])[], at: [number, number], k: number) => list.map(([x, y]) => `${at[0] + x * k},${at[1] + y * k}`).join(' ')
+  return (
+    <svg aria-hidden viewBox="0 0 100 300" className="w-full overflow-visible">
+      <defs>
+        <linearGradient id="bottle-glass" x1="0" x2="1">
+          <stop offset="0" stopColor="#3a1d08" />
+          <stop offset="0.22" stopColor="#8a4a14" />
+          <stop offset="0.5" stopColor="#6a340c" />
+          <stop offset="1" stopColor="#2a1405" />
+        </linearGradient>
+      </defs>
+      {/* its shadow on the desk, to the right like the monitor's */}
+      <ellipse cx="74" cy="288" rx="46" ry="9" fill="#000000" opacity="0.36" />
+      {/* glass: neck, shoulders, body */}
+      <path d="M41 26 h18 v62 q0 14 12 26 q7 8 7 22 v140 q0 14 -14 14 h-28 q-14 0 -14 -14 v-140 q0 -14 7 -22 q12 -12 12 -26 z" fill="url(#bottle-glass)" stroke="#1c0d03" strokeWidth="2.5" />
+      <path d="M32 140 v126" stroke="#ffffff" strokeOpacity="0.34" strokeWidth="5" strokeLinecap="round" />
+      <path d="M46 34 v50" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="3" strokeLinecap="round" />
+      {/* the cap */}
+      <path d="M38 12 h24 l3 14 h-30 z" fill="#e8c45a" stroke="#6e5512" strokeWidth="2" />
+      <path d="M40 26 v-5 M45 26 v-5 M50 26 v-5 M55 26 v-5 M60 26 v-5" stroke="#6e5512" strokeWidth="1.5" />
+      {/* neck band and label */}
+      <rect x="39.5" y="56" width="21" height="16" fill="#f3ecd8" stroke="#1c0d03" strokeWidth="1.5" />
+      <rect x="24" y="158" width="52" height="78" rx="4" fill="#f3ecd8" stroke="#1c0d03" strokeWidth="2" />
+      <rect x="29" y="163" width="42" height="68" rx="2" fill="none" stroke="#0b4ea2" strokeWidth="1.5" />
+      <polyline points={points(ARROW.line, [32, 172], 0.9)} fill="none" stroke="#ff8a1f" strokeWidth="5" strokeLinejoin="miter" />
+      <polygon points={points(ARROW.head, [32, 172], 0.9)} fill="#ff8a1f" />
+      <path d="M34 216 h32 M38 223 h24" stroke="#0b1626" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   )
 }

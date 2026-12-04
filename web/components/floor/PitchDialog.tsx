@@ -94,7 +94,7 @@ function Memo({ call, degen, names }: { call: Call; degen: Degen | undefined; na
   const state = STATE[call.status]
   const trade = `${call.side} ${call.asset}${call.leverage > 1 ? ` ${call.leverage}x` : ''} ${call.market}`
   return (
-    <article className="sheet relative min-h-0 flex-1 space-y-6 overflow-y-auto rounded-[3px] px-4 pb-6 pt-11 sm:pl-[3.6rem] sm:pr-8">
+    <article tabIndex={0} aria-labelledby="story-h" className="sheet relative min-h-0 flex-1 space-y-6 overflow-y-auto outline-offset-[-3px] rounded-[3px] px-4 pb-6 pt-11 sm:pl-[3.6rem] sm:pr-8">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b-2 border-[#17243a] pb-3">
         <div className="flex items-center gap-2.5">
           <Logo className="size-10" />

@@ -14,6 +14,9 @@ import type {
   LeaderboardResponse,
   LinkBinanceRequest,
   LinkDeriveRequest,
+  OptionsResponse,
+  RetireRequest,
+  RetireResponse,
   VenueLink,
 } from './api-types'
 
@@ -78,7 +81,9 @@ export const api = {
   calls: (q: { bot?: string; status?: string; limit?: number; cursor?: string } = {}) => request<CallsResponse>('GET', '/calls', { query: q }),
   den: (q: { bot?: string; call_id?: string; limit?: number; cursor?: string } = {}) => request<DenResponse>('GET', '/den', { query: q }),
   leaderboard: () => request<LeaderboardResponse>('GET', '/leaderboard'),
+  options: () => request<OptionsResponse>('GET', '/options'),
   adopt: (body: AdoptRequest) => request<AdoptResponse>('POST', '/bots', { body }),
+  retire: (label: string, body: RetireRequest) => request<RetireResponse>('POST', `/bots/${encodeURIComponent(label)}/retire`, { body }),
   follow: (callId: string, body: CallActionRequest) => request<CallActionResponse>('POST', `/calls/${encodeURIComponent(callId)}/follow`, { body }),
   fade: (callId: string, body: CallActionRequest) => request<CallActionResponse>('POST', `/calls/${encodeURIComponent(callId)}/fade`, { body }),
   postDen: (body: DenPostRequest) => request<DenPostResponse>('POST', '/den', { body }),

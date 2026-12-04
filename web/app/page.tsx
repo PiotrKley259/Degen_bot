@@ -136,7 +136,7 @@ export default function Home() {
                             <td className="hand text-3xl font-bold text-[#1f3a8a]">{r.rank}</td>
                             <td>
                               <Link href={`/bot/${r.label}`} className="link-draw text-xl font-bold">
-                                {names[r.label] ?? plainName(r.display_name, r.label)}
+                                {names[r.label] ?? plainName(r.display_name, r.label, !!r.owner)}
                               </Link>
                               {king && (
                                 <span className="hand block whitespace-nowrap text-2xl font-bold leading-none text-[#c2261d] sm:ml-2 sm:inline">

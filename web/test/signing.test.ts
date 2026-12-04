@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { mnemonicToAccount } from 'viem/accounts'
-import { DOMAIN, TYPES, toCents, typedData, type PrimaryType } from '../lib/signing'
+import { adoptCustomMessage, adoptMessage, DOMAIN, isCustom, retireMessage, TYPES, toCents, typedData, type PrimaryType } from '../lib/signing'
 
 const vector = JSON.parse(readFileSync(new URL('../../shared/api/signing.vector.json', import.meta.url), 'utf8')) as {
   mnemonic: string
@@ -28,6 +28,19 @@ describe('signed writes (shared/api/signing.md)', () => {
       expect(await account.signTypedData(typedData(c.primaryType, message as never) as never)).toBe(c.signature)
     })
   }
+
+  it('signs an adoption with a name, a voice or assets of its own as AdoptCustom', () => {
+    const base = { label: 'hook7', persona: 'knife', venue: 'binance', bankrollUsd: 100, maxBetUsd: 10, mode: 'ask_first', issuedAt: 1765000000 }
+    expect(isCustom({})).toBe(false)
+    expect(isCustom({ assets: [] })).toBe(false)
+    expect(isCustom({ voice: 'a tired pirate' })).toBe(true)
+    // every field of the struct, in its order; a missing custom field is the empty string
+    const plain = adoptCustomMessage({ ...base, assets: ['SOL', 'BTC'] })
+    expect(Object.keys(plain)).toEqual(TYPES.AdoptCustom.map((f) => f.name))
+    expect(plain).toMatchObject({ ...adoptMessage(base), displayName: '', voice: '', assets: 'SOL,BTC' })
+    expect(adoptCustomMessage({ ...base, displayName: 'Captain Hook', voice: 'a tired pirate' })).toMatchObject({ displayName: 'Captain Hook', voice: 'a tired pirate', assets: '' })
+    expect(Object.keys(retireMessage({ label: 'hook7', issuedAt: 1765000000 }))).toEqual(TYPES.Retire.map((f) => f.name))
+  })
 
   it('converts dollars to cents like the backend', () => {
     expect(toCents(19.99)).toBe(1999n)

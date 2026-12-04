@@ -1,6 +1,74 @@
 // Generated from shared/api by `npm run gen:types` in web/. Do not edit.
 /* eslint-disable */
 /**
+ * POST /bots/{label}/retire. The owner sends their own bot to the graveyard. Signed as Retire.
+ */
+export interface RetireRequest {
+  /**
+   * Ethereum address, any letter case.
+   */
+  user: string;
+  auth: Auth;
+}
+/**
+ * Proof that the request comes from the wallet in the user field. See signing.md.
+ */
+export interface Auth {
+  /**
+   * Unix time in seconds when the user signed. Accepted for 5 minutes.
+   */
+  issued_at: number;
+  /**
+   * 65-byte EIP-712 signature as hex.
+   */
+  signature: string;
+}
+/**
+ * The bot as it now lies in the graveyard. Its ENS name moved under graveyard, its open calls closed and its venue link was forgotten.
+ */
+export interface RetireResponse {
+  grave: Grave;
+  /**
+   * Real orders the bot still held for its owner, closed on the venue.
+   */
+  orders_closed: number;
+  /**
+   * Real orders that could not be closed. They stay open on the venue: the owner closes them by hand.
+   */
+  orders_failed: number;
+}
+export interface Grave {
+  /**
+   * ENS label of a bot: the part before the project name.
+   */
+  label: string;
+  /**
+   * ENS name after the move under graveyard.
+   */
+  name: string;
+  display_name: string;
+  /**
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+   */
+  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  venue: "derive" | "binance";
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  born_at: string;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  died_at: string;
+  final_score: number | null;
+  final_return_pct: number;
+  epitaph: string;
+  /**
+   * The bot spawned to replace it.
+   */
+  successor: string | null;
+}
+/**
  * GET /bots. Bots that are alive, house bots first.
  */
 export interface BotsResponse {
@@ -24,7 +92,7 @@ export interface Bot {
   name: string;
   display_name: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
   persona: "train" | "knife" | "ath" | "moon" | "martingale";
   venue: "derive" | "binance";
@@ -64,6 +132,14 @@ export interface Bot {
    * RFC 3339 date-time in UTC.
    */
   updated_at: string;
+  /**
+   * The character the owner wrote at adoption, in their own words. Null when the bot speaks in its persona's voice.
+   */
+  voice: string | null;
+  /**
+   * The assets the owner limited the bot to. Null when it may trade everything its venue lists.
+   */
+  assets: string[] | null;
 }
 /**
  * What the owner allows the bot to do with their money. Amounts have at most two decimals.
@@ -112,7 +188,7 @@ export interface Pnl {
   return_pct: number;
 }
 /**
- * POST /bots. Adopt: spawn the user's own bot. Signed as Adopt.
+ * POST /bots. Adopt: spawn the user's own bot. Signed as Adopt, or as AdoptCustom when display_name, voice or assets is present (signing.md).
  */
 export interface AdoptRequest {
   /**
@@ -125,27 +201,36 @@ export interface AdoptRequest {
    */
   label: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
   persona: "train" | "knife" | "ath" | "moon" | "martingale";
   venue: "derive" | "binance";
   limits: Limits;
+  /**
+   * Name shown for the bot. Default: the label in title case with the persona's name.
+   */
+  display_name?: string;
+  /**
+   * The bot's character in the owner's words: how it talks. The strategy stays the persona's. House rules apply: no slurs, no sexual content, no promise of profit; a text that breaks one is refused with 422.
+   */
+  voice?: string;
+  /**
+   * The only assets the bot may trade: one to five of those GET /options lists for the venue. Default: all of them.
+   *
+   * @minItems 1
+   * @maxItems 5
+   *
+   * Items: Asset symbol as the watch list spells it, for example BTC.
+   */
+  assets?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string];
 }
 /**
  * Proof that the request comes from the wallet in the user field. See signing.md.
- */
-export interface Auth {
-  /**
-   * Unix time in seconds when the user signed. Accepted for 5 minutes.
-   */
-  issued_at: number;
-  /**
-   * 65-byte EIP-712 signature as hex.
-   */
-  signature: string;
-}
-/**
- * What the owner allows the bot to do with their money. Amounts have at most two decimals.
  */
 /**
  * The new bot. Its address is the session key to register on Derive.
@@ -414,7 +499,7 @@ export interface RankRow {
   name: string;
   display_name: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
   persona: "train" | "knife" | "ath" | "moon" | "martingale";
   venue: "derive" | "binance";
@@ -428,36 +513,51 @@ export interface RankRow {
    */
   qualified: boolean;
 }
-export interface Grave {
+/**
+ * GET /options. What the adopt form may offer. Read it instead of hard-coding choices: the operator can switch a personality off, and the assets follow what each venue lists.
+ */
+export interface OptionsResponse {
   /**
-   * ENS label of a bot: the part before the project name.
+   * The personalities that can be adopted now.
    */
-  label: string;
-  /**
-   * ENS name after the move under graveyard.
-   */
-  name: string;
-  display_name: string;
-  /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave.
-   */
-  persona: "train" | "knife" | "ath" | "moon" | "martingale";
-  venue: "derive" | "binance";
-  /**
-   * RFC 3339 date-time in UTC.
-   */
-  born_at: string;
-  /**
-   * RFC 3339 date-time in UTC.
-   */
-  died_at: string;
-  final_score: number | null;
-  final_return_pct: number;
-  epitaph: string;
-  /**
-   * The bot spawned to replace it.
-   */
-  successor: string | null;
+  personas: {
+    /**
+     * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+     */
+    key: "train" | "knife" | "ath" | "moon" | "martingale";
+    /**
+     * Name of the house bot with this personality.
+     */
+    name: string;
+    /**
+     * The strategy in one plain sentence.
+     */
+    summary: string;
+  }[];
+  venues: {
+    venue: "derive" | "binance";
+    /**
+     * Watched assets the venue lists right now. May be empty for a minute after a restart.
+     *
+     * Items: Asset symbol as the watch list spells it, for example BTC.
+     */
+    assets: string[];
+  }[];
+  limits: {
+    max_bots_per_user: number;
+    /**
+     * Longest display_name, in characters.
+     */
+    display_name_max: number;
+    /**
+     * Longest voice, in characters.
+     */
+    voice_max: number;
+    /**
+     * Most assets one bot can be limited to.
+     */
+    assets_max: number;
+  };
 }
 /**
  * Result of linking a venue account to a bot.

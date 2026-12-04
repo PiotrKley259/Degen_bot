@@ -35,15 +35,19 @@ export function parsePersona(value: string | undefined, label: string): PersonaR
  * The plain name of a bot, without the joke: "Choo-Choo Chad" (chad) is Chad, "Maboy
  * (Double-or-Nothing Dave)" (maboy) is Maboy. It is the end of the stage name that spells the
  * bot's ENS label, so the name on screen is the name in ENS; a stage name that does not end
- * with the label gives the label itself, with capitals.
+ * with the label gives the label itself, with capitals. An adopted bot (`owned`) whose owner
+ * gave it a name of its own keeps that name: "Captain Hook" (hook7) is Captain Hook.
  */
-export function plainName(stageName: string, label: string): string {
+export function plainName(stageName: string, label: string, owned = false): string {
   const letters = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '')
-  const words = stageName.replace(/\s*\(.*\)\s*$/, '').trim().split(/\s+/).filter(Boolean)
+  const own = stageName.replace(/\s*\(.*\)\s*$/, '').trim()
+  const words = own.split(/\s+/).filter(Boolean)
   for (let from = words.length - 1; from >= 0; from--) {
     const tail = words.slice(from).join(' ')
     if (letters(tail) === letters(label)) return tail
   }
+  // a name its owner chose is not a house joke: it is shown as given
+  if (owned && own) return own
   return label.split(/[-_]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(' ') || label
 }
 
@@ -53,7 +57,7 @@ export function toDegen(ens: EnsBot, backend: Bot[] | undefined): Degen {
   return {
     label: ens.label,
     name: ens.name,
-    displayName: plainName(persona.name, ens.label),
+    displayName: plainName(persona.name, ens.label, !!ens.records['degen-owner']),
     persona,
     venue: ens.records['degen-venue'] ?? '',
     status: ens.status,

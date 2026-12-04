@@ -14,6 +14,22 @@ export const TYPES = {
     { name: 'mode', type: 'string' },
     { name: 'issuedAt', type: 'uint256' },
   ],
+  AdoptCustom: [
+    { name: 'label', type: 'string' },
+    { name: 'persona', type: 'string' },
+    { name: 'venue', type: 'string' },
+    { name: 'bankrollCents', type: 'uint256' },
+    { name: 'maxBetCents', type: 'uint256' },
+    { name: 'mode', type: 'string' },
+    { name: 'displayName', type: 'string' },
+    { name: 'voice', type: 'string' },
+    { name: 'assets', type: 'string' },
+    { name: 'issuedAt', type: 'uint256' },
+  ],
+  Retire: [
+    { name: 'label', type: 'string' },
+    { name: 'issuedAt', type: 'uint256' },
+  ],
   LinkDerive: [
     { name: 'bot', type: 'string' },
     { name: 'wallet', type: 'address' },
@@ -70,6 +86,20 @@ export const adoptMessage = (p: { label: string; persona: string; venue: string;
   mode: p.mode,
   issuedAt: BigInt(p.issuedAt),
 })
+
+/** What the owner chose beyond a strategy: a name, a way of talking, the assets to watch. */
+export type Custom = { displayName?: string; voice?: string; assets?: string[] }
+
+/** True when an adoption carries any custom field: it is then signed as AdoptCustom, not Adopt. */
+export const isCustom = (c: Custom) => !!(c.displayName || c.voice || c.assets?.length)
+
+/** A missing custom field is the empty string; the assets are joined with a comma in request order. */
+export const adoptCustomMessage = (p: Parameters<typeof adoptMessage>[0] & Custom) => {
+  const { issuedAt, ...base } = adoptMessage(p)
+  return { ...base, displayName: p.displayName ?? '', voice: p.voice ?? '', assets: (p.assets ?? []).join(','), issuedAt }
+}
+
+export const retireMessage = (p: { label: string; issuedAt: number }) => ({ label: p.label, issuedAt: BigInt(p.issuedAt) })
 
 export const callActionMessage = (p: { callId: string; action: 'follow' | 'fade'; amountUsd?: number; issuedAt: number }) => ({
   callId: p.callId,

@@ -306,6 +306,10 @@ describe('plain names', () => {
     expect(plainName('Top Signal Tina', 'tina')).toBe('Tina')
     expect(plainName('Double-or-Nothing Dave', 'dave')).toBe('Dave')
     expect(plainName('Moon Mommy', 'moonmommy')).toBe('Moon Mommy')
+    // a name its owner chose is shown as given; the house's bracketed joke still goes
+    expect(plainName('Captain Hook', 'hook7', true)).toBe('Captain Hook')
+    expect(plainName('Maboy (Double-or-Nothing Dave)', 'maboy', true)).toBe('Maboy')
+    expect(plainName('Captain Hook', 'hook7')).toBe('Hook7')
     expect(plainName('Demo Degen (Knife Catcher Kevin)', 'demo-degen')).toBe('Demo Degen')
     expect(plainName('Maboy (Double-or-Nothing Dave)', 'maboy')).toBe('Maboy')
     // a stage name that does not spell the label: the label, with capitals

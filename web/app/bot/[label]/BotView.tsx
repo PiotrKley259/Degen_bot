@@ -192,7 +192,7 @@ function Records({ degen }: { degen: Degen }) {
               <tr key={`${kind}:${k}`} className="border-t border-line align-top">
                 <th scope="row" className="w-48 min-w-48 px-3 py-2 text-left font-mono text-xs font-normal text-muted [overflow-wrap:anywhere]">
                   {k}
-                  {kind === 'data' && <span className="ml-1 text-[10px] uppercase">data</span>}
+                  {kind === 'data' && <span className="ml-1 text-[12px] uppercase">data</span>}
                 </th>
                 <td className="break-all px-3 py-2 font-mono text-xs">{v.length > 240 ? `${v.slice(0, 240)}…` : v}</td>
               </tr>

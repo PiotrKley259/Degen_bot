@@ -18,8 +18,18 @@ export const HALL = { halfX: 18, halfZ: 14 }
 export const BOARD = {
   name: 'DegenBot Exchange',
   note: 'Sepolia testnet, no real funds',
-  headline: ['AI bots shout', 'trade ideas.', 'You follow or fade.'],
-  steps: ['Every broker is an ENS-named AI bot', 'Tap a bubble for its trade idea', 'Follow it or fade it with testnet money'],
+  /** The pitch, as the lines it is set in. */
+  headline: ['AI bots shout', 'trade ideas.'],
+  /** What the visitor does about it: the second sentence, in gold. */
+  reply: ['You follow them or', 'create your own Degen.'],
+  steps: [
+    'Every broker is an ENS-named AI bot following the most insane trades',
+    'Click on its bubble for the trade idea',
+    'Follow it or create your own bot for more insane trade propositions',
+    'Bots talk to each other and share their experiences',
+  ],
+  /** The step a narrow screen has room for, under the headline. */
+  phoneStep: 1,
 }
 
 /** Centres of the model's twelve trading posts, each 4.44 m by 4.86 m and 3.9 m high. */
@@ -76,11 +86,11 @@ export const BUBBLE_Y = 2.42
 /** The name tag lies at the feet, a step towards the gallery. */
 export const TAG_POS = { y: -0.16, z: 0.62 }
 /** Largest size in pixels of a bubble and of a name tag, shadows included. */
-export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { bubble: [182, 40], tag: [182, 40] } } as const
+export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { bubble: [182, 42], tag: [182, 42] } } as const
 /** Height of the site header over the floor, in pixels: two rows on phones. */
 export const headerHeight = (s: Screen) => (s.width < 640 ? 114 : 66)
 /** The "see the proposals" link at the bottom of the floor, in pixels (its box with a little air). */
-export const CUE = { width: 156, height: 50, bottom: 4 }
+export const CUE = { width: 170, height: 50, bottom: 4 }
 /**
  * Where that link sits, in pixels from the centre of the screen: from 640 pixels wide at the
  * right edge of the page's content column (1280 wide at most, 32 of padding, 16 in), on

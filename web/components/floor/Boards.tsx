@@ -47,7 +47,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
   return lines
 }
 
-/** The big screen over the floor: the project in one headline and three steps. */
+/** The big screen over the floor: the project in two sentences and its numbered steps. */
 function MainBoard({ board }: { board: Board }) {
   const font = useLedFont()
   const cw = board.tall ? 1024 : 2048
@@ -75,7 +75,7 @@ function MainBoard({ board }: { board: Board }) {
 
       const top = bar + pad * 0.7
       const room = h - top - pad * 0.7
-      const headline = BOARD.headline.map((l) => l.toUpperCase())
+      const headline = [...BOARD.headline, ...BOARD.reply].map((l) => l.toUpperCase())
       const steps = BOARD.steps.map((s) => s.toUpperCase())
       // the biggest lettering whose lines fit a box
       const fit = (lines: string[], width: number, height: number, leading: number) => {
@@ -92,7 +92,7 @@ function MainBoard({ board }: { board: Board }) {
         const start = y + (height - step * headline.length) / 2
         ctx.font = led(px)
         headline.forEach((line, i) => {
-          ctx.fillStyle = i === headline.length - 1 ? GOLD : WHITE
+          ctx.fillStyle = i >= BOARD.headline.length ? GOLD : WHITE
           ctx.fillText(line, x, start + step * (i + 0.5))
         })
       }
@@ -100,15 +100,17 @@ function MainBoard({ board }: { board: Board }) {
         // narrow screens: the headline, and the one thing to do
         const foot = Math.round(room * 0.2)
         drawHeadline(pad, top, w - pad * 2, room - foot)
-        const px = fit([steps[1]!], w - pad * 2, foot, 1)
+        const step = steps[BOARD.phoneStep]!
+        const px = fit([step], w - pad * 2, foot, 1)
         ctx.font = led(px)
         ctx.fillStyle = BLUE
-        ctx.fillText(steps[1]!, pad, h - pad * 0.7 - foot / 2)
+        ctx.fillText(step, pad, h - pad * 0.7 - foot / 2)
         return
       }
-      const split = Math.round(w * 0.5)
+      // the headline takes the narrower part: the steps are sentences and need the width
+      const split = Math.round(w * 0.4)
       drawHeadline(pad, top, split - pad * 1.6, room)
-      // the three steps, numbered, each on one or two lines
+      // the steps, numbered, each on one or two lines
       const x = split + pad * 0.4
       const width = w - x - pad
       let px = 72
@@ -128,7 +130,7 @@ function MainBoard({ board }: { board: Board }) {
         ctx.textAlign = 'center'
         ctx.fillText(String(i + 1), x + px * 0.475, y + px * 0.5)
         ctx.textAlign = 'left'
-        ctx.fillStyle = i === 1 ? BLUE : WHITE
+        ctx.fillStyle = i === BOARD.phoneStep ? BLUE : WHITE
         lines.forEach((line, k) => ctx.fillText(line, x + px * 1.5, y + px * 0.92 * (k + 0.5)))
         y += lines.length * px * 0.92 + gap()
       })

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxWriterResponse",
+  "description": "The grant on the bot's resolver. tx_hash is null if the writer already had the right.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "name",
+    "writer",
+    "writer_address",
+    "tx_hash"
+  ],
+  "properties": {
+    "label": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "name": {
+      "type": "string"
+    },
+    "writer": {
+      "$ref": "common.schema.json#/$defs/Label"
+    },
+    "writer_address": {
+      "$ref": "common.schema.json#/$defs/Address"
+    },
+    "tx_hash": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/TxHash"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,10 +1,10 @@
 # Person A
 /agents/ @PiotrKley259
 
-# Person B: replace PERSON_B_LOGIN with the GitHub login and uncomment.
-# /ens/ @PERSON_B_LOGIN
-# /web/ @PERSON_B_LOGIN
+# Person B (same GitHub account as Person A for now)
+/ens/ @PiotrKley259
+/web/ @PiotrKley259
 
-# The contract: both must approve. Add Person B's login to these lines.
+# The contract: both must approve.
 /shared/ @PiotrKley259
 /CLAUDE.md @PiotrKley259

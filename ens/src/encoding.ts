@@ -2,9 +2,12 @@
 // ERC-7930 interoperable addresses (ENSIP-25, ENSIP-31), ENSIP-28 owned
 // accounts with EIP-712 consent, and DNS-encoded names.
 import {
+  bytesToHex,
   concat,
+  decodeAbiParameters,
   encodeAbiParameters,
   getAddress,
+  hexToBytes,
   namehash,
   numberToHex,
   pad,
@@ -17,7 +20,7 @@ import { packetToBytes } from 'viem/ens'
 
 export const SEPOLIA_CHAIN_ID = 11155111
 
-/** DNS wire-format name, as the ENSv2 registries and setAlias expect. */
+/** DNS wire-format name, as the ENSv2 resolver setters and linkToNode expect. */
 export const dnsEncode = (name: string): Hex => toHex(packetToBytes(name))
 
 /** Minimal big-endian bytes of an EVM chain id. */
@@ -88,4 +91,50 @@ export function consentTypedData(p: {
       expiresAt: p.expiresAt,
     },
   }
+}
+
+export type Erc7930 = { chainType: number; chainId: bigint; address: Address | null }
+
+/** Split concatenated ERC-7930 v1 entries (ENSIP-31). Throws on malformed input. */
+export function parseErc7930List(value: Hex): Erc7930[] {
+  const b = hexToBytes(value)
+  const out: Erc7930[] = []
+  let i = 0
+  const need = (n: number) => {
+    if (i + n > b.length) throw new Error(`ERC-7930: truncated at byte ${i}`)
+  }
+  while (i < b.length) {
+    need(5)
+    const version = (b[i]! << 8) | b[i + 1]!
+    if (version !== 1) throw new Error(`ERC-7930: version ${version} at byte ${i}`)
+    const chainType = (b[i + 2]! << 8) | b[i + 3]!
+    const refLen = b[i + 4]!
+    i += 5
+    need(refLen + 1)
+    const chainId = refLen ? BigInt(bytesToHex(b.slice(i, i + refLen))) : 0n
+    i += refLen
+    const addrLen = b[i]!
+    i += 1
+    need(addrLen)
+    if (addrLen !== 0 && addrLen !== 20) throw new Error(`ERC-7930: address length ${addrLen}`)
+    const address = addrLen ? getAddress(bytesToHex(b.slice(i, i + addrLen))) : null
+    i += addrLen
+    out.push({ chainType, chainId, address })
+  }
+  return out
+}
+
+/** Inverse of encodeAccounts: one address per 32-byte word. */
+export function decodeAccounts(value: Hex): Address[] {
+  const b = hexToBytes(value)
+  if (b.length % 32) throw new Error('accounts record is not a list of 32-byte words')
+  const out: Address[] = []
+  for (let i = 0; i < b.length; i += 32) out.push(getAddress(bytesToHex(b.slice(i + 12, i + 32))))
+  return out
+}
+
+/** Inverse of encodeAccountProof. */
+export function decodeAccountProof(value: Hex): { expiresAt: bigint; signature: Hex } {
+  const [expiresAt, signature] = decodeAbiParameters([{ type: 'uint256' }, { type: 'bytes' }], value)
+  return { expiresAt, signature }
 }

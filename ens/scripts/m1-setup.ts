@@ -42,6 +42,7 @@ import {
   userRegistryDeployCall,
   userRegistrySalt,
 } from '../src/factory'
+import { Fleet } from '../src/fleet'
 import { botAccount, ownerAccount } from '../src/keys'
 import { labelId, readEntry } from '../src/read'
 import { canWriteText, grantTextKeyCall, readText, setEthAddressCall, setTextCall } from '../src/resolver'
@@ -194,6 +195,14 @@ async function main() {
   if (canaryLive) {
     await expectRevert(bot.address, canaryResolver, canaryName, 'agent-context', 'bot 0 writes agent-context on its resolver (forbidden key)')
     await expectRevert(bot.address, parentResolver, project, 'degen-status', `bot 0 writes degen-status on ${project} (forbidden resolver)`)
+  }
+
+  // 7. graveyard.<project>: where retired bots go (also created on the first retirement).
+  console.log(`\n7. graveyard.${project}`)
+  if (dryRun) console.log('  [dry-run] would deploy the graveyard registry and register graveyard.' + project)
+  else {
+    const registry = await new Fleet({ log: (line) => console.log(line) }).ensureGraveyard(ownerAccount())
+    console.log(`  graveyard registry ${registry}`)
   }
 
   if (!dryRun) {

@@ -120,24 +120,29 @@ export function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return run
 }
 
-export type BurstItem = { call: Call; what: string }
+export type BurstItem = { what: string } & ({ call: Call } | { transfer: { to: Address; value: bigint } })
 
 /**
- * Send independent calls back to back from one account: simulate them all
- * against the current state, send with consecutive nonces, then wait for every
- * receipt. Nothing is sent if any simulation fails. The calls must not depend
- * on each other: each is simulated before the others are mined.
+ * Send independent transactions back to back from one account: simulate every
+ * contract call against the current state, send with consecutive nonces, then
+ * wait for every receipt. Nothing is sent if any simulation fails. The items
+ * must not depend on each other: each is simulated before the others are mined.
  */
 export async function sendBurst(account: Account, items: BurstItem[], log: (line: string) => void = console.log): Promise<Hex[]> {
   if (items.length === 0) return []
   const client = publicClient()
-  const requests: unknown[] = []
-  for (const { call, what } of items) {
+  const prepared: ({ request: unknown } | { to: Address; value: bigint })[] = []
+  for (const item of items) {
+    if ('transfer' in item) {
+      prepared.push(item.transfer)
+      continue
+    }
+    const { call, what } = item
     const code = await client.getCode({ address: call.address })
     if (!code || code === '0x') throw new Error(`${what}: no contract at ${call.address}`)
     try {
       const { request } = await client.simulateContract({ account, ...(call as any) })
-      requests.push(request)
+      prepared.push({ request })
     } catch (err) {
       throw new Error(`${what}: simulation failed: ${revertReason(err)}`)
     }
@@ -146,8 +151,11 @@ export async function sendBurst(account: Account, items: BurstItem[], log: (line
     const wallet = walletClient(account)
     let nonce = await client.getTransactionCount({ address: account.address, blockTag: 'pending' })
     const hashes: Hex[] = []
-    for (const [i, request] of requests.entries()) {
-      const hash = await wallet.writeContract({ ...(request as any), nonce: nonce++ })
+    for (const [i, p] of prepared.entries()) {
+      const hash =
+        'request' in p
+          ? await wallet.writeContract({ ...(p.request as any), nonce: nonce++ })
+          : await wallet.sendTransaction({ to: p.to, value: p.value, nonce: nonce++ })
       log(`  ${items[i]!.what}: sent ${explorerTx(hash)}`)
       hashes.push(hash)
     }

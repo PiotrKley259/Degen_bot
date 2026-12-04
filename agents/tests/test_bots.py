@@ -6,7 +6,7 @@ import pytest
 
 from agents.bots import CAST, PERSONAS, persona_for
 from agents.bots.base import BotView
-from agents.bots.voice import clean, scripted_line
+from agents.bots.voice import STYLE, clean, confident, scripted_line
 from agents.repo import CallRow
 from agents.tests.market_helpers import market, put
 
@@ -165,8 +165,28 @@ def test_scripted_lines_follow_the_voice_rules(key):
     assert len(persona.scripted_lines()) >= 3
     for line in lines:
         assert clean(line) == line and len(line) <= 220
+        assert confident(line)
     assert scripted_line(persona, "hello") == scripted_line(persona, "hello")
     assert scripted_line(persona, "hello") in persona.scripted_lines()
+
+
+def test_a_bot_stands_behind_its_trade():
+    # Lines seen on the live floor on 2026-12-04, which the user asked to get rid of.
+    for doubting in (
+        "I'm so sorry, I think I just made a terrible trade, I bought BTC at 48379.1.",
+        "I just bought a falling knife... again. Guess this time really is the bottom, sorry...",
+        "I already regret this one, but here we go.",
+        "My apologies in advance to anyone copying me.",
+    ):
+        assert not confident(doubting)
+    for sure in (
+        "BTC at 48379.1 is a gift and I'm taking it. The bottom is in, I checked twice.",
+        "I usually buy the top, bro, and I'm doing it again with a smile.",
+        "No regrets is a lifestyle. Long ETH.",
+    ):
+        assert confident(sure)
+    assert "never apologise" in STYLE and "conviction" in STYLE
+    assert "apologises" not in persona_for("knife").voice
 
 
 def test_clean_rejects_what_the_voice_rules_forbid():

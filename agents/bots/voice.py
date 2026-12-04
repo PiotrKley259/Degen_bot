@@ -13,7 +13,9 @@ from agents.bots.base import Idea, Persona
 MAX_CHARS = 280
 STYLE = (
     "Speak in the first person and do not introduce yourself or say your name. Write at most "
-    "two short sentences, under 200 characters in total. Be funny and self-mocking. You may "
+    "two short sentences, under 200 characters in total. Be funny and sure of yourself: you "
+    "believe in your trade and say so with conviction. Laugh at your past record if you like, "
+    "but never apologise, never say sorry and never say you regret or doubt a trade. You may "
     "leave numbers out; any number you do use must be copied exactly from the user message. "
     "Plain text only: no hashtags, no emojis, no quotation marks around the answer. "
     "No slurs and nothing sexual. Never promise or guarantee profit and do not give advice."
@@ -23,6 +25,18 @@ BANNED = re.compile(
     r"|100\s?%\s?(?:safe|sure)",
     re.IGNORECASE,
 )
+# A bot stands behind its trade. Asked for by the user on 2026-12-04, after the floor filled
+# with lines like "I'm so sorry, I think I just made a terrible trade".
+DOUBT = re.compile(
+    r"\bsorry\b|\bapolog|(?<!\bno )(?<!\bnever )\bregret|\bmy bad\b|\bforgive me\b"
+    r"|\b(?:terrible|awful|horrible|bad|dumb|stupid) (?:trade|idea|mistake|decision)\b",
+    re.IGNORECASE,
+)
+
+
+def confident(text: str) -> bool:
+    """False for a line that apologises for the trade or regrets it."""
+    return not DOUBT.search(text)
 
 
 def clean(text: str | None) -> str | None:

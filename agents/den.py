@@ -91,8 +91,12 @@ class Den:
         self._tasks: set[asyncio.Task] = set()
 
     async def _say(self, bot: str, purpose: str, messages: list[dict[str, str]]) -> str | None:
-        """The LLM's line, or None if it is unusable or uses numbers it was not given."""
+        """The LLM's line, or None if it is unusable, apologises for a trade or uses
+        numbers it was not given."""
         said = voices.clean(await self.llm.say(bot, purpose, messages))
+        if said and not voices.confident(said):
+            log.info("%s: the LLM apologised in a %s; line dropped", bot, purpose)
+            return None
         if said and not numbers_ok(said, messages[1]["content"]):
             log.info(
                 "%s: the LLM used numbers it was not given in a %s; line dropped", bot, purpose

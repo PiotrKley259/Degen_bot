@@ -16,10 +16,10 @@ export function Header() {
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-        <Link href="/" className="text-lg font-bold tracking-tight">
+        <Link href="/" className="order-1 text-lg font-bold tracking-tight">
           Degen<span className="text-accent">Bot</span>
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap gap-1 text-sm">
+        <nav aria-label="Main" className="order-3 flex w-full flex-wrap gap-1 text-sm sm:order-2 sm:w-auto">
           {NAV.map((n) => {
             const active = n.href === '/' ? path === '/' : path.startsWith(n.href)
             return (
@@ -34,7 +34,7 @@ export function Header() {
             )
           })}
         </nav>
-        <div className="ml-auto">
+        <div className="order-2 ml-auto sm:order-3">
           <ConnectButton chainStatus="icon" showBalance={false} accountStatus={{ smallScreen: 'avatar', largeScreen: 'address' }} />
         </div>
       </div>

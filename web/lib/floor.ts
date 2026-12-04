@@ -91,16 +91,16 @@ export const LABEL = { wide: { bubble: [174, 88], tag: [158, 28] }, compact: { b
 export const headerHeight = (s: Screen) => (s.width < 640 ? 114 : 66)
 /** The "see the proposals" link at the bottom of the floor, in pixels (its box with a little air). */
 export const CUE = { width: 170, height: 50, bottom: 4 }
-/**
- * Where that link sits, in pixels from the centre of the screen: from 640 pixels wide at the
- * right edge of the page's content column (1280 wide at most, 32 of padding, 16 in), on
- * narrower screens in the middle.
- */
+/** Where that link sits, in pixels from the centre of the screen: bottom centre, on every screen. */
 export function cueBox(screen: Screen): Rect {
-  const gap = screen.width >= 640 ? Math.max(0, (screen.width - 1280) / 2) + 48 - 4 : (screen.width - CUE.width) / 2
-  const right = screen.width / 2 - gap
   const bottom = screen.height / 2 - CUE.bottom
-  return { left: right - CUE.width, right, top: bottom - CUE.height, bottom }
+  return { left: -CUE.width / 2, right: CUE.width / 2, top: bottom - CUE.height, bottom }
+}
+
+/** Whether a box on screen touches that link, or comes within a few pixels of it. */
+function onCue(screen: Screen, box: Rect): boolean {
+  const cue = cueBox(screen)
+  return box.right > cue.left - 6 && box.left < cue.right + 6 && box.bottom > cue.top - 6
 }
 
 /** A point of the hall on the home view, in pixels from the centre of the screen. */
@@ -193,7 +193,7 @@ export function spots(n: number, screen: Screen = DESKTOP): Vec2[] {
   // pixels per metre across the screen at a depth, at the height of the bubbles
   const scale = (z: number) => pixels(screen, [1, BUBBLE_Y, z]).x
   const onFloor = (x: number, z: number) => Math.abs(x) <= floorHalf(z) && !onPost({ x, z }, 1)
-  /** Depths at which a bot can stand in the column c pixels from the middle: on the open floor, its bubble under the big screen, its name tag on screen and clear of the corner link. */
+  /** Depths at which a bot can stand in the column c pixels from the middle: on the open floor, its bubble under the big screen, its name tag on screen and clear of the link to the proposals. */
   const depths = (c: number): number[] => {
     const out: number[] = []
     for (let z = FLOOR_BACK; z <= 11.6; z = round(z + 0.1)) {
@@ -203,7 +203,9 @@ export function spots(n: number, screen: Screen = DESKTOP): Vec2[] {
       const tag = pixels(screen, [x, TAG_POS.y, z + TAG_POS.z])
       const bottom = tag.y + size.tag[1] / 2
       if (bottom > screen.height / 2 - 6) continue
-      if (tag.x + size.tag[0] / 2 > cue.left - 6 && tag.x - size.tag[0] / 2 < cue.right + 6 && bottom > cue.top - 6) continue
+      // where the name tag would lie on the link to the proposals, the bot is named over its head
+      // instead (botLabels); it must then stand whole above the link
+      if (onCue(screen, { left: tag.x - size.tag[0] / 2, right: tag.x + size.tag[0] / 2, top: tag.y - size.tag[1] / 2, bottom }) && Math.abs(c) < CUE.width / 2 + 16 && pixels(screen, [x, 0, z]).y > cue.top - 4) continue
       out.push(z)
     }
     return out
@@ -501,12 +503,12 @@ export function botLabels(slots: (Vec2 & { key: string })[], pitching: Set<strin
     const bubble = pitching.has(s.key) ? over(s, size.bubble[0], size.bubble[1]) : null
     const [tw, th] = size.tag
     let tag: BotLabels['tag'] = null
-    if (!behind) {
-      const at = pixels(screen, [s.x, TAG_POS.y, s.z + TAG_POS.z])
-      tag = { left: at.x - tw / 2, right: at.x + tw / 2, top: at.y - th / 2, bottom: at.y + th / 2, overhead: false, anchor: 50 }
-    } else if (!bubble) {
-      tag = { ...over(s, tw, th), overhead: true }
-    }
+    const at = pixels(screen, [s.x, TAG_POS.y, s.z + TAG_POS.z])
+    const feet: Rect = { left: at.x - tw / 2, right: at.x + tw / 2, top: at.y - th / 2, bottom: at.y + th / 2 }
+    // at the feet, unless another bot stands in front there or the link to the proposals lies there:
+    // then the bubble names the bot, or the tag sits over its head
+    if (!behind && !onCue(screen, feet)) tag = { ...feet, overhead: false, anchor: 50 }
+    else if (!bubble) tag = { ...over(s, tw, th), overhead: true }
     out.set(s.key, { bubble, tag })
   }
   return out

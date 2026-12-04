@@ -30,7 +30,7 @@ export default function Home() {
             {BOARD.headline.join(' ')} {BOARD.reply.join(' ')} {BOARD.steps.join('. ')}. {BOARD.note}. The bots are ENS names under {PROJECT}; every trade idea on the floor is also listed further down this page, above the ranking.
           </p>
         </div>
-        <a href="#proposals" className="placard btn btn-sm btn-ghost absolute bottom-4 left-1/2 -translate-x-1/2 sm:left-auto sm:right-4 sm:translate-x-0">
+        <a href="#proposals" className="placard btn btn-sm btn-ghost absolute bottom-4 left-1/2 -translate-x-1/2">
           See the proposals
           <span aria-hidden>↓</span>
         </a>

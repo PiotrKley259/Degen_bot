@@ -1,13 +1,12 @@
 // M1 read-back: what the registries say and what any ENS client resolves.
 // Usage: npm run m1:read
 import { pathToFileURL } from 'node:url'
-import { namehash } from 'viem'
 import { config } from '../src/config'
 import { publicClient } from '../src/chain'
-import { permissionedResolverImplAbi, sepoliaAddresses as A } from '../src/deployments/sepolia'
+import { sepoliaAddresses as A } from '../src/deployments/sepolia'
 import { botAddress } from '../src/keys'
 import { readEntry, resolveName, type RegistryEntry } from '../src/read'
-import { keyPart, ResolverRoles, resolverResource } from '../src/roles'
+import { canWriteText } from '../src/resolver'
 
 const fmtEntry = (e: RegistryEntry) =>
   [
@@ -44,17 +43,10 @@ export async function printReport() {
 
   if (canaryEntry.status === 'REGISTERED' && config.hasMnemonic()) {
     const bot = botAddress(0)
-    const has = (key: string, node = namehash(canary)) =>
-      client.readContract({
-        address: canaryEntry.resolver,
-        abi: permissionedResolverImplAbi,
-        functionName: 'hasRoles',
-        args: [resolverResource(node, keyPart(key)), ResolverRoles.SET_TEXT, bot],
-      })
-    console.log(`\nRights of bot 0 (${bot}) on the ${canary} resolver`)
-    console.log(`  SET_TEXT degen-status on ${canary}: ${await has('degen-status')}`)
-    console.log(`  SET_TEXT agent-context on ${canary}: ${await has('agent-context')}`)
-    console.log(`  SET_TEXT degen-status on other.${project}: ${await has('degen-status', namehash(`other.${project}`))}`)
+    console.log(`\nRights of bot 0 (${bot})`)
+    console.log(`  SET_TEXT degen-status on the canary resolver:  ${await canWriteText(client, canaryEntry.resolver, 'degen-status', bot)}`)
+    console.log(`  SET_TEXT agent-context on the canary resolver: ${await canWriteText(client, canaryEntry.resolver, 'agent-context', bot)}`)
+    console.log(`  SET_TEXT degen-status on the ${project} resolver: ${await canWriteText(client, parent.resolver, 'degen-status', bot)}`)
   }
 
   console.log(`\nENS app: https://sepolia.app.ens.domains/${project}`)

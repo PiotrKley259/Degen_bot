@@ -5,14 +5,14 @@
 //    └ subregistry       fleet UserRegistry (WALLET holds the root roles)
 //        └ canary        health-check subname with its own resolver
 //
-// Then bot 0 gets the right to write one text key on one name, writes it, and
-// two forbidden writes are simulated to show they revert.
+// Then bot 0 gets the right to write one text key on the canary resolver,
+// writes it, and two forbidden writes are simulated to show they revert: another
+// key on the same resolver, and the same key on another resolver.
 //
 // Idempotent: every step reads the chain first and skips work already done.
 // Usage: npm run m1:setup [-- --dry-run]
 import { parseArgs } from 'node:util'
 import {
-  encodeFunctionData,
   formatEther,
   formatUnits,
   keccak256,
@@ -37,15 +37,15 @@ import { dnsEncode } from '../src/encoding'
 import {
   hasCode,
   ownedResolverSalt,
-  predictProxyAddress,
-  readProxyLogic,
+  predictProxy,
   resolverDeployCall,
   userRegistryDeployCall,
   userRegistrySalt,
 } from '../src/factory'
 import { botAccount, ownerAccount } from '../src/keys'
 import { labelId, readEntry } from '../src/read'
-import { ALL_ROLES, keyPart, ResolverRoles, resolverResource } from '../src/roles'
+import { canWriteText, grantTextKeyCall, readText, setEthAddressCall, setTextCall } from '../src/resolver'
+import { ALL_ROLES } from '../src/roles'
 import { printReport } from './m1-read'
 
 const { values: flags } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } })
@@ -66,16 +66,14 @@ const FLEET_CONTEXT = (project: string) =>
   ].join('\n')
 
 const client = publicClient()
-const resolverText = (resolver: Address, node: Hex, key: string) =>
-  client.readContract({ address: resolver, abi: permissionedResolverImplAbi, functionName: 'text', args: [node, key] })
-const setTextData = (node: Hex, key: string, value: string) =>
-  encodeFunctionData({ abi: permissionedResolverImplAbi, functionName: 'setText', args: [node, key, value] })
-const setAddrData = (node: Hex, addr: Address) =>
-  encodeFunctionData({ abi: permissionedResolverImplAbi, functionName: 'setAddr', args: [node, addr] })
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Idempotency rests on predicted CREATE2 addresses: check them against the factory before deploying. */
-async function checkPrediction(from: Address, call: ReturnType<typeof resolverDeployCall> | ReturnType<typeof userRegistryDeployCall>, predicted: Address) {
+async function checkPrediction(
+  from: Address,
+  call: ReturnType<typeof resolverDeployCall> | ReturnType<typeof userRegistryDeployCall>,
+  predicted: Address,
+) {
   const { result } = await client.simulateContract({ account: from, ...call })
   if (result.toLowerCase() !== predicted.toLowerCase()) throw new Error(`factory would deploy to ${result}, predicted ${predicted}`)
 }
@@ -84,7 +82,6 @@ async function main() {
   const project = config.projectName()
   const [label, tld, ...rest] = project.split('.')
   if (!label || tld !== 'eth' || rest.length) throw new Error(`ENS_PROJECT_NAME must be <label>.eth, got ${project}`)
-  const projectNode = namehash(project)
 
   // Without the key a dry run still works: calls are simulated from WALLET's address.
   const operator: Signer = config.hasOwnerKey() ? ownerAccount() : config.wallet()
@@ -94,17 +91,17 @@ async function main() {
   console.log(`M1 setup for ${project} on Sepolia${dryRun ? ' (dry run: nothing is sent)' : ''}`)
   console.log(`  operator ${op}: ${formatEther(await client.getBalance({ address: op }))} ETH`)
 
-  const proxyLogic = await readProxyLogic(client)
+  const admin = [{ account: op, roleBitmap: ALL_ROLES }]
 
   // 1. Parent resolver: WALLET's own PermissionedResolver, records set in initialize.
   console.log('\n1. Parent resolver')
-  const parentResolver = predictProxyAddress({ proxyLogic, deployer: op, salt: ownedResolverSalt(op, 0n) })
+  const parentResolver = await predictProxy(client, op, ownedResolverSalt(op, 0n))
   if (await hasCode(client, parentResolver)) console.log(`  exists at ${parentResolver}`)
   else {
-    const call = resolverDeployCall(ownedResolverSalt(op, 0n), op, ALL_ROLES, [
-      setAddrData(projectNode, op),
-      setTextData(projectNode, 'agent-context', FLEET_CONTEXT(project)),
-      setTextData(projectNode, 'degen-fleet', '[]'),
+    const call = resolverDeployCall(ownedResolverSalt(op, 0n), admin, [
+      setEthAddressCall(project, op),
+      setTextCall(project, 'agent-context', FLEET_CONTEXT(project)),
+      setTextCall(project, 'degen-fleet', '[]'),
     ])
     await checkPrediction(op, call, parentResolver)
     await send(operator, call, `deploy parent resolver ${parentResolver}`, opts)
@@ -112,10 +109,10 @@ async function main() {
 
   // 2. Fleet registry: holds <label>.<project> subnames.
   console.log('\n2. Fleet registry')
-  const fleet = predictProxyAddress({ proxyLogic, deployer: op, salt: userRegistrySalt(project, 0n) })
+  const fleet = await predictProxy(client, op, userRegistrySalt(project, 0n))
   if (await hasCode(client, fleet)) console.log(`  exists at ${fleet}`)
   else {
-    const call = userRegistryDeployCall(userRegistrySalt(project, 0n), op, ALL_ROLES)
+    const call = userRegistryDeployCall(userRegistrySalt(project, 0n), admin)
     await checkPrediction(op, call, fleet)
     await send(operator, call, `deploy fleet registry ${fleet}`, opts)
   }
@@ -144,15 +141,14 @@ async function main() {
 
   // 5. canary.<project>: a subname with its own resolver, used as a health check.
   const canaryName = `${CANARY}.${project}`
-  const canaryNode = namehash(canaryName)
   console.log(`\n5. ${canaryName}`)
-  const canaryResolver = predictProxyAddress({ proxyLogic, deployer: op, salt: ownedResolverSalt(op, 1n) })
+  const canaryResolver = await predictProxy(client, op, ownedResolverSalt(op, 1n))
   if (await hasCode(client, canaryResolver)) console.log(`  resolver exists at ${canaryResolver}`)
   else {
-    const call = resolverDeployCall(ownedResolverSalt(op, 1n), op, ALL_ROLES, [
-      setAddrData(canaryNode, op),
-      setTextData(canaryNode, 'agent-context', `Health-check name of the ${project} fleet. Not a bot.`),
-      setTextData(canaryNode, 'degen-status', 'pending'),
+    const call = resolverDeployCall(ownedResolverSalt(op, 1n), admin, [
+      setEthAddressCall(canaryName, op),
+      setTextCall(canaryName, 'agent-context', `Health-check name of the ${project} fleet. Not a bot.`),
+      setTextCall(canaryName, 'degen-status', 'pending'),
     ])
     await checkPrediction(op, call, canaryResolver)
     await send(operator, call, `deploy canary resolver ${canaryResolver}`, opts)
@@ -170,36 +166,34 @@ async function main() {
     )
   }
 
-  // 6. Role model: bot 0 may write degen-status on canary.<project> and nothing else.
+  // 6. Role model: bot 0 may write degen-status through the canary resolver and nothing else.
   console.log('\n6. Role model check with bot 0')
   const bot = botAccount(0)
-  const statusResource = resolverResource(canaryNode, keyPart('degen-status'))
-  const granted =
-    (await hasCode(client, canaryResolver)) &&
-    (await client.readContract({ address: canaryResolver, abi: permissionedResolverImplAbi, functionName: 'hasRoles', args: [statusResource, ResolverRoles.SET_TEXT, bot.address] }))
-  if (granted) console.log(`  bot 0 (${bot.address}) already holds SET_TEXT for degen-status on ${canaryName}`)
+  const canaryLive = await hasCode(client, canaryResolver)
+  if (canaryLive && (await canWriteText(client, canaryResolver, 'degen-status', bot.address)))
+    console.log(`  bot 0 (${bot.address}) already holds SET_TEXT for degen-status on the canary resolver`)
   else
     await send(
       operator,
-      { address: canaryResolver, abi: permissionedResolverImplAbi, functionName: 'authorizeTextRoles', args: [dnsEncode(canaryName), 'degen-status', bot.address, true] },
-      `grant bot 0 degen-status on ${canaryName}`,
+      { address: canaryResolver, abi: permissionedResolverImplAbi, functionName: 'grantSetterRoles', args: [setTextCall('', 'degen-status', ''), bot.address] },
+      'grant bot 0 SET_TEXT for degen-status on the canary resolver',
       opts,
     )
   const botBalance = await client.getBalance({ address: bot.address })
   if (botBalance < parseEther('0.0002')) await sendEth(operator, bot.address, parseEther('0.001'), 'fund bot 0 for gas', opts)
   else console.log(`  bot 0 has ${formatEther(botBalance)} ETH`)
-  const current = (await hasCode(client, canaryResolver)) ? await resolverText(canaryResolver, canaryNode, 'degen-status') : ''
+  const current = canaryLive ? await readText(client, canaryResolver, canaryName, 'degen-status') : ''
   if (current === 'alive') console.log('  bot 0 already wrote degen-status = alive')
   else
     await send(
       bot,
-      { address: canaryResolver, abi: permissionedResolverImplAbi, functionName: 'setText', args: [canaryNode, 'degen-status', 'alive'] },
+      { address: canaryResolver, abi: permissionedResolverImplAbi, functionName: 'setText', args: [dnsEncode(canaryName), 'degen-status', 'alive'] },
       'bot 0 writes degen-status (allowed)',
       opts,
     )
-  if (await hasCode(client, canaryResolver)) {
-    await expectRevert(bot.address, canaryResolver, canaryNode, 'agent-context', 'bot 0 writes agent-context on the same name (forbidden key)')
-    await expectRevert(bot.address, canaryResolver, namehash(`other.${project}`), 'degen-status', 'bot 0 writes degen-status on another name (forbidden name)')
+  if (canaryLive) {
+    await expectRevert(bot.address, canaryResolver, canaryName, 'agent-context', 'bot 0 writes agent-context on its resolver (forbidden key)')
+    await expectRevert(bot.address, parentResolver, project, 'degen-status', `bot 0 writes degen-status on ${project} (forbidden resolver)`)
   }
 
   if (!dryRun) {
@@ -259,14 +253,14 @@ async function registerProjectName(operator: Signer, label: string, fleet: Addre
   )
 }
 
-async function expectRevert(from: Address, resolver: Address, node: Hex, key: string, what: string) {
+async function expectRevert(from: Address, resolver: Address, name: string, key: string, what: string) {
   try {
     await client.simulateContract({
       account: from,
       address: resolver,
       abi: permissionedResolverImplAbi,
       functionName: 'setText',
-      args: [node, key, 'not allowed'],
+      args: [dnsEncode(name), key, 'not allowed'],
     })
     console.log(`  UNEXPECTED: ${what} would succeed`)
     process.exitCode = 1

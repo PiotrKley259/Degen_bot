@@ -149,5 +149,7 @@ ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
                 npm run m1:setup                (needs ENS_OWNER_PRIVATE_KEY)
 - M1 read-back: npm run m1:read
 - ENS ABIs:     npm run sync:deployments  (regenerates src/deployments/sepolia.ts
-                from the pinned ensdomains/contracts-v2 commit; the Sepolia
-                contracts differ from docs.ens.domains, so use these ABIs)
+                from the contracts-v2 commit that docs.ens.domains pins for the
+                official Sepolia deployment, the one the Universal Resolver
+                0xeeee...eeee reads; contracts-v2 main's deployments/sepolia is
+                an older deployment that ENS clients do not see)

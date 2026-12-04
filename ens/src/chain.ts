@@ -105,3 +105,66 @@ export async function sendEth(account: Signer, to: Address, value: bigint, what:
   log(`  ${what}: sent ${explorerTx(hash)}`)
   return publicClient().waitForTransactionReceipt({ hash })
 }
+
+const locks = new Map<string, Promise<unknown>>()
+
+/** Run `fn` after every earlier call with the same key has settled (one nonce stream per account). */
+export function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = locks.get(key) ?? Promise.resolve()
+  const run = prev.then(fn, fn)
+  const tail = run.catch(() => undefined)
+  locks.set(key, tail)
+  void tail.then(() => {
+    if (locks.get(key) === tail) locks.delete(key)
+  })
+  return run
+}
+
+export type BurstItem = { call: Call; what: string }
+
+/**
+ * Send independent calls back to back from one account: simulate them all
+ * against the current state, send with consecutive nonces, then wait for every
+ * receipt. Nothing is sent if any simulation fails. The calls must not depend
+ * on each other: each is simulated before the others are mined.
+ */
+export async function sendBurst(account: Account, items: BurstItem[], log: (line: string) => void = console.log): Promise<Hex[]> {
+  if (items.length === 0) return []
+  const client = publicClient()
+  const requests: unknown[] = []
+  for (const { call, what } of items) {
+    const code = await client.getCode({ address: call.address })
+    if (!code || code === '0x') throw new Error(`${what}: no contract at ${call.address}`)
+    try {
+      const { request } = await client.simulateContract({ account, ...(call as any) })
+      requests.push(request)
+    } catch (err) {
+      throw new Error(`${what}: simulation failed: ${revertReason(err)}`)
+    }
+  }
+  return withLock(account.address, async () => {
+    const wallet = walletClient(account)
+    let nonce = await client.getTransactionCount({ address: account.address, blockTag: 'pending' })
+    const hashes: Hex[] = []
+    for (const [i, request] of requests.entries()) {
+      const hash = await wallet.writeContract({ ...(request as any), nonce: nonce++ })
+      log(`  ${items[i]!.what}: sent ${explorerTx(hash)}`)
+      hashes.push(hash)
+    }
+    const receipts = await Promise.all(hashes.map((hash) => client.waitForTransactionReceipt({ hash })))
+    const failed = receipts.findIndex((r) => r.status !== 'success')
+    if (failed >= 0) throw new Error(`${items[failed]!.what}: reverted in ${hashes[failed]}`)
+    return hashes
+  })
+}
+
+/** ETH transfer under the account lock; returns the hash once mined. */
+export async function transferEth(account: Account, to: Address, value: bigint, what: string, log: (line: string) => void = console.log): Promise<Hex> {
+  return withLock(account.address, async () => {
+    const hash = await walletClient(account).sendTransaction({ to, value })
+    log(`  ${what}: sent ${explorerTx(hash)}`)
+    const receipt = await publicClient().waitForTransactionReceipt({ hash })
+    if (receipt.status !== 'success') throw new Error(`${what}: reverted in ${hash}`)
+    return hash
+  })
+}

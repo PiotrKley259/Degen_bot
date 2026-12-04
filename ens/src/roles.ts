@@ -1,24 +1,26 @@
-// Role bits of the ENSv2 contracts deployed on Sepolia, copied from the
-// deployed sources (PermissionedResolverLib.sol, RegistryRolesLib.sol).
-// They differ from docs.ens.domains, which describes a newer version:
-// for example ROLE_SET_DATA is 1 << 36 here and 1 << 28 is ROLE_SET_ALIAS.
-import { encodeAbiParameters, keccak256, toHex, type Hex } from 'viem'
+// Role bits of the official ENSv2 contracts on Sepolia, copied from
+// contracts-v2 @ 5026725 (PermissionedResolverLib.sol, RegistryRolesLib.sol).
+//
+// Resolver rights are granted per argument, not per name: ROLE_SET_TEXT on
+// resource keccak256(key) lets an account write that text key on every name
+// the resolver serves. Each bot therefore gets its own resolver, which makes
+// "this key on this resolver" mean "this key on this bot".
+import { encodePacked, keccak256, toHex } from 'viem'
 
 /** One unit in each of the 64 role slots (32 regular + 32 admin). */
 export const ALL_ROLES = 0x1111111111111111111111111111111111111111111111111111111111111111n
 export const ADMIN = (role: bigint) => role << 128n
+export const ROOT_RESOURCE = 0n
 
 export const ResolverRoles = {
-  SET_ADDR: 1n << 0n,
+  SET_ADDRESS: 1n << 0n,
   SET_TEXT: 1n << 4n,
   SET_CONTENTHASH: 1n << 8n,
-  SET_PUBKEY: 1n << 12n,
-  SET_ABI: 1n << 16n,
-  SET_INTERFACE: 1n << 20n,
-  SET_NAME: 1n << 24n,
-  SET_ALIAS: 1n << 28n,
-  CLEAR: 1n << 32n,
-  SET_DATA: 1n << 36n,
+  SET_ABI: 1n << 12n,
+  SET_INTERFACE: 1n << 16n,
+  SET_NAME: 1n << 20n,
+  SET_DATA: 1n << 24n,
+  LINK: 1n << 28n,
   CAN_NAME: 1n << 120n,
   UPGRADE: 1n << 124n,
 } as const
@@ -31,19 +33,14 @@ export const RegistryRoles = {
   RENEW: 1n << 16n,
   SET_SUBREGISTRY: 1n << 20n,
   SET_RESOLVER: 1n << 24n,
-  CAN_TRANSFER_ADMIN: (1n << 28n) << 128n,
+  CAN_TRANSFER: 1n << 28n,
   SET_URI: 1n << 36n,
   CAN_NAME: 1n << 120n,
   UPGRADE: 1n << 124n,
 } as const
 
-const ZERO32: Hex = `0x${'00'.repeat(32)}`
+/** Resolver EAC resource of a text or data key: keccak256(bytes(key)). */
+export const keyResource = (key: string): bigint => BigInt(keccak256(toHex(key)))
 
-/** Resolver EAC resource for (node, part); 0 for (any name, any part). */
-export function resolverResource(node: Hex, part: Hex): bigint {
-  if (node === ZERO32 && part === ZERO32) return 0n
-  return BigInt(keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'bytes32' }], [node, part])))
-}
-
-/** Part hash of a text or data key. */
-export const keyPart = (key: string): Hex => keccak256(toHex(key))
+/** Resolver EAC resource of an address coin type: keccak256(abi.encodePacked(uint256)). */
+export const coinTypeResource = (coinType: bigint): bigint => BigInt(keccak256(encodePacked(['uint256'], [coinType])))

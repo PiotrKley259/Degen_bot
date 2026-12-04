@@ -1,10 +1,8 @@
 // Deterministic proxies from the ENSv2 VerifiableFactory: per-account
 // PermissionedResolvers and per-name UserRegistries.
 import {
-  concat,
   encodeAbiParameters,
   encodeFunctionData,
-  getCreate2Address,
   keccak256,
   namehash,
   stringToHex,
@@ -13,6 +11,9 @@ import {
   type PublicClient,
 } from 'viem'
 import { permissionedResolverImplAbi, sepoliaAddresses, userRegistryImplAbi, verifiableFactoryAbi } from './deployments/sepolia'
+
+/** A root-resource grant passed to initialize(). */
+export type Grant = { account: Address; roleBitmap: bigint }
 
 /** Salt scheme from the ENSv2 docs: keccak256("OwnedResolver", owner, version). */
 export const ownedResolverSalt = (owner: Address, version = 0n): bigint =>
@@ -36,23 +37,13 @@ export const userRegistrySalt = (name: string, version = 0n): bigint =>
     ),
   )
 
-/** CREATE2 address of a factory proxy (EIP-1167 + appended outer salt). */
-export function predictProxyAddress(p: { proxyLogic: Address; deployer: Address; salt: bigint }): Address {
-  const outerSalt = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [p.deployer, p.salt]))
-  const initCode = concat([
-    '0x3d604d80600a3d3981f3363d3d373d3d3d363d73',
-    p.proxyLogic,
-    '0x5af43d82803e903d91602b57fd5bf3',
-    outerSalt,
-  ])
-  return getCreate2Address({ from: sepoliaAddresses.verifiableFactory, salt: outerSalt, bytecodeHash: keccak256(initCode) })
-}
-
-export async function readProxyLogic(client: PublicClient): Promise<Address> {
+/** Address deployProxy(…, salt, …) will use when sent by `deployer`, from the factory itself. */
+export function predictProxy(client: PublicClient, deployer: Address, salt: bigint): Promise<Address> {
   return client.readContract({
     address: sepoliaAddresses.verifiableFactory,
     abi: verifiableFactoryAbi,
-    functionName: 'proxyLogic',
+    functionName: 'predictProxyAddress',
+    args: [deployer, salt],
   })
 }
 
@@ -61,8 +52,12 @@ export async function hasCode(client: PublicClient, address: Address): Promise<b
   return code !== undefined && code !== '0x'
 }
 
-/** deployProxy call for a PermissionedResolver; `setters` run inside initialize without role checks. */
-export const resolverDeployCall = (salt: bigint, admin: Address, roleBitmap: bigint, setters: Hex[]) =>
+/**
+ * deployProxy call for a PermissionedResolver. `grants` are root roles;
+ * `calls` (setters) run inside initialize without role checks, so every
+ * record of a new name can be written in the deploy transaction.
+ */
+export const resolverDeployCall = (salt: bigint, grants: Grant[], calls: Hex[]) =>
   ({
     address: sepoliaAddresses.verifiableFactory,
     abi: verifiableFactoryAbi,
@@ -70,12 +65,12 @@ export const resolverDeployCall = (salt: bigint, admin: Address, roleBitmap: big
     args: [
       sepoliaAddresses.permissionedResolverImpl,
       salt,
-      encodeFunctionData({ abi: permissionedResolverImplAbi, functionName: 'initialize', args: [admin, roleBitmap, setters] }),
+      encodeFunctionData({ abi: permissionedResolverImplAbi, functionName: 'initialize', args: [grants, calls] }),
     ],
   }) as const
 
-/** deployProxy call for a UserRegistry with `rootAccount` holding `roleBitmap` on the root resource. */
-export const userRegistryDeployCall = (salt: bigint, rootAccount: Address, roleBitmap: bigint) =>
+/** deployProxy call for a UserRegistry whose root roles go to `grants`. */
+export const userRegistryDeployCall = (salt: bigint, grants: Grant[]) =>
   ({
     address: sepoliaAddresses.verifiableFactory,
     abi: verifiableFactoryAbi,
@@ -83,6 +78,6 @@ export const userRegistryDeployCall = (salt: bigint, rootAccount: Address, roleB
     args: [
       sepoliaAddresses.userRegistryImpl,
       salt,
-      encodeFunctionData({ abi: userRegistryImplAbi, functionName: 'initialize', args: [rootAccount, roleBitmap] }),
+      encodeFunctionData({ abi: userRegistryImplAbi, functionName: 'initialize', args: [grants] }),
     ],
   }) as const

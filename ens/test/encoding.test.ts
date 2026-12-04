@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   concat,
+  decodeAbiParameters,
+  decodeFunctionData,
   encodeAbiParameters,
   hashTypedData,
   keccak256,
@@ -24,7 +26,9 @@ import {
   paymentPreference,
   SEPOLIA_CHAIN_ID,
 } from '../src/encoding'
-import { keyPart, resolverResource } from '../src/roles'
+import { permissionedResolverImplAbi } from '../src/deployments/sepolia'
+import { grantTextKeyCall, setEthAddressCall, setTextCall } from '../src/resolver'
+import { coinTypeResource, keyResource } from '../src/roles'
 
 describe('ERC-7930 (ENSIP-25 and ENSIP-31 examples)', () => {
   it('encodes the ERC-8004 mainnet registry like ENSIP-25', () => {
@@ -126,11 +130,26 @@ describe('names and resolver resources', () => {
   })
 
   it('computes resolver resources like PermissionedResolverLib.resource', () => {
-    const ZERO: Hex = `0x${'00'.repeat(32)}`
-    expect(resolverResource(ZERO, ZERO)).toBe(0n)
-    const node = namehash('chad.degenbot.eth')
-    expect(resolverResource(node, keyPart('degen-status'))).toBe(
-      BigInt(keccak256(concat([node, keccak256(toHex('degen-status'))]))),
-    )
+    // resource(string) = keccak256(bytes(s)); resource(uint256) = keccak256(abi.encodePacked(x))
+    expect(keyResource('degen-status')).toBe(BigInt(keccak256(stringToHex('degen-status'))))
+    expect(coinTypeResource(60n)).toBe(BigInt(keccak256(`0x${60n.toString(16).padStart(64, '0')}`)))
+  })
+
+  it('encodes setters with the DNS-encoded name', () => {
+    const { functionName, args } = decodeFunctionData({ abi: permissionedResolverImplAbi, data: setTextCall('chad.degenbots.eth', 'degen-status', 'alive') })
+    expect(functionName).toBe('setText')
+    expect(args).toEqual([dnsEncode('chad.degenbots.eth'), 'degen-status', 'alive'])
+    const addr = decodeFunctionData({ abi: permissionedResolverImplAbi, data: setEthAddressCall('chad.degenbots.eth', '0x70997970C51812dc3A010C7d01b50e0d17dc79C8') })
+    expect(addr.args).toEqual([dnsEncode('chad.degenbots.eth'), 60n, '0x70997970c51812dc3a010c7d01b50e0d17dc79c8'])
+  })
+
+  it('builds grantSetterRoles so that decodeSetter yields the key resource', () => {
+    const { functionName, args } = decodeFunctionData({ abi: permissionedResolverImplAbi, data: grantTextKeyCall('degen-inbox', '0x70997970C51812dc3A010C7d01b50e0d17dc79C8') })
+    expect(functionName).toBe('grantSetterRoles')
+    const [setter, account] = args as [Hex, Hex]
+    expect(account).toBe('0x70997970C51812dc3A010C7d01b50e0d17dc79C8')
+    // decodeSetter: abi.decode(setter[4:], (bytes, string)) -> key; resource = keccak256(bytes(key))
+    const [, key] = decodeAbiParameters([{ type: 'bytes' }, { type: 'string' }], `0x${setter.slice(10)}`)
+    expect(BigInt(keccak256(stringToHex(key)))).toBe(keyResource('degen-inbox'))
   })
 })

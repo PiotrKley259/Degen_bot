@@ -23,8 +23,8 @@ function need(name: string): string {
 
 export const config = {
   rpcUrl: () => need('SEPOLIA_RPC_URL'),
-  /** Project name, for example degenbot.eth. */
-  projectName: () => (read('ENS_PROJECT_NAME') ?? 'degenbot.eth').toLowerCase(),
+  /** Project name, for example degenbots.eth. */
+  projectName: () => (read('ENS_PROJECT_NAME') ?? 'degenbots.eth').toLowerCase(),
   mnemonic: () => need('BOT_MNEMONIC'),
   hasMnemonic: () => read('BOT_MNEMONIC') !== undefined,
   /** The project wallet: owns the project name and signs operator transactions. */

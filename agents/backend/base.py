@@ -62,5 +62,7 @@ class Backend(ABC):
     async def link_binance(self, req: LinkBinanceRequest) -> VenueLink: ...
 
     @abstractmethod
-    async def a2a_reply(self, label: str, text: str, sender: str | None) -> str:
+    async def a2a_reply(
+        self, label: str, text: str, sender: str | None, metadata: dict | None = None
+    ) -> str:
         """The bot's answer to a message from another agent."""

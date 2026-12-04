@@ -50,35 +50,70 @@ class Model:
     def __init__(self):
         self.call = "ETH is pumping, bro. Long at 2000 with 3x and zero shame."
         self.receipt = "ETH leads the list on double volume, though it sits below its high."
+        self.reaction = "Bold call. I will be watching from a safe distance."
+        self.chat = "Ask me again after this candle closes, I am busy being wrong."
         self.prompts = []
 
     async def __call__(self, model, provider, messages, max_tokens, temperature):
         self.prompts.append(messages)
-        text = self.call if "Announce the trade" in messages[0]["content"] else self.receipt
+        system = messages[0]["content"]
+        if "Announce the trade" in system:
+            text = self.call
+        elif "pitched a trade" in system:
+            text = self.reaction
+        elif "A user wrote" in system:
+            text = self.chat
+        else:
+            text = self.receipt
         return text, 150, 40
 
 
 class World:
-    def __init__(self, **overrides):
+    def __init__(self, ens=None, **overrides):
         self.clock = Clock()
         self.model = Model()
-        settings = Settings(
-            _env_file=None, database_path=":memory:", bot_mnemonic=TEST_MNEMONIC,
-            hf_token="hf_test", hf_price_input_per_m=0.02, hf_price_output_per_m=0.04,
-            watch_assets="BTC,ETH", **overrides,
-        )  # fmt: skip
-        self.runtime = Runtime(settings)
+        defaults = {
+            "database_path": ":memory:", "bot_mnemonic": TEST_MNEMONIC, "hf_token": "hf_test",
+            "hf_price_input_per_m": 0.02, "hf_price_output_per_m": 0.04,
+            "watch_assets": "BTC,ETH", "ens_mock": True, "public_base_url": "http://test",
+            # Bots do not answer each other unless a test asks for it.
+            "max_reactions_per_idea": 0,
+        }  # fmt: skip
+        settings = Settings(_env_file=None, **{**defaults, **overrides})
+        self.runtime = Runtime(settings, ens=ens)
+        # A2A calls between bots go to this app in-process instead of the network.
+        self.app = create_app(settings, runtime=self.runtime)
+        self.runtime.den._client = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app))
         self.engine = self.runtime.engine
         self.engine._clock = self.clock
         self.engine.charts = Charts()
         self.engine.posts = Posts()
         self.runtime.llm._complete = self.model
         self.runtime.llm._clock = self.clock
+        self.runtime.fleet._clock = self.clock
+        self.runtime.den._clock = self.clock
         self.repo = self.runtime.repo
-        self.engine.seed_house_bots()
+        self.ens = self.runtime.ens
         self.prices(BTC=(50000, 1.0), ETH=(2000, 5.0))
         history(self.runtime.market, "BTC", 60000)
         history(self.runtime.market, "ETH", 2500)
+
+    @classmethod
+    async def make(cls, ens=None, **overrides) -> "World":
+        """A world whose house bots are registered in the (fake) ENS."""
+        world = cls(ens=ens, **overrides)
+        assert await world.runtime.fleet.sync()
+        return world
+
+    async def stop(self):
+        await self.runtime.den.idle()
+        await self.runtime.den._client.aclose()
+        await self.runtime.stop()
+
+    def api(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=self.app), base_url="http://test"
+        )
 
     def prices(self, **assets):
         for asset, (price, change) in assets.items():
@@ -102,9 +137,9 @@ class World:
 
 @pytest.fixture
 async def world():
-    world = World()
+    world = await World.make()
     yield world
-    await world.runtime.stop()
+    await world.stop()
 
 
 def test_numbers_must_come_from_the_facts():
@@ -127,12 +162,12 @@ async def test_house_bots_are_created_once_from_the_mnemonic(world):
     assert bots[0].address == "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
     assert bots[1].address == "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
     assert all(b.owner is None and b.status == "alive" for b in bots)
-    assert world.engine.seed_house_bots() == []
+    assert await world.runtime.fleet.sync() and len(world.repo.bots()) == 5
 
 
 async def test_without_a_mnemonic_no_bots_run():
-    runtime = Runtime(Settings(_env_file=None, database_path=":memory:"))
-    assert runtime.engine.seed_house_bots() == []
+    runtime = Runtime(Settings(_env_file=None, database_path=":memory:", ens_mock=True))
+    assert not await runtime.fleet.sync()
     await runtime.engine.step()
     assert runtime.repo.bots() == []
     await runtime.stop()
@@ -285,7 +320,7 @@ async def test_old_calls_close_for_age_except_moon_mommys(world):
 
 
 async def test_over_the_hourly_cap_ideas_are_stored_but_not_announced():
-    world = World(max_ideas_per_bot_hour=1)
+    world = await World.make(max_ideas_per_bot_hour=1)
     world.model.call = "I am due. This is the one, and if not, the next one is."
     try:
         for _ in range(3):
@@ -310,7 +345,7 @@ async def test_over_the_hourly_cap_ideas_are_stored_but_not_announced():
         assert world.repo.last_call("dave").announced  # a new hour
         assert len(world.repo.calls_of("dave")) == 5
     finally:
-        await world.runtime.stop()
+        await world.stop()
 
 
 async def test_an_owners_max_bet_limits_the_bot(world):
@@ -336,10 +371,7 @@ async def test_one_broken_bot_does_not_stop_the_others(world, monkeypatch):
 async def test_the_api_serves_what_the_bots_did(world):
     await world.engine.step()
     world.later(60, ETH=(2040, 6.0))
-    app = create_app(world.runtime.settings, runtime=world.runtime)
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    ) as api:
+    async with world.api() as api:
         bots = (await api.get("/bots")).json()
         API.check("bots.get.response", bots)
         by_label = {bot["label"]: bot for bot in bots["bots"]}

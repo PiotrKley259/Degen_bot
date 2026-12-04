@@ -401,6 +401,36 @@ class Repo:
         row = self.store.one("SELECT COALESCE(MAX(ts), 0) FROM equity WHERE bot = ?", (bot,))
         return int(row[0])
 
+    # ------------------------------------------------------------ den extras
+
+    def reactions(self, call_id: str) -> list[DenRow]:
+        rows = self.store.query(
+            "SELECT * FROM den WHERE call_id = ? AND kind = 'reaction' ORDER BY seq", (call_id,)
+        )
+        return [_den(row) for row in rows]
+
+    def calls_made(self, bot: str, since: int) -> int:
+        row = self.store.one(
+            "SELECT COUNT(*) FROM calls WHERE bot = ? AND created_at >= ?", (bot, since)
+        )
+        return int(row[0])
+
+    def closed_count(self, bot: str, since: int) -> int:
+        row = self.store.one(
+            "SELECT COUNT(*) FROM calls WHERE bot = ? AND status != 'open' AND closed_at >= ?",
+            (bot, since),
+        )
+        return int(row[0])
+
+    def inbox_granted(self, label: str, writer: str) -> bool:
+        row = self.store.one(
+            "SELECT 1 FROM inbox_grants WHERE label = ? AND writer = ?", (label, writer)
+        )
+        return row is not None
+
+    def remember_inbox_grant(self, label: str, writer: str) -> None:
+        self.store.execute("INSERT OR IGNORE INTO inbox_grants VALUES (?, ?)", (label, writer))
+
     # ------------------------------------------------------------ venue links
 
     def save_link(

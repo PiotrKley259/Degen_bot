@@ -14,7 +14,10 @@ from agents.data.http import new_client
 from agents.data.market import ChartSource, MarketState, MarketWatcher
 from agents.data.posts import CryptoPanic, NewsFeeds, PostFinder, Reddit
 from agents.db import Store
+from agents.den import Den
 from agents.engine import Engine
+from agents.ens.client import Ens, FakeEns, HttpEns
+from agents.fleet import Fleet
 from agents.llm import LLM
 from agents.repo import Repo
 from agents.trading import Trader
@@ -34,7 +37,12 @@ class Standing:
 class Runtime:
     """Owns the shared HTTP client, the database and the background tasks."""
 
-    def __init__(self, settings: Settings, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        client: httpx.AsyncClient | None = None,
+        ens: Ens | None = None,
+    ) -> None:
         self.settings = settings
         self.client = client or new_client()
         self.store = Store(settings.database_file)
@@ -61,8 +69,22 @@ class Runtime:
         self.llm = LLM(settings, self.repo, http=self.client)
         self.engine = Engine(settings, self.repo, self.market, self.charts, self.posts, self.llm)
         self.trader = Trader(settings, self.repo, self.client)
-        self.engine.on_call.append(self.trader.on_call)
-        self.engine.on_close.append(self.trader.on_close)
+        if ens is None:
+            mnemonic = settings.bot_mnemonic.get_secret_value()
+            ens = (
+                FakeEns(settings.ens_project_name, mnemonic)
+                if settings.ens_mock
+                else HttpEns(
+                    self.client,
+                    settings.ens_service_url,
+                    settings.ens_service_token.get_secret_value(),
+                )
+            )
+        self.ens = ens
+        self.fleet = Fleet(settings, self.repo, ens, self.engine.equity, self.engine.bankroll)
+        self.den = Den(settings, self.repo, self.engine, self.fleet, self.llm, self.client)
+        self.engine.on_call += [self.trader.on_call, self.fleet.on_call, self.den.on_call]
+        self.engine.on_close += [self.trader.on_close, self.fleet.on_close]
         self.watcher.subscribe(self.engine.on_market)
         self._tasks: list[asyncio.Task] = []
 
@@ -80,11 +102,13 @@ class Runtime:
             log.error("background task %s died", task.get_name(), exc_info=task.exception())
 
     async def start(self) -> None:
-        self.engine.seed_house_bots()
+        if self.settings.ens_mock:
+            log.warning("ENS_MOCK=1: the fleet lives in memory, nothing is written to ENS")
         if not self.llm.enabled:
             log.warning("HF_TOKEN is not set: bots speak in scripted lines only")
         self._spawn("market-watcher", self.watcher.run())
         self._spawn("bots", self.engine.run())
+        self._spawn("fleet", self.fleet.run())
 
     async def stop(self) -> None:
         for task in self._tasks:
@@ -93,10 +117,11 @@ class Runtime:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
         self._tasks.clear()
+        await self.den.stop()
         await self.trader.close()
         await self.client.aclose()
         self.store.close()
 
     def health(self) -> dict:
         tasks = {task.get_name(): not task.done() for task in self._tasks}
-        return {"tasks": tasks, "sources": self.watcher.status()}
+        return {"tasks": tasks, "sources": self.watcher.status(), "ens": self.fleet.status()}

@@ -102,3 +102,14 @@ def scripted_line(persona: Persona, seed: str) -> str:
     """A fixed line, chosen by the text it answers so the same message gets the same line."""
     lines = persona.scripted_lines()
     return lines[int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(lines)]
+
+
+REACTIONS = {
+    "copy": "I'm copying {sender} on this one. If it goes wrong, we go down together.",
+    "fade": "I'm fading {sender}. Nothing personal, I just looked at the record.",
+    "mock": "Not touching that, {sender}, but I do admire the confidence.",
+}
+
+
+def scripted_reaction(stance: str, sender: str) -> str:
+    return REACTIONS[stance].format(sender=sender)

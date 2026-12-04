@@ -13,14 +13,13 @@ from dataclasses import replace
 from typing import Any
 
 from agents import accounting
-from agents.bots import CAST, persona_for
+from agents.bots import persona_for
 from agents.bots import voice as voices
 from agents.bots.base import BotView, Idea, Persona
 from agents.config import Settings
 from agents.data.market import ChartSource, MarketState
 from agents.data.posts import PostFinder
 from agents.data.types import SourceError
-from agents.keys import bot_address
 from agents.llm import LLM
 from agents.repo import BotRow, CallRow, Repo
 
@@ -63,36 +62,6 @@ class Engine:
         self._stale_after = max(120.0, 5 * settings.price_poll_seconds)
         self.on_call: list[Hook] = []
         self.on_close: list[Hook] = []
-
-    # ------------------------------------------------------------ fleet
-
-    def seed_house_bots(self) -> list[BotRow]:
-        """Create the five house bots locally if they are missing. Needs BOT_MNEMONIC."""
-        mnemonic = self.settings.bot_mnemonic.get_secret_value()
-        if not mnemonic:
-            log.error("BOT_MNEMONIC is not set: no bots will run")
-            return []
-        now = int(self._clock())
-        created = []
-        for index, persona in enumerate(CAST):
-            if self.repo.label_taken(persona.label):
-                continue
-            bot = BotRow(
-                label=persona.label,
-                index=index,
-                display_name=persona.name,
-                persona=persona.key,
-                venue=persona.venue,
-                address=bot_address(mnemonic, index),
-                mood=persona.idle_mood,
-                params=dict(persona.defaults),
-                born_at=now,
-                updated_at=now,
-            )
-            self.repo.add_bot(bot)
-            created.append(bot)
-            log.info("house bot %s (%s) created with index %d", bot.label, bot.persona, index)
-        return created
 
     # ------------------------------------------------------------ numbers
 

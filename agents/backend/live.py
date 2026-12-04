@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from agents import accounting
-from agents.api.errors import ApiError, not_found, not_ready
+from agents.api.errors import ApiError
 from agents.api.models import (
     Action,
     AdoptRequest,
@@ -32,7 +32,6 @@ from agents.api.models import (
 )
 from agents.backend.base import Backend
 from agents.bots import persona_for
-from agents.bots.voice import scripted_line
 from agents.repo import BotRow, CallRow, DenRow
 from agents.runtime import Runtime
 
@@ -202,7 +201,10 @@ class LiveBackend(Backend):
     # ------------------------------------------------------------ writes
 
     async def adopt(self, req: AdoptRequest) -> AdoptResponse:
-        raise not_ready("Adopting a bot")
+        bot = await self.runtime.fleet.adopt(
+            req.user, req.label, req.persona, req.venue, req.limits.model_dump()
+        )
+        return AdoptResponse(bot=self._bot(bot))
 
     async def act_on_call(
         self, call_id: str, action: Action, req: CallActionRequest
@@ -231,9 +233,8 @@ class LiveBackend(Backend):
         )
 
     async def post_den(self, req: DenPostRequest) -> DenPostResponse:
-        if await self.get_bot(req.to) is None:
-            raise not_found(f"No bot named {req.to}.")
-        raise not_ready("Chatting with a bot")
+        message, reply = await self.runtime.den.chat(req.user, req.to, req.text)
+        return DenPostResponse(message=self._message(message), reply=self._message(reply))
 
     async def link_derive(self, req: LinkDeriveRequest) -> VenueLink:
         result = await self.runtime.trader.link_derive(
@@ -260,8 +261,7 @@ class LiveBackend(Backend):
             message=result.access.detail,
         )
 
-    async def a2a_reply(self, label: str, text: str, sender: str | None) -> str:
-        bot = self.repo.bot(label)
-        if bot is None or bot.status != "alive":
-            raise not_found(f"No bot named {label}.")
-        return scripted_line(persona_for(bot.persona, bot.params), text)
+    async def a2a_reply(
+        self, label: str, text: str, sender: str | None, metadata: dict | None = None
+    ) -> str:
+        return await self.runtime.den.receive(label, text, metadata)

@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     ens_project_name: str = "degenbots.eth"
     max_bots_per_user: int = 1
 
+    # ENS service (Person B, ens/). ENS_MOCK=1 keeps the fleet in memory instead.
+    ens_service_url: str = "http://127.0.0.1:8787"
+    ens_service_token: SecretStr = SecretStr("")
+    ens_mock: bool = False
+    ens_flush_seconds: float = 300  # how often changed records are written to ENS
+
     # Storage
     database_path: str = "degenbot.db"
 
@@ -93,6 +99,11 @@ class Settings(BaseSettings):
                 raise ValueError(f"{name.upper()} must be a testnet URL, one of {sorted(allowed)}")
             object.__setattr__(self, name, value)
         return self
+
+    @property
+    def base_url(self) -> str:
+        """Where other agents reach this backend: the root of the A2A endpoints."""
+        return (self.public_base_url or f"http://{self.api_host}:{self.api_port}").rstrip("/")
 
     @property
     def cors_origin_list(self) -> list[str]:

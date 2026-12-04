@@ -1010,5 +1010,7 @@ class MockBackend(Backend):
         self._s.den[:0] = [reply, message]
         return DenPostResponse(message=message, reply=reply)
 
-    async def a2a_reply(self, label: str, text: str, sender: str | None) -> str:
+    async def a2a_reply(
+        self, label: str, text: str, sender: str | None, metadata: dict | None = None
+    ) -> str:
         return self._scripted(self._bot(label).persona, text)

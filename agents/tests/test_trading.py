@@ -1,10 +1,8 @@
 """Linking a venue account and trading from calls, through the HTTP API.
 The venue itself is faked; agents/tests/test_venues.py covers the real clients."""
 
-import httpx2 as httpx
 import pytest
 
-from agents.app import create_app
 from agents.bots import persona_for
 from agents.bots.base import Idea
 from agents.repo import BotRow
@@ -67,8 +65,8 @@ class FakeVenue(Venue):
 class Desk:
     """A world with one adopted bot per venue for alice, and the HTTP API on top."""
 
-    def __init__(self, alice: Signer, mode="ask_first"):
-        self.world = World()
+    def __init__(self, world: World, alice: Signer, mode="ask_first"):
+        self.world = world
         self.repo = self.world.repo
         self.trader = self.world.runtime.trader
         self.trader._clock = self.world.clock
@@ -94,8 +92,7 @@ class Desk:
                     updated_at=NOW,
                 )  # fmt: skip
             )
-        app = create_app(self.world.runtime.settings, runtime=self.world.runtime)
-        self.api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t")
+        self.api = self.world.api()
         self._signed = 0
 
     def issued(self) -> int:
@@ -125,12 +122,12 @@ class Desk:
 
     async def close(self):
         await self.api.aclose()
-        await self.world.runtime.stop()
+        await self.world.stop()
 
 
 @pytest.fixture
 async def desk(alice):
-    desk = Desk(alice)
+    desk = Desk(await World.make(), alice)
     yield desk
     await desk.close()
 
@@ -337,7 +334,7 @@ async def test_a_failed_close_is_recorded_for_the_user(desk):
 
 
 async def test_full_send_trades_the_bots_own_call_without_a_tap(alice):
-    desk = Desk(alice, mode="full_send")
+    desk = Desk(await World.make(), alice, mode="full_send")
     try:
         await desk.link()
         await desk.world.step("wanda")  # her own bot sees ETH up 5% and calls

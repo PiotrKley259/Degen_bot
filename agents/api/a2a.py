@@ -170,7 +170,7 @@ async def json_rpc(label: str, request: Request) -> JSONResponse:
     sender = metadata.get("from") if isinstance(metadata.get("from"), str) else None
     backend: Backend = request.app.state.backend
     try:
-        reply = await backend.a2a_reply(bot.label, text, sender)
+        reply = await backend.a2a_reply(bot.label, text, sender, metadata)
     except ApiError as exc:
         return _rpc_error(request_id, (-32603, "Internal error"), exc.code.upper())
 

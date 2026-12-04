@@ -124,6 +124,13 @@ CREATE TABLE IF NOT EXISTS llm_calls (
 );
 CREATE INDEX IF NOT EXISTS llm_calls_ts ON llm_calls (ts);
 
+-- Rights already granted on ENS: `writer` may write the degen-inbox of `label`.
+CREATE TABLE IF NOT EXISTS inbox_grants (
+    label TEXT NOT NULL,
+    writer TEXT NOT NULL,
+    PRIMARY KEY (label, writer)
+) WITHOUT ROWID;
+
 -- A user's venue account linked to their bot. Credentials are sealed (agents/vault.py).
 CREATE TABLE IF NOT EXISTS links (
     bot TEXT PRIMARY KEY,

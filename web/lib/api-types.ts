@@ -19,7 +19,7 @@ export interface Bot {
    */
   label: string;
   /**
-   * Full ENS name, for example chad.degenbot.eth.
+   * Full ENS name, for example chad.degenbots.eth.
    */
   name: string;
   display_name: string;

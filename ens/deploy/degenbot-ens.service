@@ -1,0 +1,30 @@
+# DegenBot ENS service: registers bot subnames on Sepolia, writes their records
+# with the bot keys, retires bots to the graveyard. Installed by
+# ens/deploy/install.sh, which fills in __USER__ and __APP_DIR__.
+# degenbot-agents.service wants this unit and starts after it.
+[Unit]
+Description=DegenBot ENS service (subnames and records on Sepolia ENSv2)
+Documentation=https://github.com/PiotrKley259/Degen_bot/tree/main/ens
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__/ens
+# Settings and secrets are read from __APP_DIR__/.env by the program itself.
+# It listens on 127.0.0.1 only (ENS_SERVICE_HOST); keep it off the internet.
+Environment=NODE_ENV=production
+ExecStart=__APP_DIR__/ens/node_modules/.bin/tsx src/service/main.ts
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+# Logs go to the journal: journalctl -u degenbot-ens -f
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

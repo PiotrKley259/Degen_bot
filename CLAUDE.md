@@ -149,3 +149,24 @@ agents/ (Person A), run from the repo root, needs uv:
 - Deploy (VM):  sudo agents/deploy/install.sh   (again after every git pull)
 - Logs (VM):    journalctl -u degenbot-agents -f
 - Restart (VM): sudo systemctl restart degenbot-agents
+
+ens/ (Person B), run inside ens/, needs Node 20.12 or newer:
+- Install:      npm ci
+- Test:         npm test          (offline: ENSIP vectors, bot key path, HTTP API)
+- Typecheck:    npm run typecheck
+- Setup:        npm run setup -- --dry-run   (simulates, sends nothing)
+                npm run setup     (project name, fleet and graveyard registries,
+                                   canary; idempotent; needs ENS_OWNER_PRIVATE_KEY)
+- Service:      npm start         (http://127.0.0.1:8787, ENS_SERVICE_PORT)
+- Read-back:    npm run m1:read
+- Deploy (VM):  sudo ens/deploy/install.sh   (systemd unit degenbot-ens, 127.0.0.1;
+                                   run before agents/deploy/install.sh; see ens/README.md)
+- E2E:          against a throwaway name and high key numbers, never the real fleet:
+                ENS_PROJECT_NAME=degenbots-test.eth npm run setup
+                ENS_PROJECT_NAME=degenbots-test.eth ENS_SERVICE_PORT=8788 npm start
+                ENS_SERVICE_URL=http://127.0.0.1:8788 npm run e2e -- --first-index 1000
+- ENS ABIs:     npm run sync:deployments  (regenerates src/deployments/sepolia.ts
+                from the contracts-v2 commit that docs.ens.domains pins for the
+                official Sepolia deployment, the one the Universal Resolver
+                0xeeee...eeee reads; contracts-v2 main's deployments/sepolia is
+                an older deployment that ENS clients do not see)

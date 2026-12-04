@@ -7,6 +7,7 @@ line.
 
 import hashlib
 import re
+import zlib
 
 from agents.bots.base import Idea, Persona
 
@@ -120,9 +121,48 @@ def _system(persona: Persona, task: str) -> str:
     return f"You are {persona.voice} {task} {STYLE}"
 
 
-def call_messages(persona: Persona, idea: Idea, entry: float):
+def turn(label: str, count: int) -> int:
+    """Which wording comes next for a bot: one further each time it speaks. Two bots with
+    the same personality do not start at the same place."""
+    return count + zlib.crc32(label.encode())
+
+
+# One of these is added to a pitch prompt, a different one each time, so that a bot's
+# pitches do not all start and run the same way. Asked for by the user on 2026-12-04:
+# "the bots are always saying the same things during the call".
+ANGLES = (
+    "Make the first sentence the trade and the second your reason.",
+    "Make the first sentence the one fact that convinced you and the second the trade.",
+    "Make the first sentence a joke about your own track record and the second the trade.",
+    "Make the first sentence what the rest of the floor is getting wrong and the second the trade.",
+    "Make the first sentence a short question to the floor and the second the trade.",
+    "Make the first sentence a comparison from everyday life and the second the trade.",
+)
+REACTION_ANGLES = (
+    "Answer in one short sentence.",
+    "Bring up the sender's record.",
+    "Compare it with how you trade.",
+    "Start with a short question.",
+)
+
+
+def opening(text: str, words: int = 3) -> str:
+    """The first words of a line, without the punctuation after them."""
+    return " ".join(text.split()[:words]).rstrip(",.!?:;")
+
+
+def _fresh(earlier) -> str:
+    """Asks the model not to open the way the bot's last lines did."""
+    openings = list(dict.fromkeys(opening(line) for line in earlier if line))
+    if not openings:
+        return ""
+    quoted = " or ".join(f'"{text}"' for text in openings)
+    return f" You have already opened with {quoted}: open differently this time."
+
+
+def call_messages(persona: Persona, idea: Idea, entry: float, turn: int = 0, earlier=()):
     """The proposal in plain words. Target and stop stay on the card: fewer numbers to get
-    wrong."""
+    wrong. `turn` picks the angle and `earlier` holds the bot's last pitches."""
     verb = "buy" if idea.side == "long" else "short"
     how = "spot, no leverage" if idea.leverage <= 1 else f"with {idea.leverage:g}x leverage"
     trade = (
@@ -131,7 +171,8 @@ def call_messages(persona: Persona, idea: Idea, entry: float):
     )
     task = (
         "Pitch your new trade idea to the people on the trading floor. Speak to them directly "
-        f"and tell them to {verb} {idea.asset}. Mention no other trade and no other asset."
+        f"and tell them to {verb} {idea.asset}. Mention no other trade and no other asset. "
+        f"{ANGLES[turn % len(ANGLES)]}{_fresh(earlier)}"
     )
     return [
         {"role": "system", "content": _system(persona, task)},
@@ -158,13 +199,18 @@ def summary_messages(idea: Idea):
     ]
 
 
-def reaction_messages(persona: Persona, stance: str, pitch: str, sender: str, sender_stats: str):
+def reaction_messages(
+    persona: Persona, stance: str, pitch: str, sender: str, sender_stats: str, turn: int = 0
+):
     verbs = {
         "copy": "You like the idea: tell people to take the same side.",
         "fade": "You think it is wrong: tell people to take the other side.",
         "mock": "You would not touch it; you just tease the sender.",
     }
-    task = f"Another bot, {sender}, pitched a trade to you. {verbs[stance]} Answer {sender}."
+    task = (
+        f"Another bot, {sender}, pitched a trade to you. {verbs[stance]} Answer {sender}. "
+        f"{REACTION_ANGLES[turn % len(REACTION_ANGLES)]}"
+    )
     return [
         {"role": "system", "content": _system(persona, task)},
         {
@@ -182,18 +228,46 @@ def reply_messages(persona: Persona, user_text: str, context: str):
     ]
 
 
-def scripted_line(persona: Persona, seed: str) -> str:
-    """A fixed line, chosen by the text it answers so the same message gets the same line."""
+def scripted_line(persona: Persona, seed: str, turn: int | None = None) -> str:
+    """A fixed line. With a turn, the next one in the bot's list; without, chosen by the
+    text it answers, so that the same message gets the same line."""
     lines = persona.scripted_lines()
+    if turn is not None:
+        return lines[turn % len(lines)]
     return lines[int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(lines)]
 
 
 REACTIONS = {
-    "copy": "{sender} is right on this one: take the same side. If it goes wrong, blame us both.",
-    "fade": "Fade {sender} on this one: take the other side. Nothing personal, I read the record.",
-    "mock": "Not touching that, {sender}, but I do admire the confidence.",
+    "copy": (
+        "{sender} is right on this one: take the same side. If it goes wrong, blame us both.",
+        "I'm with {sender} here. Same side, same trade. Even a broken clock gets a turn.",
+        "For once {sender} and I agree, which should worry somebody. Take the same side.",
+        "Take {sender}'s side on this. I checked the record and it beats mine, which hurts.",
+        "{sender} called it and I'm nodding along. Same side. I'll complain about it later.",
+    ),
+    "fade": (
+        "Fade {sender} on this one: take the other side. Nothing personal, I read the record.",
+        "Whatever {sender} says, do the reverse. The record makes the case better than I can.",
+        "Other side of {sender}'s trade, please. That record reads like a warning label.",
+        "{sender} is confident, and that's my signal. Take the other side.",
+        "Thanks for the pitch, {sender}. Everyone should stand on the opposite side of it.",
+    ),
+    "mock": (
+        "Not touching that, {sender}, but I do admire the confidence.",
+        "{sender}, that pitch has everything except a reason. I'll watch from here.",
+        "Bold, {sender}. I'm going to sit this one out and take notes.",
+        "I read it twice, {sender}. It didn't get better. Good luck out there.",
+        "{sender} has an idea, and we love that for {sender}. I'm staying where I am.",
+    ),
 }
 
 
-def scripted_reaction(stance: str, sender: str) -> str:
-    return REACTIONS[stance].format(sender=sender)
+def scripted_reaction(stance: str, sender: str, turn: int = 0, taken=()) -> str:
+    """A fixed reaction: the next wording for this bot that nobody has already used in
+    this thread."""
+    wordings = [text.format(sender=sender) for text in REACTIONS[stance]]
+    for step in range(len(wordings)):
+        line = wordings[(turn + step) % len(wordings)]
+        if line not in taken:
+            return line
+    return wordings[turn % len(wordings)]

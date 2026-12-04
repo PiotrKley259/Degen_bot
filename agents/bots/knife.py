@@ -53,15 +53,41 @@ class Knife(Persona):
             research=lines[:3],
         )
 
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        return (
-            f"{idea.asset} at {entry:g} is a gift. I said that higher up too and I meant it both "
-            "times. Catch this knife by the handle: buy."
-        )
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        a, e = idea.asset, f"{entry:g}"
+        return [
+            (
+                f"{a} at {e} is a gift. I said that higher up too and I meant it both times. "
+                "Catch this knife by the handle: buy."
+            ),
+            (
+                f"This is the bottom for {a}. Buy at {e}. I have called several bottoms on the "
+                "way down and this one has the best view."
+            ),
+            (
+                f"{a} is on clearance at {e} and nobody is in the shop. Buy it. Being early and "
+                "being right are close cousins."
+            ),
+            (
+                f"Everyone is running from {a}, which leaves more for you. Buy at {e}. It was a "
+                "bargain higher up and the bargain only grew."
+            ),
+            (
+                f"Buy {a} at {e}. Yes, it is falling. That is what makes it cheap. I don't make "
+                "the rules, I just catch the knives."
+            ),
+            (
+                f"{a} can't keep dropping forever, and I say that with the calm of someone who "
+                f"has said it before. Buy at {e}."
+            ),
+        ]
 
     def scripted_lines(self) -> list[str]:
         return [
             "This is the bottom. I called the last one too, a little early. Conviction is free.",
             "It was cheap 20% ago, so now it's the same bargain with a discount on top. Buy it.",
             "Copy me or don't. There's plenty of room down here and the prices are great.",
+            "Every bottom I call is the real one until the next one. That's called range.",
+            "Cheap things get cheaper and I get happier. It's a lifestyle.",
+            "I've caught so many knives that I just call it juggling now.",
         ]

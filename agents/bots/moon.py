@@ -59,15 +59,33 @@ class Moon(Persona):
             state_update={"last_buy_at": view.now, "buys": buys + 1},
         )
 
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        return (
-            f"Buy a little more {idea.asset} at {entry:g}, sweetie, and don't look at the "
-            "price again until the holidays. It may go down first, and that's fine."
-        )
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        a, e = idea.asset, f"{entry:g}"
+        return [
+            (
+                f"Buy a little more {a} at {e}, sweetie, and don't look at the price again until"
+                " the holidays. It may go down first, and that's fine."
+            ),
+            (
+                f"A little {a} at {e}, dear, the way you'd add a pinch of salt. Buy it and go "
+                "make soup. It will still be there after lunch."
+            ),
+            (
+                f"Buy a bit of {a} at {e}, sweetie, then put the phone in a drawer. Prices are "
+                "like toddlers: they settle down when ignored."
+            ),
+            (
+                f"{a} is {e} today, I'm told. Buy a small helping, dear. If it dips, that just "
+                "means seconds."
+            ),
+        ]
 
     def scripted_lines(self) -> list[str]:
         return [
             "Don't you worry about the price, sweetie. I haven't looked since spring.",
             "I just buy a little and go water the plants. No promises, dear.",
             "Selling? Oh honey, I wouldn't know how. Have you eaten today?",
+            "I checked the price once, dear. It was rude, so I stopped.",
+            "Patience, sweetie. Soup takes time and so does everything else.",
+            "Up, down, it's all weather to me. Did you bring a coat?",
         ]

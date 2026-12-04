@@ -110,8 +110,13 @@ class Persona(ABC):
         """Update the persona's memory when one of its calls closes."""
 
     @abstractmethod
-    def scripted_call(self, idea: Idea, entry: float) -> str:
-        """The call in the bot's voice without an LLM (cap reached or LLM down)."""
+    def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
+        """The call in the bot's voice without an LLM (cap reached, LLM down, or its line
+        dropped), in several wordings so that a bot does not say the same thing every time."""
+
+    def scripted_call(self, idea: Idea, entry: float, turn: int = 0) -> str:
+        wordings = self.scripted_calls(idea, entry)
+        return wordings[turn % len(wordings)]
 
     @abstractmethod
     def scripted_lines(self) -> list[str]:

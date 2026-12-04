@@ -11,7 +11,7 @@ import pytest
 from agents.app import create_app
 from agents.config import Settings
 from agents.data.types import Bar, Post, SourceError
-from agents.engine import numbers_ok
+from agents.engine import VOICE_ATTEMPTS, numbers_ok
 from agents.runtime import Runtime
 from agents.tests.helpers import API, TEST_MNEMONIC
 from agents.tests.market_helpers import history, put
@@ -225,11 +225,11 @@ async def test_bad_model_output_is_replaced_by_the_scripted_line(world, said):
     world.model.receipt = "It will reach 3500 soon."
     await world.step("chad")
     (call,) = world.repo.open_calls("chad")
-    assert call.sentence.startswith("ETH is pumping and I am not asking why. Go long at 2000, 3x.")
+    assert "ong at 2000" in call.sentence and "3x" in call.sentence and call.sentence != said
     assert call.receipts["summary"] == call.receipts["research"][0]
-    # A line that breaks a wording rule is asked for again, three times in all; when the
+    # A line that breaks a wording rule is asked for again, VOICE_ATTEMPTS times in all; when the
     # model returns nothing it is off or failing, and is left alone.
-    assert world.llm_purposes().count("call") == (3 if said else 1)
+    assert world.llm_purposes().count("call") == (VOICE_ATTEMPTS if said else 1)
 
 
 async def test_without_a_post_the_source_is_empty_and_the_call_still_goes_out(world):
@@ -339,10 +339,10 @@ async def test_over_the_hourly_cap_ideas_are_stored_but_not_announced():
         assert [call.announced for call in calls] == [True, False, False, False]
         assert [call.status for call in calls] == ["target_hit"] * 3 + ["open"]
         assert world.llm_purposes() == ["call", "receipt"]  # nothing spent on the quiet ones
-        assert (
-            calls[1].sentence.startswith("Put 10 USD on ETH")
-            and calls[1].receipts["source"] is None
-        )
+        quiet = [call.sentence for call in calls[1:]]
+        assert all("10 USD" in line and "ETH" in line for line in quiet)
+        assert len(set(quiet)) == 3  # the fixed line is worded differently each time
+        assert calls[1].receipts["source"] is None
         page, _ = world.repo.calls_page("dave", None, 10, None)
         assert [call.id for call in page] == [calls[0].id]
         assert len(world.repo.den_page("dave", None, 10, None)[0]) == 1

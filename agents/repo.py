@@ -294,6 +294,14 @@ class Repo:
         )
         return _call(row) if row else None
 
+    def recent_sentences(self, bot: str, limit: int = 3) -> list[str]:
+        """The bot's last announced sentences, newest first."""
+        rows = self.store.query(
+            "SELECT sentence FROM calls WHERE bot = ? AND announced = 1 ORDER BY seq DESC LIMIT ?",
+            (bot, limit),
+        )
+        return [row[0] for row in rows]
+
     def announced_since(self, bot: str, since: int) -> int:
         row = self.store.one(
             "SELECT COUNT(*) FROM calls WHERE bot = ? AND announced = 1 AND created_at >= ?",
@@ -402,6 +410,13 @@ class Repo:
         return int(row[0])
 
     # ------------------------------------------------------------ den extras
+
+    def said_count(self, bot: str, kind: str) -> int:
+        """How many messages of one kind (reaction, reply) a bot has in the den."""
+        row = self.store.one(
+            "SELECT COUNT(*) FROM den WHERE author_label = ? AND kind = ?", (bot, kind)
+        )
+        return int(row[0])
 
     def reactions(self, call_id: str) -> list[DenRow]:
         rows = self.store.query(

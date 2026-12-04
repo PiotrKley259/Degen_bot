@@ -35,6 +35,7 @@ from agents.repo import BotRow, CallRow, DenRow, Repo
 log = logging.getLogger(__name__)
 
 A2A_VERSION = "1.0"
+SAY_ATTEMPTS = 3  # a reaction or reply that breaks a wording rule is asked for again
 
 
 def pitch_text(call_id: str, sender: str, to: str) -> str:
@@ -92,17 +93,24 @@ class Den:
 
     async def _say(self, bot: str, purpose: str, messages: list[dict[str, str]]) -> str | None:
         """The LLM's line, or None if it is unusable, breaks a wording rule (an apology,
-        a report of its own purchase) or uses numbers it was not given."""
-        said = voices.clean(await self.llm.say(bot, purpose, messages))
-        if said and (problem := voices.usable(said)):
-            log.info("%s: the LLM %s in a %s; line dropped", bot, problem, purpose)
-            return None
-        if said and not numbers_ok(said, messages[1]["content"]):
-            log.info(
-                "%s: the LLM used numbers it was not given in a %s; line dropped", bot, purpose
-            )
-            return None
-        return said
+        a report of its own purchase) or uses numbers it was not given. A dropped line is
+        asked for again, SAY_ATTEMPTS times in all."""
+        for _ in range(SAY_ATTEMPTS):
+            raw = await self.llm.say(bot, purpose, messages)
+            if raw is None:
+                return None  # the LLM is off, over budget or failing: do not ask again
+            said = voices.clean(raw)
+            if said is None:
+                log.info("%s: the LLM said nothing usable in a %s; line dropped", bot, purpose)
+            elif problem := voices.usable(said):
+                log.info("%s: the LLM %s in a %s; line dropped", bot, problem, purpose)
+            elif not numbers_ok(said, messages[1]["content"]):
+                log.info(
+                    "%s: the LLM used numbers it was not given in a %s; line dropped", bot, purpose
+                )
+            else:
+                return said
+        return None
 
     # ------------------------------------------------------------ pitching
 
@@ -227,12 +235,15 @@ class Den:
         theirs = sender.json_record("degen-stats")
         stance = choose_stance(self.fleet.stats_of(bot), theirs if isinstance(theirs, dict) else {})
         sender_name = (sender.json_record("degen-persona") or {}).get("name") or sender.label
+        turn = voices.turn(label, self.repo.said_count(label, "reaction"))
         said = await self._say(
             label,
             "reaction",
-            voices.reaction_messages(persona, stance, text, sender_name, record_text(theirs)),
+            voices.reaction_messages(persona, stance, text, sender_name, record_text(theirs), turn),
         )
-        line = said or voices.scripted_reaction(stance, sender_name)
+        line = said or voices.scripted_reaction(
+            stance, sender_name, turn, {row.text for row in reactions}
+        )
         now = int(self._clock())
         self.repo.add_message(
             now, "reaction", line, author_label=label, to_label=sender.label, call_id=call.id,
@@ -274,8 +285,9 @@ class Den:
             reply = await self._say(
                 bot.label, "chat", voices.reply_messages(persona, text, self._situation(bot))
             )
+        turn = voices.turn(bot.label, self.repo.said_count(bot.label, "reply"))
         answer = self.repo.add_message(
-            int(self._clock()), "reply", reply or voices.scripted_line(persona, text),
+            int(self._clock()), "reply", reply or voices.scripted_line(persona, text, turn),
             author_label=bot.label,
         )  # fmt: skip
         return message, answer

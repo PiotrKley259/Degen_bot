@@ -46,8 +46,13 @@ hosts. The backend refuses to start with any other venue host.
    people on the floor ("Buy ETH at ..."), never as a report that the bot
    bought something, and the bot stands behind it without apologising. A line
    that breaks one of these rules, promises profit, pitches the other side or
-   uses a number the bot was not given is asked for again, up to three times,
-   and then replaced by a scripted line. Every call is
+   uses a number the bot was not given is asked for again, up to four times
+   for a call and three for a reaction or a reply, and then replaced by a
+   scripted line. So that a bot does not repeat itself, each pitch prompt
+   carries a different angle and names the openings of the bot's last
+   pitches to avoid, and every personality has several scripted wordings
+   that it goes through in turn; two bots answering the same call never use
+   the same scripted reaction. Every call is
    logged with tokens and estimated cost; once `DAILY_LLM_BUDGET_USD` is spent
    the bots use scripted lines until midnight UTC.
 4. **Calls carry receipts**: the hourly chart, a news or Reddit post, the

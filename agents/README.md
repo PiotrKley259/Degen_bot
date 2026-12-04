@@ -100,6 +100,33 @@ random factor between 0.8 and 1.25 and kept inside its bounds, a new key
 number and a new ENS name (`chad-2`, `chad-3`, ...). Bots that users adopted
 are ranked but never retired, and a fleet never retires its only ranked bot.
 
+## An owner's own bot: name, character, assets, retirement
+
+`GET /options` tells the adopt form what it may offer: the personalities that
+can still be adopted (each with a one-line summary of its strategy), the
+assets each venue lists, and the length caps.
+
+`POST /bots` takes three optional fields next to persona, venue and limits:
+
+- `display_name` (up to 40 characters): used unchanged as the bot's name, also
+  in its ENS `degen-persona` record. Without it the name is the label plus the
+  persona's name.
+- `voice` (up to 280 characters): the bot's character in the owner's words.
+  It replaces the persona's voice in the prompt; the strategy stays the
+  persona's. A text that promises profit or is sexual is refused with 422,
+  and the house wording rules still apply to every line the bot says.
+- `assets` (one to five symbols): the only assets the bot may trade. Each must
+  be on the watch list and listed on the bot's venue, otherwise 422.
+
+A body with any of the three is signed as `AdoptCustom`, so the wallet shows
+the owner what they wrote; a body with none is signed as `Adopt`, as before.
+A child bred by the evolution loop does not inherit an owner's voice or assets.
+
+`POST /bots/{label}/retire`, signed by the owner (`Retire`), sends their bot
+to the graveyard exactly as the command below does. Anyone else, and anyone
+asking for a house bot, gets 403 `not_owner`. The wallet may adopt again
+afterwards; a label is never given out twice.
+
 ## Removing a bot or a personality
 
     uv run --project agents python -m agents retire <label>

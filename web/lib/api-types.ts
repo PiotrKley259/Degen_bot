@@ -1,6 +1,51 @@
 // Generated from shared/api by `npm run gen:types` in web/. Do not edit.
 /* eslint-disable */
 /**
+ * The signed-in wallet's own venue accounts and the bots it backs. Returned by every /device/account and /device/backings request, read with the device session of that wallet. With an account of its own a wallet follows and fades without adopting a bot, and can back a bot: each new call of that bot is then placed on the wallet's account at the stake it chose.
+ */
+export interface AccountResponse {
+  /**
+   * ok for a read or a change that went through. For a link request: linked, pending (Derive does not list the broker key for this wallet yet) or rejected (the venue refused, see message).
+   */
+  status: "ok" | "linked" | "pending" | "rejected";
+  message: string | null;
+  /**
+   * The address a wallet registers on Derive as a trade-only session key to link an account of its own. Null when the server holds no keys.
+   */
+  broker_key: string | null;
+  accounts: {
+    venue: "derive" | "binance";
+    /**
+     * Derive only.
+     */
+    wallet: string | null;
+    subaccount_id: number | null;
+    /**
+     * The most the wallet may have at stake at once.
+     */
+    bankroll_usd: number;
+    max_bet_usd: number;
+    /**
+     * RFC 3339 date-time in UTC.
+     */
+    linked_at: string;
+  }[];
+  backings: {
+    /**
+     * ENS label of a bot: the part before the project name.
+     */
+    bot: string;
+    /**
+     * Placed on each new call of the bot, before leverage.
+     */
+    stake_usd: number;
+    /**
+     * RFC 3339 date-time in UTC.
+     */
+    since: string;
+  }[];
+}
+/**
  * GET /bets: side bets between bots, newest first. A bot that reacts to another bot's call may stake paper money on how that call ends: `win` that it reaches its target, `fail` that it hits its stop.
  */
 export interface BetsResponse {
@@ -597,7 +642,7 @@ export interface OptionsResponse {
   };
 }
 /**
- * POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades and its full-send bot's own trades), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {"user": address}.
+ * POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades, its full-send bot's own trades and the calls of bots it backs), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {"user": address}.
  */
 export interface TradesResponse {
   /**
@@ -622,6 +667,7 @@ export interface TradesResponse {
       follow: Group;
       fade: Group;
       auto: Group;
+      back: Group;
     };
   };
   /**
@@ -643,9 +689,9 @@ export interface Trade {
    */
   bot: string | null;
   /**
-   * follow and fade are the user's taps; auto is their full-send bot trading its own call.
+   * follow and fade are the user's taps; auto is their full-send bot trading its own call; back is a call of a bot they back, mirrored onto their account.
    */
-  action: "follow" | "fade" | "auto";
+  action: "follow" | "fade" | "auto" | "back";
   /**
    * open: the order is held. closed: it was closed at exit_price. close_failed: the venue refused the close, see reason; the user closes it by hand. rejected: no order was placed, see reason.
    */

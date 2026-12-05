@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
+import { BackBot } from '@/components/MyAccount'
 import { BotBets } from '@/components/SideBets'
 import { Briefcase } from '@/components/Briefcase'
 import { CallCard } from '@/components/CallCard'
@@ -129,6 +130,7 @@ function LiveNumbers({ degen }: { degen: Degen }) {
         <p className="text-sm text-muted">No open position.</p>
       )}
       {b.owner && b.status === 'alive' && <VenueConnection key={b.label} bot={b} />}
+      {b.status === 'alive' && <BackBot bot={b} />}
     </Card>
   )
 }

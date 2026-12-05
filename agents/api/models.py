@@ -324,11 +324,34 @@ class BetsResponse(Model):
     bets: list[Bet]
 
 
+class AccountLink(Model):
+    venue: Venue
+    wallet: Address | None
+    subaccount_id: int | None
+    bankroll_usd: float = Field(gt=0)
+    max_bet_usd: float = Field(gt=0)
+    linked_at: datetime
+
+
+class Backing(Model):
+    bot: Label
+    stake_usd: float = Field(gt=0)
+    since: datetime
+
+
+class AccountResponse(Model):
+    status: Literal["ok", "linked", "pending", "rejected"]
+    message: str | None
+    broker_key: Address | None
+    accounts: list[AccountLink]
+    backings: list[Backing]
+
+
 class Trade(Model):
     id: str
     call_id: str
     bot: Label | None
-    action: Literal["follow", "fade", "auto"]
+    action: Literal["follow", "fade", "auto", "back"]
     status: Literal["open", "closed", "close_failed", "rejected"]
     reason: str | None
     venue: Venue | None
@@ -358,6 +381,7 @@ class TradeGroups(Model):
     follow: TradeGroup
     fade: TradeGroup
     auto: TradeGroup
+    back: TradeGroup
 
 
 class TradesSummary(Model):

@@ -1,8 +1,8 @@
 """A wallet's own trades and what they add up to.
 
-A trade is a real testnet order placed for a user from a call: a follow, a fade, or
-the user's full-send bot trading its own call. Results come from the fill prices the
-venue reported; fees and funding are not in them.
+A trade is a real testnet order placed for a user from a call: a follow, a fade, the
+user's full-send bot trading its own call, or a call of a bot the user backs. Results
+come from the fill prices the venue reported; fees and funding are not in them.
 """
 
 from collections.abc import Callable, Mapping
@@ -19,7 +19,7 @@ from agents.api.models import (
 )
 
 Row = Mapping[str, Any]
-ACTIONS = ("follow", "fade", "auto")
+ACTIONS = ("follow", "fade", "auto", "back")
 
 
 def _time(seconds: int) -> datetime:

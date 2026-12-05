@@ -27,6 +27,9 @@ directory set to the schema folder so that the relative `$ref`s resolve.
 | GET  /leaderboard           |                                | `leaderboard.get.response`  |
 | GET  /bets                  |                                | `bets.get.response`         |
 | POST /device/trades         | `{"user": address}`            | `trades.post.response`      |
+| POST /device/account        | `{"user": address}`            | `account.post.response`     |
+| POST /device/account/derive, /binance, /forget | see below   | `account.post.response`     |
+| POST /device/backings, /device/backings/stop   | see below   | `account.post.response`     |
 | POST /venues/derive         | `venues-derive.post.request`   | `venue.post.response`       |
 | POST /venues/binance        | `venues-binance.post.request`  | `venue.post.response`       |
 | any 4xx or 5xx              |                                | `error`                     |
@@ -40,6 +43,28 @@ Query parameters:
   `call_id`, `limit` (1 to 200, default 100).
 - `GET /den`: `bot` (label, messages from or to that bot), `call_id`,
   `limit` (1 to 100, default 50), `cursor`.
+
+### A wallet's own account, and backing a bot
+
+All of these answer only to the wallet's device session, like `/device/trades`.
+Each body carries `user`; each answer is the wallet's full state.
+
+- `POST /device/account`: read.
+- `POST /device/account/derive`: `wallet`, `subaccount_id`, `bankroll_usd`,
+  `max_bet_usd`. The wallet first registers `broker_key` on Derive as a
+  trade-only session key; until Derive lists it the answer is `pending`.
+- `POST /device/account/binance`: `api_key`, `api_secret`, `bankroll_usd`,
+  `max_bet_usd`. A testnet key with trading on and withdrawals off.
+- `POST /device/account/forget`: `venue`. 409 while the account holds orders.
+- `POST /device/backings`: `bot`, `stake_usd`. From then on each new call of
+  that bot is placed on the wallet's account on the bot's venue. 409 without
+  such an account; 422 above the max bet.
+- `POST /device/backings/stop`: `bot`. Orders already open stay until their
+  calls end.
+
+A follow or fade uses, on the call's venue: the wallet's linked bot, else the
+wallet's own account. The limits (max bet, bankroll at stake) are those of
+whichever is used.
 
 `POST /device/trades` is private: it answers only to the device session of
 that wallet (the Remember this device sign-in), never to a bare address.

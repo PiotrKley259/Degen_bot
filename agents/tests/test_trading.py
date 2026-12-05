@@ -247,7 +247,7 @@ async def test_limits_and_state_reject_with_a_reason(desk, bob):
         assert body["status"] == "rejected" and body["order"] is None
         return body["reason"]
 
-    assert await reason(who=bob) == "Adopt a bot and link your venue account first."
+    assert await reason(who=bob) == "Link a testnet account or adopt a bot first."
     assert await reason() == "Link your binance account to wanda first."
     await desk.link()
     assert await reason(amount=20.01) == "Above your max bet of 20 USD."

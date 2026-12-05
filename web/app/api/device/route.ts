@@ -5,9 +5,11 @@ const actions = new Map([
   ['den', 'den'], ['adopt', 'bots'], ['derive', 'venues/derive'],
   ['binance', 'venues/binance'], ['binanceAccount', 'venues/binance/account'],
   ['follow', 'follow'], ['fade', 'fade'], ['retire', 'retire'],
+  ['accountDerive', 'account/derive'], ['accountBinance', 'account/binance'], ['accountForget', 'account/forget'],
+  ['back', 'backings'], ['unback', 'backings/stop'],
 ])
-// 'trades' is a read of the wallet's own orders: it needs the session, and no request id
-const operations = new Set(['status', 'challenge', 'login', 'logout', 'trades', ...actions.keys()])
+// 'trades' and 'account' are reads of the wallet's own state: they need the session, and no request id
+const operations = new Set(['status', 'challenge', 'login', 'logout', 'trades', 'account', ...actions.keys()])
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })

@@ -13,21 +13,26 @@ from eth_account.messages import encode_defunct
 from eth_utils import to_checksum_address
 from fastapi import APIRouter, Depends, Header, Path, Request
 from fastapi.responses import JSONResponse
+from pydantic import Field
 
 from agents.api.auth import cents
 from agents.api.errors import ApiError
 from agents.api.models import (
     LABEL_PATTERN,
+    AccountLink,
+    AccountResponse,
     Action,
     Address,
     AdoptData,
     AdoptResponse,
+    Backing,
     BinanceAccountData,
     BinanceAccountResponse,
     CallActionData,
     CallActionResponse,
     DenPostData,
     DenPostResponse,
+    Label,
     LinkBinanceData,
     LinkDeriveData,
     Model,
@@ -35,6 +40,7 @@ from agents.api.models import (
     RetireResponse,
     Signature,
     TradesResponse,
+    Venue,
     VenueLink,
 )
 from agents.api.routes import BackendDep
@@ -216,6 +222,142 @@ async def trades(
     return private_response(**result.model_dump(mode="json"))
 
 
+RequestId = Annotated[UUID, Header(alias="X-Request-Id")]
+
+
+# ---------------------------------------------------------------- a wallet's own account
+
+
+class DeriveAccount(Owner):
+    wallet: Address
+    subaccount_id: int = Field(gt=0)
+    bankroll_usd: float = Field(gt=0, le=1_000_000)
+    max_bet_usd: float = Field(gt=0, le=1_000_000)
+
+
+class BinanceAccount(Owner):
+    api_key: str = Field(min_length=16, max_length=256)
+    api_secret: str = Field(min_length=16, max_length=256)
+    bankroll_usd: float = Field(gt=0, le=1_000_000)
+    max_bet_usd: float = Field(gt=0, le=1_000_000)
+
+
+class ForgetAccount(Owner):
+    venue: Venue
+
+
+class Back(Owner):
+    bot: Label
+    stake_usd: float = Field(gt=0, le=1_000_000)
+
+
+class Unback(Owner):
+    bot: Label
+
+
+def trader_of(request: Request):
+    runtime = request.app.state.runtime
+    if runtime is None:
+        raise ApiError(503, "not_ready", "Connect to the testnet backend to link an account.")
+    return runtime.trader
+
+
+def account_state(
+    trader, user: str, status: str = "ok", message: str | None = None
+) -> JSONResponse:
+    state = AccountResponse(
+        status=status,
+        message=message,
+        broker_key=trader.broker_address(),
+        accounts=[
+            AccountLink(
+                venue=row["venue"],
+                wallet=row["wallet"],
+                subaccount_id=row["subaccount_id"],
+                bankroll_usd=row["bankroll_usd"],
+                max_bet_usd=row["max_bet_usd"],
+                linked_at=datetime.fromtimestamp(row["linked_at"], UTC),
+            )
+            for row in trader.repo.accounts(user)
+        ],
+        backings=[
+            Backing(
+                bot=row["bot"],
+                stake_usd=row["stake_usd"],
+                since=datetime.fromtimestamp(row["created_at"], UTC),
+            )
+            for row in trader.repo.backings_of(user)
+        ],
+    )
+    return private_response(**state.model_dump(mode="json"))
+
+
+@router.post("/account", response_model=AccountResponse)
+async def account(req: Owner, request: Request, db: Db, origin: Origin, key: Credential):
+    """The wallet's own venue accounts and the bots it backs. A read."""
+    active(db, origin, key, req.user)
+    return account_state(trader_of(request), req.user)
+
+
+@router.post("/account/derive", response_model=AccountResponse)
+async def account_derive(
+    req: DeriveAccount, request: Request, db: Db, origin: Origin, key: Credential,
+    request_id: RequestId,
+):  # fmt: skip
+    trader = trader_of(request)
+    consume(db, origin, key, req.user, request_id, management=True)
+    status, message = await trader.link_account_derive(
+        req.user, req.wallet, req.subaccount_id, req.bankroll_usd, req.max_bet_usd
+    )
+    return account_state(trader, req.user, status, message)
+
+
+@router.post("/account/binance", response_model=AccountResponse)
+async def account_binance(
+    req: BinanceAccount, request: Request, db: Db, origin: Origin, key: Credential,
+    request_id: RequestId,
+):  # fmt: skip
+    trader = trader_of(request)
+    consume(db, origin, key, req.user, request_id, management=True)
+    status, message = await trader.link_account_binance(
+        req.user, req.api_key, req.api_secret, req.bankroll_usd, req.max_bet_usd
+    )
+    return account_state(trader, req.user, status, message)
+
+
+@router.post("/account/forget", response_model=AccountResponse)
+async def account_forget(
+    req: ForgetAccount, request: Request, db: Db, origin: Origin, key: Credential,
+    request_id: RequestId,
+):  # fmt: skip
+    trader = trader_of(request)
+    consume(db, origin, key, req.user, request_id, management=True)
+    await trader.forget_account(req.user, req.venue)
+    return account_state(trader, req.user, "ok", f"Your {req.venue} account is forgotten.")
+
+
+@router.post("/backings", response_model=AccountResponse)
+async def back(
+    req: Back, request: Request, db: Db, origin: Origin, key: Credential, request_id: RequestId
+):
+    trader = trader_of(request)
+    consume(db, origin, key, req.user, request_id, management=True)
+    trader.back(req.user, req.bot, req.stake_usd)
+    return account_state(
+        trader, req.user, "ok", f"You back {req.bot} with {req.stake_usd:g} USD on each new call."
+    )
+
+
+@router.post("/backings/stop", response_model=AccountResponse)
+async def unback(
+    req: Unback, request: Request, db: Db, origin: Origin, key: Credential, request_id: RequestId
+):
+    trader = trader_of(request)
+    consume(db, origin, key, req.user, request_id, management=True)
+    trader.unback(req.user, req.bot)
+    return account_state(trader, req.user, "ok", f"You no longer back {req.bot}.")
+
+
 def consume(
     db: Store, origin: str, key: str, owner: str, request_id: UUID, *, management: bool = False
 ) -> None:
@@ -231,9 +373,6 @@ def consume(
         if management and not row["manage_bots"]:
             raise ApiError(403, "device_scope", "Sign in again to manage bots on this device.")
         raise ApiError(409, "replayed_action", "This action has already been submitted.")
-
-
-RequestId = Annotated[UUID, Header(alias="X-Request-Id")]
 
 
 @router.post("/den")

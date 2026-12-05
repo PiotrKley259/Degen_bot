@@ -27,6 +27,7 @@ MODELS = {
     "leaderboard.get.response": models.LeaderboardResponse,
     "bets.get.response": models.BetsResponse,
     "trades.post.response": models.TradesResponse,
+    "account.post.response": models.AccountResponse,
     "venues-derive.post.request": models.LinkDeriveRequest,
     "venues-binance.post.request": models.LinkBinanceRequest,
     "venue.post.response": models.VenueLink,

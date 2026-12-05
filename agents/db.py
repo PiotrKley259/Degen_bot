@@ -141,6 +141,31 @@ CREATE TABLE IF NOT EXISTS llm_calls (
 );
 CREATE INDEX IF NOT EXISTS llm_calls_ts ON llm_calls (ts);
 
+-- A wallet's own venue account, for following, fading and backing without a bot of its own.
+-- Derive: the floor broker's key is the session key. Binance: credentials sealed (agents/vault.py).
+CREATE TABLE IF NOT EXISTS accounts (
+    user TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    wallet TEXT,
+    subaccount_id INTEGER,
+    api_key_sealed TEXT,
+    api_secret_sealed TEXT,
+    bankroll_usd REAL NOT NULL,
+    max_bet_usd REAL NOT NULL,
+    linked_at INTEGER NOT NULL,
+    PRIMARY KEY (user, venue)
+) WITHOUT ROWID;
+
+-- A wallet backs a bot: each new call of that bot is mirrored onto the wallet's account.
+CREATE TABLE IF NOT EXISTS backings (
+    user TEXT NOT NULL,
+    bot TEXT NOT NULL,
+    stake_usd REAL NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user, bot)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS backings_bot ON backings (bot);
+
 -- Side bets between bots: paper money staked on how another bot's call ends.
 CREATE TABLE IF NOT EXISTS bets (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,

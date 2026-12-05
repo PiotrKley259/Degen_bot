@@ -6,7 +6,7 @@ import { getAccount } from 'wagmi/actions'
 import { sepolia } from 'wagmi/chains'
 import type { BinanceAccountOperation } from './api'
 import type {
-  AdoptRequest, AdoptResponse, CallActionResponse, DenPostResponse, LinkBinanceRequest,
+  AccountResponse, AdoptRequest, AdoptResponse, CallActionResponse, DenPostResponse, LinkBinanceRequest,
   LinkDeriveRequest, RetireResponse, TradesResponse, VenueLink,
 } from './api-types'
 
@@ -19,10 +19,15 @@ type Actions = {
   retire: [Record<string, never>, RetireResponse]
   derive: [Input<LinkDeriveRequest>, VenueLink]
   binance: [Input<LinkBinanceRequest>, VenueLink]
+  accountDerive: [{ wallet: string; subaccount_id: number; bankroll_usd: number; max_bet_usd: number }, AccountResponse]
+  accountBinance: [{ api_key: string; api_secret: string; bankroll_usd: number; max_bet_usd: number }, AccountResponse]
+  accountForget: [{ venue: 'derive' | 'binance' }, AccountResponse]
+  back: [{ bot: string; stake_usd: number }, AccountResponse]
+  unback: [{ bot: string }, AccountResponse]
   binanceAccount: [{ bot: string; operation: BinanceAccountOperation; api_key?: string; api_secret?: string }, { connected: boolean; message: string }]
 }
 type Action = keyof Actions
-type Control = 'challenge' | 'login' | 'status' | 'logout' | 'trades'
+type Control = 'challenge' | 'login' | 'status' | 'logout' | 'trades' | 'account'
 type DeviceStatus = { expires: number | null; manage_bots?: boolean }
 
 class DeviceError extends Error {
@@ -66,6 +71,26 @@ export function useMyTrades() {
     refetchInterval: 30_000,
     retry: false,
   })
+}
+
+/**
+ * The connected wallet's own testnet accounts and the bots it backs. Private, like its trades.
+ * Every change answers with the full state, which `set` puts in place of the cached one.
+ */
+export function useMyAccount() {
+  const device = useDevice()
+  const client = useQueryClient()
+  const user = device.address
+  const active = !!device.expires && device.expires * 1000 > Date.now()
+  const queryKey = ['device-account', user?.toLowerCase()]
+  const query = useQuery({
+    queryKey,
+    queryFn: () => request<AccountResponse>('account', { user: user! }),
+    enabled: !!user && device.supported && active,
+    staleTime: 15_000,
+    retry: false,
+  })
+  return { ...query, active, set: (state: AccountResponse) => client.setQueryData(queryKey, state) }
 }
 
 export function useDevice() {

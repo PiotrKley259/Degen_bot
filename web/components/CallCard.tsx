@@ -143,7 +143,10 @@ function ActionResult({ pending, error, data }: { pending: boolean; error: unkno
           : data
             ? data.status === 'placed' && data.order
               ? `Placed: ${data.order.side} ${data.order.size} ${data.order.instrument} at ${price(data.order.price)} on ${data.order.venue}.`
-              : `Rejected: ${data.reason ?? 'no reason given'}.`
+              : <>
+                  Rejected: {data.reason ?? 'no reason given'}{' '}
+                  {data.reason?.includes('ink a') && <Link href="/performance#account" className="underline">Link a testnet account</Link>}
+                </>
             : null}
     </p>
   )

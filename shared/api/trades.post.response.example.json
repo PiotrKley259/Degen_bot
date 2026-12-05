@@ -118,6 +118,12 @@
         "won": 0,
         "lost": 0,
         "pnl_usd": 0
+      },
+      "back": {
+        "placed": 0,
+        "won": 0,
+        "lost": 0,
+        "pnl_usd": 0
       }
     }
   },

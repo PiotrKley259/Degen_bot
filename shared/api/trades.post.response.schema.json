@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TradesResponse",
-  "description": "POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades and its full-send bot's own trades), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {\"user\": address}.",
+  "description": "POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades, its full-send bot's own trades and the calls of bots it backs), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {\"user\": address}.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -81,7 +81,8 @@
           "required": [
             "follow",
             "fade",
-            "auto"
+            "auto",
+            "back"
           ],
           "properties": {
             "follow": {
@@ -91,6 +92,9 @@
               "$ref": "#/$defs/Group"
             },
             "auto": {
+              "$ref": "#/$defs/Group"
+            },
+            "back": {
               "$ref": "#/$defs/Group"
             }
           }
@@ -163,12 +167,13 @@
           ]
         },
         "action": {
-          "description": "follow and fade are the user's taps; auto is their full-send bot trading its own call.",
+          "description": "follow and fade are the user's taps; auto is their full-send bot trading its own call; back is a call of a bot they back, mirrored onto their account.",
           "type": "string",
           "enum": [
             "follow",
             "fade",
-            "auto"
+            "auto",
+            "back"
           ]
         },
         "status": {

@@ -477,6 +477,72 @@ class Repo:
         row = self.store.one("SELECT * FROM links WHERE bot = ?", (bot,))
         return dict(row) if row else None
 
+    # ------------------------------------------------------------ wallet accounts and backings
+
+    def save_account(
+        self, user: str, venue: str, linked_at: int, bankroll_usd: float, max_bet_usd: float, *,
+        wallet: str | None = None, subaccount_id: int | None = None,
+        api_key_sealed: str | None = None, api_secret_sealed: str | None = None,
+    ) -> None:  # fmt: skip
+        self.store.execute(
+            "INSERT OR REPLACE INTO accounts (user, venue, wallet, subaccount_id, api_key_sealed,"
+            " api_secret_sealed, bankroll_usd, max_bet_usd, linked_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                user.lower(), venue, wallet, subaccount_id, api_key_sealed, api_secret_sealed,
+                bankroll_usd, max_bet_usd, linked_at,
+            ),
+        )  # fmt: skip
+
+    def account(self, user: str, venue: str) -> dict[str, Any] | None:
+        row = self.store.one(
+            "SELECT * FROM accounts WHERE user = ? AND venue = ?", (user.lower(), venue)
+        )
+        return dict(row) if row else None
+
+    def accounts(self, user: str) -> list[dict[str, Any]]:
+        rows = self.store.query(
+            "SELECT * FROM accounts WHERE user = ? ORDER BY venue", (user.lower(),)
+        )
+        return [dict(row) for row in rows]
+
+    def delete_account(self, user: str, venue: str) -> None:
+        """Forget a wallet's venue account, including the stored API key and secret."""
+        self.store.execute(
+            "DELETE FROM accounts WHERE user = ? AND venue = ?", (user.lower(), venue)
+        )
+
+    def open_account_actions(self, user: str, venue: str) -> list[dict[str, Any]]:
+        """Orders still open on the wallet's own account (placed without a bot)."""
+        rows = self.store.query(
+            "SELECT * FROM actions WHERE lower(user) = ? AND venue = ? AND bot IS NULL"
+            " AND status = 'placed' AND closed_at IS NULL ORDER BY seq",
+            (user.lower(), venue),
+        )
+        return [dict(row) for row in rows]
+
+    def save_backing(self, user: str, bot: str, stake_usd: float, created_at: int) -> None:
+        self.store.execute(
+            "INSERT OR REPLACE INTO backings (user, bot, stake_usd, created_at)"
+            " VALUES (?, ?, ?, ?)",
+            (user.lower(), bot, stake_usd, created_at),
+        )
+
+    def delete_backing(self, user: str, bot: str) -> None:
+        self.store.execute("DELETE FROM backings WHERE user = ? AND bot = ?", (user.lower(), bot))
+
+    def backings_of(self, user: str) -> list[dict[str, Any]]:
+        rows = self.store.query(
+            "SELECT * FROM backings WHERE user = ? ORDER BY created_at, bot", (user.lower(),)
+        )
+        return [dict(row) for row in rows]
+
+    def backers(self, bot: str) -> list[dict[str, Any]]:
+        rows = self.store.query(
+            "SELECT * FROM backings WHERE bot = ? ORDER BY created_at, user", (bot,)
+        )
+        return [dict(row) for row in rows]
+
     # ------------------------------------------------------------ side bets
 
     def add_bet(

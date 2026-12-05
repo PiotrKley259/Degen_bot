@@ -3,6 +3,14 @@
 House bots only trade on paper. A user's own bot trades on the venue account
 its owner linked, inside the owner's limits (bankroll, max bet, and either
 ask-me-first or full-send).
+
+A wallet can also link a venue account of its own, with its own bankroll and max
+bet, and then follow or fade without adopting a bot. On Derive that account is
+traded with one shared session key, the floor broker's (bot key number
+BROKER_INDEX): the wallet registers it for trading only, as it would a bot's.
+With such an account, or a linked bot, a wallet can back a bot: every new call of
+that bot is mirrored onto the wallet's account at the stake it chose. The money
+never leaves the wallet's own venue account.
 """
 
 import logging
@@ -36,6 +44,20 @@ class Outcome:
     status: str  # placed | rejected
     reason: str | None
     order: VenueOrder | None
+
+
+BROKER_INDEX = 2**31 - 1  # the last address index of the bot mnemonic: never a bot's
+
+
+@dataclass(frozen=True)
+class Seat:
+    """A wallet's own venue account, standing where a bot would in an order."""
+
+    owner: str
+    venue: str
+    limits: dict
+    label: None = None
+    linked: bool = True
 
 
 @dataclass(frozen=True)
@@ -86,8 +108,64 @@ class Trader:
             api_secret,
         )
 
-    def venue_of(self, bot: BotRow) -> Venue | None:
+    def broker_address(self) -> str | None:
+        """The session key a wallet registers on Derive to trade without a bot."""
+        mnemonic = self.settings.bot_mnemonic.get_secret_value()
+        return bot_account(mnemonic, BROKER_INDEX).address if mnemonic else None
+
+    def _broker_derive(self, wallet: str, subaccount_id: int) -> DeriveVenue:
+        mnemonic = self.settings.bot_mnemonic.get_secret_value()
+        return DeriveVenue(
+            self._client,
+            self.settings.derive_api_url,
+            wallet,
+            subaccount_id,
+            bot_account(mnemonic, BROKER_INDEX),
+        )
+
+    @staticmethod
+    def _seat_key(user: str, venue: str) -> str:
+        return f"@{user.lower()}:{venue}"  # no bot label starts with @
+
+    def _seat_venue(self, user: str, venue_name: str) -> Venue | None:
+        """The wallet's own account on a venue, or None when it has none."""
+        key = self._seat_key(user, venue_name)
+        if key in self._venues:
+            return self._venues[key]
+        row = self.repo.account(user, venue_name)
+        if row is None or self._vault is None:
+            return None
+        if venue_name == "derive":
+            venue: Venue = self._broker_derive(row["wallet"], row["subaccount_id"])
+        else:
+            try:
+                venue = self._binance(
+                    self._vault.open(row["api_key_sealed"]),
+                    self._vault.open(row["api_secret_sealed"]),
+                )
+            except VaultError:
+                log.error("account credentials of %s cannot be opened; link again", user)
+                return None
+        self._venues[key] = venue
+        return venue
+
+    def _seat(self, user: str, venue_name: str) -> "BotRow | Seat | None":
+        """What trades for this wallet on a venue: its linked bot there, else its own
+        account there, else its bot there that is not linked yet."""
+        mine = [bot for bot in self.repo.bots(owner=user) if bot.venue == venue_name]
+        linked = next((bot for bot in mine if bot.linked), None)
+        if linked is not None:
+            return linked
+        row = self.repo.account(user, venue_name)
+        if row is not None:
+            limits = {"bankroll_usd": row["bankroll_usd"], "max_bet_usd": row["max_bet_usd"]}
+            return Seat(user, venue_name, limits)
+        return mine[0] if mine else None
+
+    def venue_of(self, bot: "BotRow | Seat") -> Venue | None:
         """The linked venue account of a bot, or None when it has none."""
+        if isinstance(bot, Seat):
+            return self._seat_venue(bot.owner, bot.venue)
         if bot.label in self._venues:
             return self._venues[bot.label]
         link = self.repo.link(bot.label)
@@ -313,6 +391,129 @@ class Trader:
         )
         return BinanceAccountResponse(connected=True, message=message)
 
+    # ------------------------------------------------------------ a wallet's own account
+
+    def _limits(self, bankroll_usd: float, max_bet_usd: float) -> None:
+        if not (bankroll_usd > 0 and max_bet_usd > 0):
+            raise ApiError(422, "invalid_request", "Bankroll and max bet must be above 0.")
+        if max_bet_usd > bankroll_usd:
+            raise ApiError(422, "invalid_request", "Max bet cannot exceed the bankroll.")
+        if self._vault is None:
+            raise ApiError(503, "not_ready", "The server has no BOT_MNEMONIC; linking is off.")
+
+    async def _save_account(
+        self, user: str, venue_name: str, venue: Venue, access: Access, bankroll_usd: float,
+        max_bet_usd: float, **fields,
+    ) -> tuple[str, str]:  # fmt: skip
+        if not access.can_trade or access.can_withdraw:
+            return "rejected", access.detail
+        self.repo.save_account(
+            user, venue_name, int(self._clock()), bankroll_usd, max_bet_usd, **fields
+        )
+        old = self._venues.pop(self._seat_key(user, venue_name), None)
+        if old is not None and old is not venue:
+            try:
+                await old.close()
+            except Exception:
+                log.exception("closing a replaced venue failed")
+        self._venues[self._seat_key(user, venue_name)] = venue
+        log.info("%s linked a %s account of their own", user, venue_name)
+        return "linked", access.detail
+
+    async def link_account_derive(
+        self, user: str, wallet: str, subaccount_id: int, bankroll_usd: float, max_bet_usd: float
+    ) -> tuple[str, str]:
+        """(status, message): linked, pending (the broker key is not registered yet) or rejected."""
+        self._limits(bankroll_usd, max_bet_usd)
+        old = self.repo.account(user, "derive")
+        moved = old and old["wallet"] and old["wallet"].lower() != wallet.lower()
+        if moved and self.repo.open_account_actions(user, "derive"):
+            raise ApiError(409, "open_orders", "Close your open orders before changing wallets.")
+        venue = self._broker_derive(wallet, subaccount_id)
+        try:
+            if not await venue.registered():
+                return (
+                    "pending",
+                    f"Derive does not list {self.broker_address()} as a session key of this "
+                    f"wallet yet. Register it with the {WANTED_SCOPE} scope, then try again.",
+                )
+            access = await venue.access()
+        except VenueError as exc:
+            return "rejected", str(exc)
+        return await self._save_account(
+            user, "derive", venue, access, bankroll_usd, max_bet_usd,
+            wallet=wallet, subaccount_id=subaccount_id,
+        )  # fmt: skip
+
+    async def link_account_binance(
+        self, user: str, api_key: str, api_secret: str, bankroll_usd: float, max_bet_usd: float
+    ) -> tuple[str, str]:
+        self._limits(bankroll_usd, max_bet_usd)
+        if min(len(api_key), len(api_secret)) < 16:
+            raise ApiError(422, "invalid_request", "Enter a Demo API key and secret.")
+        old = self.repo.account(user, "binance")
+        busy = old and self.repo.open_account_actions(user, "binance")
+        if busy and self._vault.open(old["api_key_sealed"]) != api_key:
+            raise ApiError(409, "open_orders", "Close your open orders before switching keys.")
+        venue = self._binance(api_key, api_secret)
+        try:
+            access = await venue.access()
+        except VenueError as exc:
+            return "rejected", str(exc)
+        sealed = {
+            "api_key_sealed": self._vault.seal(api_key),
+            "api_secret_sealed": self._vault.seal(api_secret),
+        }
+        return await self._save_account(
+            user, "binance", venue, access, bankroll_usd, max_bet_usd, **sealed
+        )
+
+    async def forget_account(self, user: str, venue_name: str) -> None:
+        """Forget the wallet's account on a venue. Refused while it still holds orders."""
+        if self.repo.open_account_actions(user, venue_name):
+            raise ApiError(
+                409,
+                "open_orders",
+                "This account still holds open orders. They close with their calls.",
+            )
+        self.repo.delete_account(user, venue_name)
+        venue = self._venues.pop(self._seat_key(user, venue_name), None)
+        if venue is not None:
+            try:
+                await venue.close()
+            except Exception:
+                log.exception("closing a forgotten venue failed")
+
+    # ------------------------------------------------------------ backing a bot
+
+    def back(self, user: str, label: str, stake_usd: float) -> None:
+        """From now on, mirror every new call of `label` onto the wallet's account."""
+        bot = self.repo.bot(label)
+        if bot is None or bot.status != "alive":
+            raise not_found(f"No bot named {label}.")
+        if bot.owner and bot.owner.lower() == user.lower():
+            raise ApiError(
+                409, "own_bot", f"{label} is your own bot: set it to trade on its own instead."
+            )
+        seat = self._seat(user, bot.venue)
+        if seat is None or not seat.linked:
+            raise ApiError(
+                409,
+                "not_linked",
+                f"{label} trades on {bot.venue}: link a {bot.venue} account first.",
+            )
+        max_bet = float((seat.limits or {}).get("max_bet_usd", 0))
+        if not stake_usd > 0:
+            raise ApiError(422, "invalid_request", "The stake must be above 0.")
+        if stake_usd > max_bet:
+            raise ApiError(422, "invalid_request", f"Above your max bet of {max_bet:g} USD.")
+        self.repo.save_backing(user, label, stake_usd, int(self._clock()))
+        log.info("%s backs %s with %g USD a call", user, label, stake_usd)
+
+    def unback(self, user: str, label: str) -> None:
+        """Stop mirroring. Orders already open stay until their calls end."""
+        self.repo.delete_backing(user, label)
+
     # ------------------------------------------------------------ orders
 
     async def act(self, call_id: str, action: str, user: str, amount_usd: float | None) -> Outcome:
@@ -329,13 +530,17 @@ class Trader:
             )  # fmt: skip
             return Outcome(action_id, call.id, action, user, "rejected", reason, None)
 
-        bots = self.repo.bots(owner=user)
-        if not bots:
-            return rejected("Adopt a bot and link your venue account first.")
-        bot = next((b for b in bots if b.venue == call.venue), None)
-        if bot is None:
-            return rejected(f"This call is on {call.venue}; your bot trades on {bots[0].venue}.")
-        return await self._trade(bot, call, action, amount_usd, rejected)
+        seat = self._seat(user, call.venue)
+        if seat is None:
+            bots = self.repo.bots(owner=user)
+            if bots:
+                return rejected(
+                    f"This call is on {call.venue}; your bot trades on {bots[0].venue}."
+                )
+            if self.repo.accounts(user):
+                return rejected(f"This call is on {call.venue}: link a {call.venue} account too.")
+            return rejected("Link a testnet account or adopt a bot first.")
+        return await self._trade(seat, call, action, amount_usd, rejected)
 
     async def _trade(self, bot: BotRow, call: CallRow, action: str, amount_usd, rejected):
         limits = bot.limits or {}
@@ -363,7 +568,8 @@ class Trader:
             return rejected("A spot buy cannot be faded: spot cannot be shorted.", bot)
         venue = self.venue_of(bot)
         if venue is None:
-            return rejected(f"Link your {bot.venue} account to {bot.label} again.", bot)
+            again = f" to {bot.label}" if bot.label else ""
+            return rejected(f"Link your {bot.venue} account{again} again.", bot)
         try:
             order = await venue.place_order(
                 call.instrument, call.market, side, amount * call.leverage, call.leverage
@@ -371,7 +577,7 @@ class Trader:
         except VenueError as exc:
             return rejected(str(exc), bot)
         except Exception:
-            log.exception("order for %s on call %s failed", bot.label, call.id)
+            log.exception("order for %s on call %s failed", bot.label or user, call.id)
             return rejected(f"The order could not be sent to {bot.venue}.", bot)
 
         now = int(self._clock())
@@ -386,14 +592,44 @@ class Trader:
             self.repo.count_action(call.id, action)
         log.info(
             "%s %s on call %s for %s: %s %g %s at %g",
-            action, order.venue, call.id, bot.label, order.side, order.size, order.instrument,
-            order.price,
+            action, order.venue, call.id, bot.label or user, order.side, order.size,
+            order.instrument, order.price,
         )  # fmt: skip
         return Outcome(action_id, call.id, action, user, "placed", None, order)
 
     # ------------------------------------------------------------ engine hooks
 
     async def on_call(self, bot: BotRow, call: CallRow) -> None:
+        """A new call: the owner's full-send bot trades it, then its backers mirror it."""
+        await self._full_send(bot, call)
+        await self._mirror(bot, call)
+
+    async def _mirror(self, bot: BotRow, call: CallRow) -> None:
+        """Place the call for every wallet that backs this bot, at the stake each chose."""
+        if not call.announced:
+            return
+        for backing in self.repo.backers(bot.label):
+            user, stake = backing["user"], float(backing["stake_usd"])
+            now = int(self._clock())
+
+            def rejected(reason: str, seat=None, user=user, stake=stake, now=now) -> Outcome:
+                log.info("backing of %s by %s rejected on %s: %s", bot.label, user, call.id, reason)
+                action_id = self.repo.add_action(
+                    now, call.id, "back", user, status="rejected", reason=reason,
+                    bot=seat.label if seat else None, amount_usd=stake,
+                )  # fmt: skip
+                return Outcome(action_id, call.id, "back", user, "rejected", reason, None)
+
+            try:
+                seat = self._seat(user, call.venue)
+                if seat is None:
+                    rejected(f"No {call.venue} account is linked any more.")
+                else:
+                    await self._trade(seat, call, "back", stake, rejected)
+            except Exception:
+                log.exception("mirroring call %s for %s failed", call.id, user)
+
+    async def _full_send(self, bot: BotRow, call: CallRow) -> None:
         """Full-send: the owner's bot trades its own call at once, without a tap."""
         if not bot.owner or not bot.linked or (bot.limits or {}).get("mode") != "full_send":
             return
@@ -418,7 +654,10 @@ class Trader:
         """Close one real order. A failure is recorded and not retried: the user sees
         it and can close by hand."""
         bot = self.repo.bot(action["bot"]) if action["bot"] else None
-        venue = self.venue_of(bot) if bot else None
+        if action["bot"]:
+            venue = self.venue_of(bot) if bot else None
+        else:  # placed on the wallet's own account
+            venue = self._seat_venue(action["user"], action["venue"])
         now = int(self._clock())
         if venue is None:
             self.repo.close_action(action["seq"], now, error="The venue link is gone.")
@@ -460,4 +699,6 @@ class Trader:
             except Exception:
                 log.exception("closing the venue of %s failed", bot.label)
         self.repo.delete_link(bot.label)
+        # nobody can back a bot that makes no more calls
+        self.repo.store.execute("DELETE FROM backings WHERE bot = ?", (bot.label,))
         return closed, failed

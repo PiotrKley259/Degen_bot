@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AccountResponse",
+  "description": "The signed-in wallet's own venue accounts and the bots it backs. Returned by every /device/account and /device/backings request, read with the device session of that wallet. With an account of its own a wallet follows and fades without adopting a bot, and can back a bot: each new call of that bot is then placed on the wallet's account at the stake it chose.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "message",
+    "broker_key",
+    "accounts",
+    "backings"
+  ],
+  "properties": {
+    "status": {
+      "description": "ok for a read or a change that went through. For a link request: linked, pending (Derive does not list the broker key for this wallet yet) or rejected (the venue refused, see message).",
+      "type": "string",
+      "enum": [
+        "ok",
+        "linked",
+        "pending",
+        "rejected"
+      ]
+    },
+    "message": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "broker_key": {
+      "description": "The address a wallet registers on Derive as a trade-only session key to link an account of its own. Null when the server holds no keys.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Address"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "venue",
+          "wallet",
+          "subaccount_id",
+          "bankroll_usd",
+          "max_bet_usd",
+          "linked_at"
+        ],
+        "properties": {
+          "venue": {
+            "$ref": "common.schema.json#/$defs/Venue"
+          },
+          "wallet": {
+            "description": "Derive only.",
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subaccount_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bankroll_usd": {
+            "description": "The most the wallet may have at stake at once.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "max_bet_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "linked_at": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          }
+        }
+      }
+    },
+    "backings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bot",
+          "stake_usd",
+          "since"
+        ],
+        "properties": {
+          "bot": {
+            "$ref": "common.schema.json#/$defs/Label"
+          },
+          "stake_usd": {
+            "description": "Placed on each new call of the bot, before leverage.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "since": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          }
+        }
+      }
+    }
+  }
+}

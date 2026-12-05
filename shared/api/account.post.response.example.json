@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "message": null,
+  "broker_key": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "accounts": [
+    {
+      "venue": "binance",
+      "wallet": null,
+      "subaccount_id": null,
+      "bankroll_usd": 100,
+      "max_bet_usd": 10,
+      "linked_at": "2026-12-05T12:00:00Z"
+    }
+  ],
+  "backings": [
+    {
+      "bot": "dave",
+      "stake_usd": 5,
+      "since": "2026-12-05T12:05:00Z"
+    }
+  ]
+}

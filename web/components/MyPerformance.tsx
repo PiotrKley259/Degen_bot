@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
 import { BotCard } from '@/components/BotCard'
+import { MyAccount } from '@/components/MyAccount'
 import { PnlCurve } from '@/components/PnlCurve'
 import { Card, Empty, ErrorBox, Loading, Pill } from '@/components/States'
 import type { Trade, TradesResponse } from '@/lib/api-types'
@@ -13,7 +14,8 @@ import { useDevice, useMyTrades } from '@/lib/device'
 import { gainClass, pct, price, signedUsd, timeAgo, usd } from '@/lib/format'
 import { errorText, useDegens } from '@/lib/hooks'
 
-const ACTION: Record<Trade['action'], string> = { follow: 'Follow', fade: 'Fade', auto: 'Own bot' }
+const ACTION: Record<Trade['action'], string> = { follow: 'Follow', fade: 'Fade', auto: 'Own bot', back: 'Backed bot' }
+const KINDS = ['follow', 'fade', 'auto', 'back'] as const
 const STATUS: Record<Trade['status'], string> = { open: 'open', closed: 'closed', close_failed: 'close failed', rejected: 'refused' }
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -29,7 +31,7 @@ export function MyPerformance() {
     <div className="space-y-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">My performance</h1>
-        <p className="max-w-2xl text-muted">Every testnet trade placed for your wallet: the calls you followed or faded, and what your own degen traded for you. Only you can see this page.</p>
+        <p className="max-w-2xl text-muted">Every testnet trade placed for your wallet: the calls you followed or faded, the bots you back, and what your own degen traded for you. Only you can see this page.</p>
       </header>
       {address ? (
         <Mine key={address} address={address} />
@@ -66,6 +68,7 @@ function Mine({ address }: { address: string }) {
     )
   return (
     <>
+      <MyAccount />
       {trades.isPending ? <Loading what="your trades" /> : trades.isError ? <ErrorBox error={trades.error} what="your trades" /> : <Performance data={trades.data} />}
       <MyDegens address={address} />
     </>
@@ -78,7 +81,7 @@ export function Performance({ data }: { data: TradesResponse }) {
   if (data.trades.length === 0)
     return (
       <Empty>
-        No trades yet. Follow or fade a proposal on the <Link href="/#proposals" className="underline">floor</Link>, or let your own degen trade for you.
+        No trades yet. Link a testnet account above, then follow or fade a proposal on the <Link href="/#proposals" className="underline">floor</Link>, back a bot, or let your own degen trade for you.
       </Empty>
     )
   const held = data.trades.filter((t) => t.status === 'open')
@@ -91,7 +94,7 @@ export function Performance({ data }: { data: TradesResponse }) {
       <section aria-label="Overall" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Overall result" value={signedUsd(total)} tone={gainClass(total)} note={`${signedUsd(s.realized_pnl_usd)} closed, ${signedUsd(s.unrealized_pnl_usd)} still open`} />
         <Tile label="Win rate" value={s.win_rate_pct === null ? '--' : `${s.win_rate_pct.toFixed(0)}%`} note={s.closed ? `${s.won} won, ${s.lost} lost of ${s.closed} closed` : 'No trade has closed yet'} />
-        <Tile label="Trades placed" value={String(s.placed)} note={(['follow', 'fade', 'auto'] as const).map((a) => `${s.by_action[a].placed} ${ACTION[a].toLowerCase()}`).join(', ')} />
+        <Tile label="Trades placed" value={String(s.placed)} note={KINDS.map((a) => `${s.by_action[a].placed} ${ACTION[a].toLowerCase()}`).join(', ')} />
         <Tile label="Open positions" value={String(s.open)} note={`${usd(s.at_stake_usd)} at stake`} />
       </section>
 
@@ -131,7 +134,7 @@ export function Performance({ data }: { data: TradesResponse }) {
               </tr>
             </thead>
             <tbody>
-              {(['follow', 'fade', 'auto'] as const).map((a) => {
+              {KINDS.map((a) => {
                 const g = s.by_action[a]
                 return (
                   <tr key={a} className="border-b border-line last:border-0">

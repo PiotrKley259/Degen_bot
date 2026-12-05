@@ -22,6 +22,15 @@ describe('Derive testnet registration', () => {
       typedData.message.data,
     )).toEqual([bot, BigInt(params.expiry_sec), [5n], [23n]])
   })
+  it('authorizes all discovered subaccounts in one signature', () => {
+    const { typedData, params } = registration(owner, bot, [23, 42, 23], 1800000000000, 1n)
+    expect(params.subaccount_ids).toEqual([23, 42])
+    expect(decodeAbiParameters(
+      [{ type: 'address' }, { type: 'uint256' }, { type: 'uint256[]' }, { type: 'uint256[]' }],
+      typedData.message.data,
+    )[3]).toEqual([23n, 42n])
+    expect(() => registration(owner, bot, [], Date.now(), 1n)).toThrow()
+  })
   it.each([0, -1, 1.5, NaN, Number.MAX_SAFE_INTEGER + 1])('refuses an invalid subaccount %s', id => {
     expect(() => registration(owner, bot, id, Date.now(), 1n)).toThrow()
   })

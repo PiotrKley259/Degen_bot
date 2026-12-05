@@ -21,6 +21,7 @@ class VenueOrder:
     notional_usd: float
     leverage: float
     placed_at: int  # Unix seconds
+    subaccount_id: int | None = None
 
 
 @dataclass(frozen=True)

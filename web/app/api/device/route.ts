@@ -6,7 +6,8 @@ const actions = new Map([
   ['binance', 'venues/binance'], ['binanceAccount', 'venues/binance/account'],
   ['follow', 'follow'], ['fade', 'fade'], ['retire', 'retire'],
 ])
-const operations = new Set(['status', 'challenge', 'login', 'logout', ...actions.keys()])
+// 'trades' is a read of the wallet's own orders: it needs the session, and no request id
+const operations = new Set(['status', 'challenge', 'login', 'logout', 'trades', ...actions.keys()])
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })

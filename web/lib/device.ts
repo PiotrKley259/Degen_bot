@@ -7,7 +7,7 @@ import { sepolia } from 'wagmi/chains'
 import type { BinanceAccountOperation } from './api'
 import type {
   AdoptRequest, AdoptResponse, CallActionResponse, DenPostResponse, LinkBinanceRequest,
-  LinkDeriveRequest, RetireResponse, VenueLink,
+  LinkDeriveRequest, RetireResponse, TradesResponse, VenueLink,
 } from './api-types'
 
 type Input<T> = Omit<T, 'user' | 'auth'>
@@ -22,7 +22,7 @@ type Actions = {
   binanceAccount: [{ bot: string; operation: BinanceAccountOperation; api_key?: string; api_secret?: string }, { connected: boolean; message: string }]
 }
 type Action = keyof Actions
-type Control = 'challenge' | 'login' | 'status' | 'logout'
+type Control = 'challenge' | 'login' | 'status' | 'logout' | 'trades'
 type DeviceStatus = { expires: number | null; manage_bots?: boolean }
 
 class DeviceError extends Error {
@@ -40,6 +40,32 @@ async function request<T>(op: Action | Control, body: { user: string }, target?:
   const data = await response.json()
   if (!response.ok) throw new DeviceError(response.status, data.error ?? 'Device request failed.')
   return data as T
+}
+
+/**
+ * The connected wallet's own trades and performance. Private: the backend answers only to this
+ * wallet's device session, so nothing is asked before the device is remembered.
+ */
+export function useMyTrades() {
+  const device = useDevice()
+  const client = useQueryClient()
+  const user = device.address
+  const active = !!device.expires && device.expires * 1000 > Date.now()
+  return useQuery({
+    queryKey: ['device-trades', user?.toLowerCase()],
+    queryFn: async () => {
+      try {
+        return await request<TradesResponse>('trades', { user: user! })
+      } catch (error) {
+        // the session ended on the backend: show the sign-in again
+        if (error instanceof DeviceError && error.status === 401) client.setQueryData(['device-session', user?.toLowerCase()], { expires: null })
+        throw error
+      }
+    },
+    enabled: !!user && device.supported && active,
+    refetchInterval: 30_000,
+    retry: false,
+  })
 }
 
 export function useDevice() {

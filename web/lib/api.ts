@@ -17,8 +17,7 @@ import type {
   OptionsResponse,
   RetireRequest,
   RetireResponse,
-  VenueLink,
-} from './api-types'
+  VenueLink, BetsResponse } from './api-types'
 
 /** A failed backend call, with the code from the shared error body when there is one. */
 export class ApiFailure extends Error {
@@ -81,6 +80,8 @@ export const api = {
   calls: (q: { bot?: string; status?: string; limit?: number; cursor?: string } = {}) => request<CallsResponse>('GET', '/calls', { query: q }),
   den: (q: { bot?: string; call_id?: string; limit?: number; cursor?: string } = {}) => request<DenResponse>('GET', '/den', { query: q }),
   leaderboard: () => request<LeaderboardResponse>('GET', '/leaderboard'),
+  /** Side bets between bots, newest first. `bot`: the bets it placed and the bets on its calls. */
+  bets: (q: { bot?: string; call_id?: string; limit?: number } = {}) => request<BetsResponse>('GET', '/bets', { query: q }),
   options: () => request<OptionsResponse>('GET', '/options'),
   adopt: (body: AdoptRequest) => request<AdoptResponse>('POST', '/bots', { body }),
   retire: (label: string, body: RetireRequest) => request<RetireResponse>('POST', `/bots/${encodeURIComponent(label)}/retire`, { body }),

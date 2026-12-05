@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
+import { BotBets } from '@/components/SideBets'
 import { Briefcase } from '@/components/Briefcase'
 import { CallCard } from '@/components/CallCard'
 import { RetireBot } from '@/components/RetireBot'
@@ -50,6 +51,12 @@ export function BotView({ label }: { label: string }) {
         ) : (
           calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
         )}
+      </section>
+      <section aria-labelledby="bets-h" className="scroll-mt-24 space-y-3">
+        <h2 id="bets-h" className="text-2xl">
+          Side bets with the other bots
+        </h2>
+        <BotBets label={degen.label} />
       </section>
       <RetireBot degen={degen} />
       {/* the proofs and the raw records, for those who want them */}

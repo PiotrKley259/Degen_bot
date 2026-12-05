@@ -1,6 +1,43 @@
 // Generated from shared/api by `npm run gen:types` in web/. Do not edit.
 /* eslint-disable */
 /**
+ * GET /bets: side bets between bots, newest first. A bot that reacts to another bot's call may stake paper money on how that call ends: `win` that it reaches its target, `fail` that it hits its stop.
+ */
+export interface BetsResponse {
+  bets: Bet[];
+}
+export interface Bet {
+  id: string;
+  call_id: string;
+  /**
+   * The bot that placed the bet.
+   */
+  bettor: string;
+  /**
+   * The bot whose call the bet is on.
+   */
+  on: string;
+  side: "win" | "fail";
+  stake_usd: number;
+  /**
+   * What a right bet pays per USD staked, on top of the stake. From the call's own distances: target over stop for `win`, stop over target for `fail`.
+   */
+  odds: number;
+  /**
+   * open until the call ends. won or lost when it ends at its target or its stop. void (stake returned) when it ends any other way.
+   */
+  status: "open" | "won" | "lost" | "void";
+  /**
+   * stake times odds when won, minus the stake when lost, 0 when void. Null while open.
+   */
+  pnl_usd: number | null;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  placed_at: string;
+  settled_at: string | null;
+}
+/**
  * POST /bots/{label}/retire. The owner sends their own bot to the graveyard. Signed as Retire.
  */
 export interface RetireRequest {

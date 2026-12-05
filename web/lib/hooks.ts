@@ -26,6 +26,9 @@ export const useOptions = () =>
     retry: 1,
     refetchInterval: (q) => (q.state.data?.venues.some((v) => v.assets.length === 0) ? 20_000 : false),
   })
+/** Side bets between bots. Without a filter: the latest ones, shared by every card on the page. */
+export const useBets = (q: Parameters<typeof api.bets>[0] = {}) =>
+  useQuery({ queryKey: ['api', 'bets', q], queryFn: () => api.bets({ limit: 200, ...q }), refetchInterval: REFRESH, retry: 1 })
 export const useLeaderboard = () => useQuery({ queryKey: ['api', 'leaderboard'], queryFn: () => api.leaderboard(), refetchInterval: REFRESH })
 export const useCalls = (q: Parameters<typeof api.calls>[0] = {}) =>
   useQuery({ queryKey: ['api', 'calls', q], queryFn: () => api.calls(q), refetchInterval: REFRESH })

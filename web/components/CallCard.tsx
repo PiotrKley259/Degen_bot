@@ -10,6 +10,7 @@ import { gainClass, pct, price, signedUsd, timeAgo, usd } from '@/lib/format'
 import { errorText, useSigner } from '@/lib/hooks'
 import { callActionMessage } from '@/lib/signing'
 import { MiniChart } from './MiniChart'
+import { CallBets } from './SideBets'
 import { Pill } from './States'
 
 const STATUS: Record<Call['status'], string> = { open: 'open', target_hit: 'target hit', stopped: 'stopped out', closed: 'closed' }
@@ -45,6 +46,7 @@ export function CallCard({ call, botName }: { call: Call; botName?: string }) {
           </span>
         </p>
       )}
+      <CallBets callId={call.id} />
       <details className="rounded-md border border-line bg-panel-2 px-3 py-2 text-sm">
         <summary className="cursor-pointer select-none text-muted">Receipts: chart, source and research</summary>
         <div className="mt-2 space-y-2">

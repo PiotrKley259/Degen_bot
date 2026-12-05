@@ -18,6 +18,8 @@ Testnets only. No real funds.
 | `web/`    | Web app (Next.js)                                  | Person B |
 
 `CLAUDE.md` holds the project rules, the contracts and the commands.
+`docs/README.md` explains the project: the idea, how it works, data and money
+flow, costs, scaling and how to change a part.
 
 ## Quick start: backend with fake data
 

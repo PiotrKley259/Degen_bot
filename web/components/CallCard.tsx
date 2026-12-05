@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useId, useState } from 'react'
-import { deviceRequest, useDevice } from '@/lib/device'
+import { useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
 import type { Call, CallActionResponse } from '@/lib/api-types'
 import { gainClass, pct, price, signedUsd, timeAgo, usd } from '@/lib/format'
@@ -95,9 +95,7 @@ export function CallActions({ call }: { call: Call }) {
     mutationFn: async (action: 'follow' | 'fade') => {
       const amountUsd = amount.trim() === '' ? undefined : Number(amount)
       if (amountUsd !== undefined && !(amountUsd > 0)) throw new Error('Enter an amount above 0, or leave it empty.')
-      if (signer.address && await device.active()) {
-        return deviceRequest<CallActionResponse>(action, { user: signer.address, amount_usd: amountUsd }, call.id)
-      }
+      if (device.supported) return device.run(action, { amount_usd: amountUsd }, call.id)
       const { user, auth } = await signer.sign('CallAction', (issuedAt) => callActionMessage({ callId: call.id, action, amountUsd, issuedAt }))
       const body = { user, auth, ...(amountUsd === undefined ? {} : { amount_usd: amountUsd }) }
       return action === 'follow' ? api.follow(call.id, body) : api.fade(call.id, body)

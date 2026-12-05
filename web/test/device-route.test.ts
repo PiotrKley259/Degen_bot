@@ -30,12 +30,29 @@ it('keeps challenge and session tokens out of JavaScript and isolates wallets', 
   expect(upstream).toHaveBeenCalledTimes(2)
 })
 
-it('blocks cross-origin writes and routes outside the session scope', async () => {
+it('blocks cross-origin writes and unknown routes', async () => {
   const upstream = vi.fn()
   vi.stubGlobal('fetch', upstream)
   expect((await post('den', { origin: 'https://other.example' })).status).toBe(403)
   expect((await post('venues')).status).toBe(404)
-  expect((await post('adopt')).status).toBe(404)
+  expect((await post('adopt')).status).toBe(401)
   expect((await post('den')).status).toBe(401)
   expect(upstream).not.toHaveBeenCalled()
+})
+
+it('forwards only the allowed management paths with the session and action ID', async () => {
+  const upstream = vi.fn().mockImplementation(() => Promise.resolve(Response.json({})))
+  vi.stubGlobal('fetch', upstream)
+  for (const [op, path] of [
+    ['adopt', 'bots'], ['retire&bot=chad', 'bots/chad/retire'], ['derive', 'venues/derive'],
+    ['binance', 'venues/binance'], ['binanceAccount', 'venues/binance/account'],
+  ]) {
+    const id = crypto.randomUUID()
+    expect((await post(op!, { cookie: prefix + '-device=' + token, 'x-request-id': id })).status).toBe(200)
+    const [url, init] = upstream.mock.calls.at(-1)!
+    expect(url).toMatch(new RegExp('/device/' + path + '$'))
+    expect(init.headers.get('Authorization')).toBe('Bearer ' + token)
+    expect(init.headers.get('X-Request-Id')).toBe(id)
+  }
+  expect((await post('retire&bot=../admin', { cookie: prefix + '-device=' + token })).status).toBe(400)
 })

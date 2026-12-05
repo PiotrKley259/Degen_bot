@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, useSignMessage, useSignTypedData, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
 import { getAddress, isAddress, type Address } from 'viem'
+import { useDevice } from '@/lib/device'
 import { api, type BinanceAccountOperation } from '@/lib/api'
 import type { Bot, VenueLink } from '@/lib/api-types'
 import { DeriveSession, keyDays, registration } from '@/lib/derive-session'
@@ -58,6 +59,7 @@ function Feedback({ data, error }: { data?: VenueLink; error: unknown }) {
 
 function BinanceForm({ bot, onLinked }: FormProps) {
   const signer = useSigner()
+  const device = useDevice()
   const [key, setKey] = useState('')
   const [secret, setSecret] = useState('')
   const [remember, setRemember] = useState(false)
@@ -68,16 +70,17 @@ function BinanceForm({ bot, onLinked }: FormProps) {
       const isNew = operation === 'connect' || operation === 'connect and remember'
       const apiKey = isNew ? key.trim() : ''
       if (operation === 'connect') {
-        const { user, auth } = await signer.sign('LinkBinance', issuedAt => linkBinanceMessage({ bot: bot.label, apiKey, issuedAt }))
-        const result = await api.linkBinance({ user, auth, bot: bot.label, api_key: apiKey, api_secret: secret.trim() })
+        const input = { bot: bot.label, api_key: apiKey, api_secret: secret.trim() }
+        const result = device.supported ? await device.run('binance', input)
+          : await api.linkBinance({ ...input, ...await signer.sign('LinkBinance', issuedAt => linkBinanceMessage({ bot: bot.label, apiKey, issuedAt })) })
         return { connected: result.status === 'linked', message: result.message }
       }
+      const input = { bot: bot.label, operation, ...(isNew ? { api_key: apiKey, api_secret: secret.trim() } : {}) }
+      if (device.supported) return device.run('binanceAccount', input)
       const { user, auth } = await signer.sign('BinanceAccount', issuedAt => ({
         bot: bot.label, operation, apiKey, issuedAt: BigInt(issuedAt),
       }))
-      return api.binanceAccount({ user, auth, bot: bot.label, operation,
-        ...(isNew ? { api_key: apiKey, api_secret: secret.trim() } : {}),
-      })
+      return api.binanceAccount({ ...input, user, auth })
     },
     onSuccess: (result, operation) => {
       if (result.connected && ['connect', 'connect and remember', 'use remembered account'].includes(operation)) {
@@ -98,7 +101,7 @@ function BinanceForm({ bot, onLinked }: FormProps) {
       <label className="block">Demo API key<input className={inputClass} value={key} onChange={e => setKey(e.target.value)} autoComplete="off" spellCheck={false} required /></label>
       <label className="block">Demo API secret<input className={inputClass} type="password" value={secret} onChange={e => setSecret(e.target.value)} autoComplete="off" required /></label>
       <label className="block"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> Remember this account for my other Binance bots</label>
-      <button className="btn btn-primary" disabled={!key.trim() || !secret.trim()}>Sign and connect</button>
+      <button className="btn btn-primary" disabled={!key.trim() || !secret.trim()}>Connect Binance Demo</button>
     </form>}
     <button className="underline text-sm" onClick={() => action.mutate('forget remembered account')}>Forget remembered account</button>
     <p role="status" className="text-sm">{action.isPending ? 'Waiting for wallet or Binance…' : action.error ? errorText(action.error) : action.data?.message}</p>
@@ -107,6 +110,7 @@ function BinanceForm({ bot, onLinked }: FormProps) {
 
 function DeriveForm({ bot, owner, onLinked }: FormProps) {
   const signer = useSigner()
+  const device = useDevice()
   const { chainId } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const { signMessageAsync } = useSignMessage()
@@ -158,8 +162,10 @@ function DeriveForm({ bot, owner, onLinked }: FormProps) {
         setRegistered(true)
       }
       if (!active.current) throw new Error('Reconnect the owner wallet to verify the link.')
+      const input = { bot: bot.label, wallet: account, subaccount_id: id }
+      if (device.supported) return device.run('derive', input)
       const { user, auth } = await signer.sign('LinkDerive', issuedAt => linkDeriveMessage({ bot: bot.label, wallet: account, subaccountId: id, issuedAt }))
-      return api.linkDerive({ user, auth, bot: bot.label, wallet: account, subaccount_id: id })
+      return api.linkDerive({ ...input, user, auth })
     },
     onSuccess: result => { if (result.status === 'linked') onLinked() },
   })

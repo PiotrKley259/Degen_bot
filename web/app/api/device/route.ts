@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { API_URL } from '@/lib/config'
 
-const operations = new Set(['status', 'challenge', 'login', 'logout', 'den', 'follow', 'fade'])
+const actions = new Map([
+  ['den', 'den'], ['adopt', 'bots'], ['derive', 'venues/derive'],
+  ['binance', 'venues/binance'], ['binanceAccount', 'venues/binance/account'],
+  ['follow', 'follow'], ['fade', 'fade'], ['retire', 'retire'],
+])
+const operations = new Set(['status', 'challenge', 'login', 'logout', ...actions.keys()])
 
 function reply(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -41,13 +46,21 @@ export async function POST(request: NextRequest) {
     headers.set('Authorization', 'Bearer ' + token)
   }
 
-  let path = op
+  const previous = request.cookies.get(sessionName)?.value
+  if (op === 'login' && previous) headers.set('X-Previous-Device', previous)
+
+  let path = actions.get(op) ?? op
   if (op === 'follow' || op === 'fade') {
     const call = params.get('call') ?? ''
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(call)) return reply({ error: 'Invalid call.' }, 400)
     path = 'calls/' + call + '/' + op
   }
-  if (op === 'den' || op === 'follow' || op === 'fade') {
+  if (op === 'retire') {
+    const label = params.get('bot') ?? ''
+    if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/.test(label)) return reply({ error: 'Invalid bot.' }, 400)
+    path = 'bots/' + label + '/retire'
+  }
+  if (actions.has(op)) {
     headers.set('X-Request-Id', request.headers.get('x-request-id') ?? '')
   }
 
@@ -69,7 +82,7 @@ export async function POST(request: NextRequest) {
       return reply({ error: 'Invalid backend credential.' }, 502)
     }
     const pending = op === 'challenge'
-    const response = reply(pending ? { message: data.message } : { expires: data.expires })
+    const response = reply(pending ? { message: data.message } : { expires: data.expires, manage_bots: data.manage_bots === true })
     response.cookies.set(pending ? challengeName : sessionName, data.token, {
       ...cookie, maxAge: pending ? 300 : Math.max(0, data.expires - Math.floor(Date.now() / 1000)),
     })

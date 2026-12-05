@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { BackendNote } from '@/components/BackendNote'
 import { CallCard } from '@/components/CallCard'
-import { DenFeed } from '@/components/DenFeed'
 import { Ashtray, Bottle, Computer, Desk, DeskScene, Phone } from '@/components/desk/Desk'
 import { PizzaNote, Sticky, Whiteboard } from '@/components/desk/Whiteboard'
 import { Empty, ErrorBox, Loading } from '@/components/States'
@@ -89,9 +88,7 @@ export default function Home() {
                 calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
               )}
             </Computer>
-            <Phone>
-              <DenFeed degens={all} limit={20} look="phone" />
-            </Phone>
+            <Phone degens={all} />
             <div className="bottle">
               <Bottle pick={wild} />
             </div>

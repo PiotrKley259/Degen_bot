@@ -508,3 +508,20 @@ async def test_derive_routes_using_live_instrument_and_account_universes(derive,
     derive_api.keys = [derive_api.key(["trade:orderbook:perp", "withdraw"], subaccounts=[10])]
     with pytest.raises(VenueError, match="permissions have changed"):
         await derive.select_subaccount("ETH-PERP", {"risk_universe_id": 1})
+
+
+async def test_derive_order_records_the_selected_subaccount(derive, derive_api, monkeypatch):
+    derive_api.keys = [derive_api.key(["trade:orderbook:perp"], subaccounts=[9, 10])]
+    derive_api.accounts = {9: 4, 10: 1}
+    selected_sdk = Sdk()
+    monkeypatch.setattr(
+        derive,
+        "for_subaccount",
+        lambda account: DeriveVenue(
+            derive._client, derive._api, derive.wallet, account, derive._signer, sdk=selected_sdk
+        ),
+    )
+    order = await derive.place_order("ETH-PERP", "perp", "short", 200.0, 3)
+    assert order.subaccount_id == 10
+    assert selected_sdk.orders[0]["instrument_name"] == "ETH-PERP"
+    assert selected_sdk.disconnected

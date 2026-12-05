@@ -121,10 +121,10 @@ export function CallActions({ call }: { call: Call }) {
           />
         </div>
         <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('follow')} className="btn btn-sm btn-primary">
-          Follow ({call.follows})
+          Follow
         </button>
         <button type="button" disabled={!signer.address || act.isPending} onClick={() => act.mutate('fade')} className="btn btn-sm btn-ghost">
-          Fade ({call.fades})
+          Fade
         </button>
         {!signer.address && <span className="text-xs text-muted">Connect a wallet to follow or fade.</span>}
       </div>

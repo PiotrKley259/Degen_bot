@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react'
 import { Avatar } from '@/components/Avatar'
 import { CallActions } from '@/components/CallCard'
 import { Logo } from '@/components/Logo'
+import { CallBets } from '@/components/SideBets'
 import { SketchChart, SketchOdds } from '@/components/SketchChart'
 import { Pill } from '@/components/States'
 import { VerifyBadge } from '@/components/VerifyBadge'
@@ -137,6 +138,9 @@ function Memo({ call, degen, names }: { call: Call; degen: Degen | undefined; na
         <p>“{call.sentence}”</p>
         <footer className="mt-1 text-right text-2xl font-bold">{name}</footer>
       </blockquote>
+
+      {/* right under the story: which bots have money on it winning or failing */}
+      <CallBets callId={call.id} sheet />
 
       <section aria-label="Chart and levels" className="grid items-end gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SketchChart candles={r.chart.candles} entry={call.entry} target={call.target} stop={call.stop} seed={call.id} label={`${call.asset} ${r.chart.interval} closes drawn by hand, with entry, target and stop`} />

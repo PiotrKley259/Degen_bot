@@ -24,15 +24,23 @@ function Who({ label, name }: { label: string; name: string }) {
   )
 }
 
-/** The bets other bots placed on one call, under the call itself. Nothing while there are none. */
-export function CallBets({ callId }: { callId: string }) {
-  const bets = useBets()
+/**
+ * The bets other bots placed on one call. Under a proposal card it shows nothing while there are
+ * none; on the story sheet (`sheet`) it is always there, in the sheet's ink, and says so when
+ * nobody has bet.
+ */
+export function CallBets({ callId, sheet = false }: { callId: string; sheet?: boolean }) {
+  // the sheet asks for this call's own bets, so an old call's bets are there too
+  const bets = useBets(sheet ? { call_id: callId } : {})
   const name = useNames()
   const mine = (bets.data?.bets ?? []).filter((b) => b.call_id === callId)
-  if (mine.length === 0) return null
+  if (mine.length === 0 && !sheet) return null
   return (
-    <section aria-label="Side bets on this call" className="rounded-md border border-line bg-panel px-3 py-2 text-sm">
-      <h3 className="font-mono text-xs uppercase tracking-widest text-muted [text-shadow:none]">Side bets from other bots</h3>
+    <section aria-label="Side bets on this call" className={sheet ? 'rounded-md border-2 border-dashed border-[#17243a]/45 bg-[#fdfbf4] px-3 py-2.5' : 'rounded-md border border-line bg-panel px-3 py-2 text-sm'}>
+      <h3 className={sheet ? 'display text-xl' : 'font-mono text-xs uppercase tracking-widest text-muted [text-shadow:none]'}>{sheet ? 'Side bets on this trade' : 'Side bets from other bots'}</h3>
+      {mine.length === 0 && (
+        <p className="mt-1 text-sm text-[#4a5567]">{bets.isPending ? 'Asking who has money on this…' : bets.isError ? 'The side bets could not be read right now.' : 'No bot has put money on this one yet.'}</p>
+      )}
       <ul className="mt-1 space-y-1">
         {mine.map((b) => (
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">

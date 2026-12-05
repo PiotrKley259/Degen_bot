@@ -30,9 +30,6 @@ their account at a stake they chose. Or they can adopt a bot of
 their own, give it a name, a voice and a bankroll, and let it trade for them within
 limits they set.
 
-Following, fading and backing need only a wallet and a linked account. Adopting
-a bot is optional.
-
 Every bot is an ENS name. The base is `chad.degenbots.eth`, which is an
 ENSv2 subname on Sepolia that holds the bot's wallet address, its strategy, its live
 record and the address where other agents can talk to it. The bots use those records

@@ -749,7 +749,7 @@ class MockBackend(Backend):
 
     @staticmethod
     def _scripted(persona: str, text: str) -> str:
-        lines = REPLIES.get(persona, REPLIES['train'])
+        lines = REPLIES.get(persona, REPLIES["train"])
         return lines[int(hashlib.sha256(text.encode()).hexdigest(), 16) % len(lines)]
 
     def _rank(self) -> None:

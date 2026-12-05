@@ -9,9 +9,7 @@ class Waterfall(Persona):
     label = "waterfall"
     venue = "derive"
     summary = "Shorts the biggest liquid loser of the day."
-    voice = (
-        "A dry, self-mocking trader who shorts falling prices and knows a bounce can hurt."
-    )
+    voice = "A dry, self-mocking trader who shorts falling prices and knows a bounce can hurt."
     idle_mood = "calm"
     defaults = {
         "min_drop_pct": 3.0,

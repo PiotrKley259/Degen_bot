@@ -560,6 +560,97 @@ export interface OptionsResponse {
   };
 }
 /**
+ * POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades and its full-send bot's own trades), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {"user": address}.
+ */
+export interface TradesResponse {
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  as_of: string;
+  trades: Trade[];
+  summary: {
+    placed: number;
+    open: number;
+    closed: number;
+    won: number;
+    lost: number;
+    /**
+     * won over closed trades with a known result. Null before the first one.
+     */
+    win_rate_pct: number | null;
+    at_stake_usd: number;
+    realized_pnl_usd: number;
+    unrealized_pnl_usd: number;
+    by_action: {
+      follow: Group;
+      fade: Group;
+      auto: Group;
+    };
+  };
+  /**
+   * Realized profit and loss summed over time: one point after each closed trade, oldest first.
+   */
+  curve: {
+    /**
+     * RFC 3339 date-time in UTC.
+     */
+    at: string;
+    pnl_usd: number;
+  }[];
+}
+export interface Trade {
+  id: string;
+  call_id: string;
+  /**
+   * The user's bot that placed the order. Null when the user had no bot for it.
+   */
+  bot: string | null;
+  /**
+   * follow and fade are the user's taps; auto is their full-send bot trading its own call.
+   */
+  action: "follow" | "fade" | "auto";
+  /**
+   * open: the order is held. closed: it was closed at exit_price. close_failed: the venue refused the close, see reason; the user closes it by hand. rejected: no order was placed, see reason.
+   */
+  status: "open" | "closed" | "close_failed" | "rejected";
+  reason: string | null;
+  venue: ("derive" | "binance") | null;
+  instrument: string | null;
+  side: ("long" | "short") | null;
+  leverage: number | null;
+  /**
+   * The stake: what the user put on the trade, before leverage.
+   */
+  amount_usd: number | null;
+  size: number | null;
+  entry_price: number | null;
+  notional_usd: number | null;
+  /**
+   * Current price of an open trade. Null otherwise, or when no price is known.
+   */
+  mark_price: number | null;
+  exit_price: number | null;
+  /**
+   * Realized for a closed trade, unrealized at mark_price for an open one. Null when unknown.
+   */
+  pnl_usd: number | null;
+  /**
+   * pnl_usd over amount_usd, leverage included.
+   */
+  return_pct: number | null;
+  /**
+   * RFC 3339 date-time in UTC.
+   */
+  opened_at: string;
+  closed_at: string | null;
+}
+export interface Group {
+  placed: number;
+  won: number;
+  lost: number;
+  pnl_usd: number;
+}
+/**
  * Result of linking a venue account to a bot.
  */
 export interface VenueLink {

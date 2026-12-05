@@ -306,6 +306,67 @@ class CallActionResponse(Model):
     order: Order | None
 
 
+class Trade(Model):
+    id: str
+    call_id: str
+    bot: Label | None
+    action: Literal["follow", "fade", "auto"]
+    status: Literal["open", "closed", "close_failed", "rejected"]
+    reason: str | None
+    venue: Venue | None
+    instrument: str | None
+    side: Side | None
+    leverage: float | None = Field(ge=1)
+    amount_usd: float | None = Field(gt=0)
+    size: float | None = Field(gt=0)
+    entry_price: float | None = Field(gt=0)
+    notional_usd: float | None = Field(ge=0)
+    mark_price: float | None = Field(gt=0)
+    exit_price: float | None = Field(gt=0)
+    pnl_usd: float | None
+    return_pct: float | None
+    opened_at: datetime
+    closed_at: datetime | None
+
+
+class TradeGroup(Model):
+    placed: int = Field(ge=0)
+    won: int = Field(ge=0)
+    lost: int = Field(ge=0)
+    pnl_usd: float
+
+
+class TradeGroups(Model):
+    follow: TradeGroup
+    fade: TradeGroup
+    auto: TradeGroup
+
+
+class TradesSummary(Model):
+    placed: int = Field(ge=0)
+    open: int = Field(ge=0)
+    closed: int = Field(ge=0)
+    won: int = Field(ge=0)
+    lost: int = Field(ge=0)
+    win_rate_pct: float | None = Field(ge=0, le=100)
+    at_stake_usd: float = Field(ge=0)
+    realized_pnl_usd: float
+    unrealized_pnl_usd: float
+    by_action: TradeGroups
+
+
+class CurvePoint(Model):
+    at: datetime
+    pnl_usd: float
+
+
+class TradesResponse(Model):
+    as_of: datetime
+    trades: list[Trade]
+    summary: TradesSummary
+    curve: list[CurvePoint]
+
+
 class DenResponse(Model):
     messages: list[DenMessage]
     next_cursor: str | None

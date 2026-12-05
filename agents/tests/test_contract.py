@@ -25,6 +25,7 @@ MODELS = {
     "den.post.request": models.DenPostRequest,
     "den.post.response": models.DenPostResponse,
     "leaderboard.get.response": models.LeaderboardResponse,
+    "trades.post.response": models.TradesResponse,
     "venues-derive.post.request": models.LinkDeriveRequest,
     "venues-binance.post.request": models.LinkBinanceRequest,
     "venue.post.response": models.VenueLink,
@@ -187,6 +188,60 @@ def test_follow_and_fade(client, alice):
 
     after = next(c for c in client.get("/calls").json()["calls"] if c["id"] == call["id"])
     assert (after["follows"], after["fades"]) == (call["follows"] + 1, call["fades"] + 1)
+
+
+def test_my_trades_are_private_and_add_up(client, alice, bob):
+    """POST /device/trades: the wallet's own orders, read with its device session."""
+    from eth_account.messages import encode_defunct
+
+    origin = {"Origin": "http://localhost:3000"}
+
+    def session(signer):
+        challenge = client.post(
+            "/device/challenge", headers=origin, json={"user": signer.address}
+        ).json()
+        signed = signer._account.sign_message(encode_defunct(text=challenge["message"]))
+        login = client.post(
+            "/device/login",
+            headers={**origin, "Authorization": "Bearer " + challenge["token"]},
+            json={
+                "user": signer.address,
+                "signature": "0x" + signed.signature.hex().removeprefix("0x"),
+            },
+        )
+        return {**origin, "Authorization": "Bearer " + login.json()["token"]}
+
+    def trades(signer, headers):
+        return client.post("/device/trades", headers=headers, json={"user": signer.address})
+
+    mine = session(alice)
+    empty = trades(alice, mine).json()
+    API.check("trades.post.response", empty)
+    assert empty["trades"] == [] and empty["summary"]["win_rate_pct"] is None
+
+    call = client.get("/calls", params={"status": "open"}).json()["calls"][0]
+    closed = client.get("/calls", params={"status": "stopped"}).json()["calls"][0]
+    client.post(f"/calls/{call['id']}/follow", json=alice.action(call["id"], "follow", 10))
+    client.post(f"/calls/{call['id']}/fade", json=alice.action(call["id"], "fade", 5))
+    client.post(f"/calls/{closed['id']}/follow", json=alice.action(closed["id"], "follow"))
+
+    body = trades(alice, mine).json()
+    API.check("trades.post.response", body)
+    assert [t["status"] for t in body["trades"]] == ["rejected", "open", "open"]
+    assert [t["action"] for t in body["trades"]] == ["follow", "fade", "follow"]
+    summary = body["summary"]
+    assert (summary["placed"], summary["open"], summary["closed"]) == (2, 2, 0)
+    assert summary["at_stake_usd"] == 15
+    assert summary["by_action"]["follow"]["placed"] == summary["by_action"]["fade"]["placed"] == 1
+    assert body["curve"] == []
+
+    # nobody else reads them: not without a session, not with another wallet's session
+    assert (
+        client.post("/device/trades", headers=origin, json={"user": alice.address}).status_code
+        == 401
+    )
+    assert trades(alice, session(bob)).status_code == 401
+    assert trades(bob, session(bob)).json()["trades"] == []
 
 
 def test_follow_is_rejected_not_failed(client, alice):

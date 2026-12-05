@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TradesResponse",
+  "description": "POST /device/trades: every order placed for the signed-in wallet from a call (follows, fades and its full-send bot's own trades), newest first, with the wallet's overall performance. Read with the device session of that wallet; the body is {\"user\": address}.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "as_of",
+    "trades",
+    "summary",
+    "curve"
+  ],
+  "properties": {
+    "as_of": {
+      "$ref": "common.schema.json#/$defs/Timestamp"
+    },
+    "trades": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Trade"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placed",
+        "open",
+        "closed",
+        "won",
+        "lost",
+        "win_rate_pct",
+        "at_stake_usd",
+        "realized_pnl_usd",
+        "unrealized_pnl_usd",
+        "by_action"
+      ],
+      "properties": {
+        "placed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "won": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "win_rate_pct": {
+          "description": "won over closed trades with a known result. Null before the first one.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "at_stake_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "realized_pnl_usd": {
+          "type": "number"
+        },
+        "unrealized_pnl_usd": {
+          "type": "number"
+        },
+        "by_action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "follow",
+            "fade",
+            "auto"
+          ],
+          "properties": {
+            "follow": {
+              "$ref": "#/$defs/Group"
+            },
+            "fade": {
+              "$ref": "#/$defs/Group"
+            },
+            "auto": {
+              "$ref": "#/$defs/Group"
+            }
+          }
+        }
+      }
+    },
+    "curve": {
+      "description": "Realized profit and loss summed over time: one point after each closed trade, oldest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "pnl_usd"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "common.schema.json#/$defs/Timestamp"
+          },
+          "pnl_usd": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Trade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "call_id",
+        "bot",
+        "action",
+        "status",
+        "reason",
+        "venue",
+        "instrument",
+        "side",
+        "leverage",
+        "amount_usd",
+        "size",
+        "entry_price",
+        "notional_usd",
+        "mark_price",
+        "exit_price",
+        "pnl_usd",
+        "return_pct",
+        "opened_at",
+        "closed_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "call_id": {
+          "type": "string"
+        },
+        "bot": {
+          "description": "The user's bot that placed the order. Null when the user had no bot for it.",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Label"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "description": "follow and fade are the user's taps; auto is their full-send bot trading its own call.",
+          "type": "string",
+          "enum": [
+            "follow",
+            "fade",
+            "auto"
+          ]
+        },
+        "status": {
+          "description": "open: the order is held. closed: it was closed at exit_price. close_failed: the venue refused the close, see reason; the user closes it by hand. rejected: no order was placed, see reason.",
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "close_failed",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "venue": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Venue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "instrument": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Side"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "leverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "amount_usd": {
+          "description": "The stake: what the user put on the trade, before leverage.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "entry_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "notional_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "mark_price": {
+          "description": "Current price of an open trade. Null otherwise, or when no price is known.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "exit_price": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "pnl_usd": {
+          "description": "Realized for a closed trade, unrealized at mark_price for an open one. Null when unknown.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "return_pct": {
+          "description": "pnl_usd over amount_usd, leverage included.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "opened_at": {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        },
+        "closed_at": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placed",
+        "won",
+        "lost",
+        "pnl_usd"
+      ],
+      "properties": {
+        "placed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "won": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pnl_usd": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

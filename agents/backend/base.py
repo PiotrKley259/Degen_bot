@@ -21,6 +21,7 @@ from agents.api.models import (
     OptionsResponse,
     RetireData,
     RetireResponse,
+    TradesResponse,
     VenueLink,
 )
 
@@ -64,6 +65,10 @@ class Backend(ABC):
 
     @abstractmethod
     async def leaderboard(self) -> LeaderboardResponse: ...
+
+    @abstractmethod
+    async def trades(self, user: str) -> TradesResponse:
+        """The wallet's own orders and their overall result. For that wallet only."""
 
     @abstractmethod
     async def link_derive(self, req: LinkDeriveData) -> VenueLink: ...

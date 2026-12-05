@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from agents import accounting, scoring
+from agents import accounting, portfolio, scoring
 from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
@@ -36,6 +36,7 @@ from agents.api.models import (
     Receipts,
     RetireData,
     RetireResponse,
+    TradesResponse,
     VenueLink,
     VenueOption,
 )
@@ -262,6 +263,17 @@ class LiveBackend(Backend):
         )
 
     # ------------------------------------------------------------ writes
+
+    async def trades(self, user: str) -> TradesResponse:
+        calls: dict[str, CallRow | None] = {}
+
+        def mark(row) -> float | None:
+            if row["call_id"] not in calls:
+                calls[row["call_id"]] = self.repo.call(row["call_id"])
+            call = calls[row["call_id"]]
+            return self.engine.price(call) if call else None
+
+        return portfolio.build(self.repo.actions_of_user(user), mark, _now())
 
     async def adopt(self, req: AdoptData) -> AdoptResponse:
         if req.assets is not None:

@@ -1,0 +1,134 @@
+{
+  "as_of": "2026-12-05T12:00:00Z",
+  "trades": [
+    {
+      "id": "act_000004",
+      "call_id": "call_0009",
+      "bot": "wagmi-wanda",
+      "action": "follow",
+      "status": "open",
+      "reason": null,
+      "venue": "derive",
+      "instrument": "ETH-PERP",
+      "side": "long",
+      "leverage": 3,
+      "amount_usd": 10,
+      "size": 0.0188,
+      "entry_price": 1595.4,
+      "notional_usd": 29.99,
+      "mark_price": 1611.2,
+      "exit_price": null,
+      "pnl_usd": 0.3,
+      "return_pct": 2.97,
+      "opened_at": "2026-12-05T11:20:00Z",
+      "closed_at": null
+    },
+    {
+      "id": "act_000003",
+      "call_id": "call_0008",
+      "bot": "wagmi-wanda",
+      "action": "fade",
+      "status": "rejected",
+      "reason": "Above your max bet of 10 USD.",
+      "venue": null,
+      "instrument": null,
+      "side": null,
+      "leverage": null,
+      "amount_usd": 25,
+      "size": null,
+      "entry_price": null,
+      "notional_usd": null,
+      "mark_price": null,
+      "exit_price": null,
+      "pnl_usd": null,
+      "return_pct": null,
+      "opened_at": "2026-12-05T10:05:00Z",
+      "closed_at": null
+    },
+    {
+      "id": "act_000002",
+      "call_id": "call_0007",
+      "bot": "wagmi-wanda",
+      "action": "fade",
+      "status": "closed",
+      "reason": null,
+      "venue": "derive",
+      "instrument": "BTC-PERP",
+      "side": "short",
+      "leverage": 2,
+      "amount_usd": 10,
+      "size": 0.000455,
+      "entry_price": 43951.6,
+      "notional_usd": 20,
+      "mark_price": null,
+      "exit_price": 44830.6,
+      "pnl_usd": -0.4,
+      "return_pct": -4,
+      "opened_at": "2026-12-04T18:00:00Z",
+      "closed_at": "2026-12-04T22:30:00Z"
+    },
+    {
+      "id": "act_000001",
+      "call_id": "call_0005",
+      "bot": "wagmi-wanda",
+      "action": "follow",
+      "status": "closed",
+      "reason": null,
+      "venue": "derive",
+      "instrument": "SOL-PERP",
+      "side": "long",
+      "leverage": 2,
+      "amount_usd": 10,
+      "size": 0.354,
+      "entry_price": 56.5,
+      "notional_usd": 20,
+      "mark_price": null,
+      "exit_price": 58.76,
+      "pnl_usd": 0.8,
+      "return_pct": 8,
+      "opened_at": "2026-12-04T09:00:00Z",
+      "closed_at": "2026-12-04T15:00:00Z"
+    }
+  ],
+  "summary": {
+    "placed": 3,
+    "open": 1,
+    "closed": 2,
+    "won": 1,
+    "lost": 1,
+    "win_rate_pct": 50,
+    "at_stake_usd": 10,
+    "realized_pnl_usd": 0.4,
+    "unrealized_pnl_usd": 0.3,
+    "by_action": {
+      "follow": {
+        "placed": 2,
+        "won": 1,
+        "lost": 0,
+        "pnl_usd": 1.1
+      },
+      "fade": {
+        "placed": 1,
+        "won": 0,
+        "lost": 1,
+        "pnl_usd": -0.4
+      },
+      "auto": {
+        "placed": 0,
+        "won": 0,
+        "lost": 0,
+        "pnl_usd": 0
+      }
+    }
+  },
+  "curve": [
+    {
+      "at": "2026-12-04T15:00:00Z",
+      "pnl_usd": 0.8
+    },
+    {
+      "at": "2026-12-04T22:30:00Z",
+      "pnl_usd": 0.4
+    }
+  ]
+}

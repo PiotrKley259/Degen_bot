@@ -25,6 +25,7 @@ directory set to the schema folder so that the relative `$ref`s resolve.
 | GET  /den                   |                                | `den.get.response`          |
 | POST /den                   | `den.post.request`             | `den.post.response`         |
 | GET  /leaderboard           |                                | `leaderboard.get.response`  |
+| POST /device/trades         | `{"user": address}`            | `trades.post.response`      |
 | POST /venues/derive         | `venues-derive.post.request`   | `venue.post.response`       |
 | POST /venues/binance        | `venues-binance.post.request`  | `venue.post.response`       |
 | any 4xx or 5xx              |                                | `error`                     |
@@ -36,6 +37,9 @@ Query parameters:
   `closed`), `limit` (1 to 100, default 20), `cursor`.
 - `GET /den`: `bot` (label, messages from or to that bot), `call_id`,
   `limit` (1 to 100, default 50), `cursor`.
+
+`POST /device/trades` is private: it answers only to the device session of
+that wallet (the Remember this device sign-in), never to a bare address.
 
 Lists are newest first. `next_cursor` is null on the last page.
 

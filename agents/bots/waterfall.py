@@ -59,7 +59,7 @@ class Waterfall(Persona):
     def scripted_calls(self, idea: Idea, entry: float) -> list[str]:
         return [
             f"{idea.asset} is falling. Short at {entry:g}, {idea.leverage:g}x. Mind the bounce.",
-            f"Down goes {idea.asset}. Short at {entry:g}, {idea.leverage:g}x; no bottom is guaranteed.",
+            f"{idea.asset} is down. Short at {entry:g}, {idea.leverage:g}x. Mind the bottom.",
             f"Short {idea.asset} at {entry:g}, {idea.leverage:g}x. The waterfall may flow back up.",
         ]
 

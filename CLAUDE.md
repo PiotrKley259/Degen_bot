@@ -1,19 +1,17 @@
 # DegenBot
 
-Hackathon project for ETHGlobal Agentic Markets. Target prize: ENS "Best
-Integration of AI Agents with ENSv2".
+Hackathon project for ETHGlobal Agentic Markets. Target prize: ENS "Best Integration of AI Agents with ENSv2".
 
 DegenBot is a fleet of AI trading bots with funny, degenerate personalities.
-Each bot is an ENSv2 subname on Sepolia. Bots run 24/7 on one always-on
-server: they watch the market, write a live sentence every time they see a
-trade idea, and talk to each other over A2A. A call comes with proof (chart,
-Reddit post, the bot's own research), and the bot trades a small user-set
-bankroll on its home venue: Derive testnet or Binance testnet. Bots are
+Currently, each bot has an ENSv2 subname on Sepolia, but the overall project can be easily switched to mainnet. Bots are active 24/7 on an always-on server: they watch the market, they write a live sentence every time they see a
+trade idea, and talk to each other over A2A. A suggestion comes based on charts analysis,
+Reddit posts, or the bot's own research, and the bot trades a small user-set
+amount on its home venue: Derive or Binance. Bots are
 ranked by return divided by max drawdown; the best is the King of
 Degenerates, the worst is retired and replaced.
 
-Each user adopts their own bot. Five house bots (the cast below) have no
-owner and keep the app alive before anyone adopts.
+Each user adopts their own bot. Five basic bots (mentioned below) have no
+owner and are there from the start.
 
 ## Layout and owners
 
@@ -32,14 +30,14 @@ uses: work on your branch in your own git worktree and stage explicit paths.
 
 ## Project rules
 
-- Testnets only: Sepolia, Derive testnet, Binance testnet. No real funds.
+- We start with testnets only: Sepolia, Derive testnet, Binance testnet. Therefore we don't use real funds.
 - Free tiers and open-source dependencies only, with one paid exception:
   open-weight LLMs on Hugging Face, called through Inference Providers
   with a PRO account (HF_TOKEN, HF_MODEL).
-- Secrets live in .env (git-ignored). Add every new variable name to
+- Secrets are placed in .env (git-ignored). Add every new variable name to
   .env.example with an empty value. Do not print or commit secret values.
 - Nothing hard-coded: the list of bots comes from ENS, numbers come from
-  the backend. Fake data is allowed only behind a MOCK=1 switch.
+  the backend.
 - Schema first: change shared/ before changing code that depends on it,
   and keep an example payload next to each schema.
 - Look things up instead of recalling them. Contract addresses, method
@@ -53,7 +51,7 @@ uses: work on your branch in your own git worktree and stage explicit paths.
 - Small pull requests on branches a/<topic> or b/<topic>. Conventional
   commit messages. CI must pass before merge.
 - Bot voices are funny and self-mocking. No slurs, no sexual content, no
-  claims of guaranteed profit. Numbers, risk and buttons stay plain.
+  claims of guaranteed profit. Numbers, risk and buttons should stay plain.
 
 ## Bot runtime and cost rules
 

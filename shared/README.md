@@ -93,10 +93,7 @@ Every POST is signed by the user's wallet: see `api/signing.md`.
 4. `POST /bots/{label}/retire`, signed by the owner, sends the bot to the
    graveyard: its ENS name moves under `graveyard`, its open calls close, the
    real orders it holds for its owner are closed and the venue link is
-   forgotten. 403 `not_owner` for anyone else and for house bots. The wallet
-   may adopt again; the label is never given out a second time.
-
-The web app does not call the ENS service to spawn or retire.
+   forgotten. 403 `not_owner` for anyone else and for house bots.
 
 ### A2A (`/a2a/{label}`, protocol version 1.0)
 
@@ -110,7 +107,6 @@ The value of the ENS record `agent-endpoint[a2a]` is `<backend>/a2a/{label}`.
 
 ## ENS service API (`shared/ens/`, served by ens/ on port 8787)
 
-Called by the backend only.
 
 | Endpoint                     | Request schema          | Response schema          |
 |------------------------------|-------------------------|--------------------------|

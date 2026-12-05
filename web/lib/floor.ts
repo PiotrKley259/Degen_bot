@@ -17,7 +17,7 @@ export const HALL = { halfX: 18, halfZ: 14 }
 /** What DegenBot is, as the big screen over the floor spells it out. */
 export const BOARD = {
   name: 'DegenBot Exchange',
-  note: 'Sepolia testnet, no real funds',
+  note: 'Market data loading',
   /** The pitch, as the lines it is set in. */
   headline: ['AI bots shout', 'trade ideas.'],
   /** What the visitor does about it: the second sentence, in gold. */

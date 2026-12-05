@@ -40,7 +40,7 @@ from agents.api.models import (
     VenueOption,
 )
 from agents.backend.base import Backend
-from agents.bots import CAST, persona_for
+from agents.bots import PERSONAS, persona_for
 from agents.repo import BotRow, CallRow, DenRow
 from agents.runtime import Runtime
 
@@ -297,7 +297,7 @@ class LiveBackend(Backend):
         return OptionsResponse(
             personas=[
                 PersonaOption(key=persona.key, name=persona.name, summary=persona.summary)
-                for persona in CAST
+                for persona in PERSONAS.values()
                 if persona.key not in retired
             ],
             venues=[

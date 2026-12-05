@@ -280,7 +280,7 @@ def test_options_list_what_can_be_adopted():
     body = client.get("/options").json()
     API.check("options.get.response", body)
     assert [persona["key"] for persona in body["personas"]] == [
-        "train", "knife", "ath", "martingale"
+        "train", "knife", "ath", "martingale", "waterfall"
     ]  # fmt: skip
     assert body["personas"][0] == {
         "key": "train", "name": "Choo-Choo Chad", "summary": "Buys whatever pumped the most today.",

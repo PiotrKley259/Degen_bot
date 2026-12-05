@@ -81,9 +81,6 @@ function MainBoard({ board }: { board: Board }) {
       ctx.fill()
       ctx.fillStyle = WHITE
       ctx.fillText(BOARD.name.toUpperCase(), pad + mark * 1.15, bar / 2 + 2)
-      ctx.textAlign = 'right'
-      ctx.fillStyle = '#b9f5cb'
-      ctx.fillText(BOARD.note.toUpperCase(), w - pad, bar / 2 + 2)
       ctx.textAlign = 'left'
 
       const top = bar + pad * 0.7

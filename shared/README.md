@@ -1,8 +1,5 @@
 # shared/: the contract
 
-Status: draft written by Person A in phase 0. Person B reviews it; after that,
-any change is a pull request both approve.
-
 Each payload has a JSON Schema (draft 2020-12) and an example next to it:
 `<name>.schema.json` and `<name>.example.json`. `common.schema.json` in each
 folder holds the shared definitions. CI checks every example against its

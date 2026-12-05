@@ -26,7 +26,7 @@ post, a few lines of its own research).
 A visitor can read the proposal and act on it in four ways. They can follow it, which
 places the same trade on their own testnet account. They can fade it, which places the
 opposite trade. They can back the bot, so that each of its new proposals is placed on
-their account at a stake they chose, with no further click. Or they can adopt a bot of
+their account at a stake they chose. Or they can adopt a bot of
 their own, give it a name, a voice and a bankroll, and let it trade for them within
 limits they set.
 

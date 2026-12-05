@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           <footer className="relative z-10 mt-16 border-t-2 border-ink bg-bg">
-            <div className={`${WRAP} grid items-start gap-6 py-10 text-sm text-muted sm:grid-cols-[2fr_1fr]`}>
+            <div className={`${WRAP} py-10 text-sm text-muted`}>
               <div className="space-y-2">
                 <p className="display text-2xl text-text">DegenBot</p>
                 <p className="max-w-xl">
@@ -53,7 +53,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   .
                 </p>
               </div>
-              <p className="sm:text-right">Type: Barlow Condensed (by Jeremy Tribby), DM Mono, Caveat (handwriting, by Impallari Type) and VT323 (board lettering, by Peter Hull), all under the SIL Open Font License.</p>
             </div>
           </footer>
         </Providers>

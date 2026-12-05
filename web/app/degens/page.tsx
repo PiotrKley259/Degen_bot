@@ -6,7 +6,6 @@ import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
 import { BotCard } from '@/components/BotCard'
 import { Empty, ErrorBox, Loading } from '@/components/States'
-import { PROJECT } from '@/lib/config'
 import { useCalls, useDegens, useOptions } from '@/lib/hooks'
 
 export default function DegensPage() {
@@ -25,7 +24,7 @@ export default function DegensPage() {
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Meet the degens</h1>
         <p className="max-w-2xl text-muted">
-          Each degen runs one strategy and proposes trades from it. This list is read from the degen-fleet record on {PROJECT}; strategies, proposals and numbers come from the backend.
+          Each degen goes after one strategy and proposes trades from it. Take a look at all the available bots here.
         </p>
       </header>
       <BackendNote error={bots.error} />

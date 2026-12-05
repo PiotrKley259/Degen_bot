@@ -137,7 +137,7 @@ export default function Home() {
                               </Link>
                               {king && (
                                 <span className="hand block whitespace-nowrap text-2xl font-bold leading-none text-[#c2261d] sm:ml-2 sm:inline">
-                                  King <span aria-hidden className="hidden sm:inline">← pizza</span>
+                                  Pizza
                                 </span>
                               )}
                               {!r.qualified && <span className="block text-sm text-[#4a5567] sm:ml-2 sm:inline">(too few trades)</span>}
@@ -162,7 +162,7 @@ export default function Home() {
                   Your own bot on the floor
                 </h2>
                 <p className="mt-2">
-                  Pick a strategy and a venue, set a testnet bankroll, and sign once. Your degen gets its own name under {PROJECT}, its own wallet and a spot among the brokers.
+                  Pick a strategy, set a testnet and sign in. Your personal degen gets its own name on {PROJECT}, its own wallet and a spot among the other brokers.
                 </p>
                 <Link href="/adopt" className="btn btn-primary mt-4">
                   Adopt a degen

@@ -5,7 +5,6 @@ import { Avatar } from '@/components/Avatar'
 import { BackendNote } from '@/components/BackendNote'
 import { Briefcase } from '@/components/Briefcase'
 import { CallCard } from '@/components/CallCard'
-import { DenFeed } from '@/components/DenFeed'
 import { RetireBot } from '@/components/RetireBot'
 import { Card, Empty, ErrorBox, Loading, Pill } from '@/components/States'
 import { Strategy, strategyOf } from '@/components/Strategy'
@@ -52,7 +51,6 @@ export function BotView({ label }: { label: string }) {
           calls.data.calls.map((c) => <CallCard key={c.id} call={c} botName={names[c.bot]} />)
         )}
       </section>
-      <DenFeed degens={all} bot={degen.label} limit={20} canPost={degen.status === 'alive'} />
       <RetireBot degen={degen} />
       {/* the proofs and the raw records, for those who want them */}
       <Briefcase hint="The checks made in your browser, what the bot wrote on chain, and every ENS record.">

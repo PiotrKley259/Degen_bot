@@ -34,6 +34,7 @@ from agents.api.models import (
     RetireData,
     RetireResponse,
     Signature,
+    TradesResponse,
     VenueLink,
 )
 from agents.api.routes import BackendDep
@@ -203,6 +204,16 @@ async def logout(req: Owner, db: Db, origin: Origin, key: Credential) -> JSONRes
         (key, to_checksum_address(req.user), origin),
     )
     return private_response(revoked=True)
+
+
+@router.post("/trades", response_model=TradesResponse)
+async def trades(
+    req: Owner, db: Db, origin: Origin, key: Credential, backend: BackendDep
+) -> JSONResponse:
+    """The wallet's own trades and performance. A read: it claims no request id."""
+    active(db, origin, key, req.user)
+    result = await backend.trades(req.user)
+    return private_response(**result.model_dump(mode="json"))
 
 
 def consume(

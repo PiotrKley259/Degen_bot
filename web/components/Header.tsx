@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { RememberDevice } from '@/components/RememberDevice'
 import { Logo } from '@/components/Logo'
 import { usePathname } from 'next/navigation'
+import { useAccount } from 'wagmi'
 
 const NAV = [
   { href: '/', label: 'Floor' },
@@ -14,6 +15,9 @@ const NAV = [
 
 export function Header() {
   const path = usePathname()
+  const { address } = useAccount()
+  // a connected wallet gets one more page: its own trades
+  const nav = address ? [...NAV, { href: '/performance', label: 'My performance' }] : NAV
   return (
     <header className="sticky top-0 z-[100] border-b-2 border-ink bg-bg/92 backdrop-blur-md">
       <div className="wrap mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-5 py-2.5 sm:px-8">
@@ -22,7 +26,7 @@ export function Header() {
           DegenBot
         </Link>
         <nav aria-label="Main" className="order-3 -mx-2 flex w-full items-center gap-0.5 text-sm sm:order-2 sm:mx-0 sm:w-auto">
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = n.href === '/' ? path === '/' : path.startsWith(n.href)
             return (
               <Link

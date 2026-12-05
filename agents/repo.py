@@ -496,6 +496,14 @@ class Repo:
         )
         return [dict(row) for row in rows]
 
+    def actions_of_user(self, user: str, limit: int = 500) -> list[dict[str, Any]]:
+        """Every order asked for this wallet, placed or refused, newest first."""
+        rows = self.store.query(
+            "SELECT * FROM actions WHERE lower(user) = ? ORDER BY seq DESC LIMIT ?",
+            (user.lower(), limit),
+        )
+        return [dict(row) for row in rows]
+
     def open_actions_of(self, bot: str) -> list[dict[str, Any]]:
         """Real orders a bot placed for its owner that are still open."""
         rows = self.store.query(

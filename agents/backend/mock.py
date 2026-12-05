@@ -11,6 +11,7 @@ import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+from agents import portfolio
 from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
@@ -49,6 +50,7 @@ from agents.api.models import (
     RetireResponse,
     Side,
     Source,
+    TradesResponse,
     VenueLink,
     VenueOption,
 )
@@ -489,6 +491,7 @@ class _State:
     next_index: int = 0
     next_message: int = 1
     next_action: int = 1
+    actions: list[dict] = field(default_factory=list)  # what users asked for, newest first
 
 
 class MockBackend(Backend):
@@ -858,6 +861,10 @@ class MockBackend(Backend):
 
     # ------------------------------------------------------------ writes
 
+    async def trades(self, user: str) -> TradesResponse:
+        rows = [row for row in self._s.actions if row["user"].lower() == user.lower()]
+        return portfolio.build(rows, lambda row: self._s.marks.get(row["call_id"]), self._now())
+
     async def adopt(self, req: AdoptData) -> AdoptResponse:
         s = self._s
         taken = {grave.label for grave in s.graves} | set(s.bots)
@@ -1005,7 +1012,26 @@ class MockBackend(Backend):
         action_id = f"act_{s.next_action:04d}"
         s.next_action += 1
 
+        own = next(
+            (b for b in s.bots.values() if b.owner and b.owner.lower() == req.user.lower()), None
+        )
+
+        def record(status: str, **fields) -> None:
+            blank = dict.fromkeys(
+                ("reason", "venue", "market", "instrument", "side", "size", "price",
+                 "notional_usd", "leverage", "closed_at", "close_price", "close_error")
+            )  # fmt: skip
+            s.actions.insert(
+                0,
+                blank
+                | {"id": action_id, "call_id": call.id, "action": action, "user": req.user}
+                | {"status": status, "created_at": int(self._now().timestamp())}
+                | fields,
+            )
+
         def rejected(reason: str) -> CallActionResponse:
+            record("rejected", reason=reason, bot=own.label if own else None,
+                   amount_usd=req.amount_usd)  # fmt: skip
             return CallActionResponse(
                 id=action_id,
                 call_id=call.id,
@@ -1018,9 +1044,6 @@ class MockBackend(Backend):
 
         if call.status != "open":
             return rejected("This call is closed.")
-        own = next(
-            (b for b in s.bots.values() if b.owner and b.owner.lower() == req.user.lower()), None
-        )
         max_bet = own.limits.max_bet_usd if own and own.limits else DEFAULT_MAX_BET_USD
         amount = req.amount_usd if req.amount_usd is not None else max_bet
         if amount > max_bet:
@@ -1035,6 +1058,12 @@ class MockBackend(Backend):
             call.follows += 1
         else:
             call.fades += 1
+        record(
+            "placed", bot=own.label if own else None, amount_usd=amount, venue=call.venue,
+            market=call.market, instrument=call.instrument, side=side,
+            size=round(notional / price, 6), price=price, notional_usd=round(notional, 2),
+            leverage=call.leverage,
+        )  # fmt: skip
         return CallActionResponse(
             id=action_id,
             call_id=call.id,

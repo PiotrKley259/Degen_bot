@@ -322,6 +322,55 @@ async def test_orders_are_closed_when_the_call_ends(desk):
     assert tuple(row) == (2100.0, "c1", None)
 
 
+async def test_my_trades_show_each_order_and_what_they_add_up_to(desk, bob):
+    from agents.backend.live import LiveBackend
+
+    backend = LiveBackend(desk.world.runtime)
+    await desk.link()
+    call_id = await desk.dave_calls()
+    await desk.act(call_id, "fade", 10)
+    await desk.act(call_id, "follow", 10)  # refused: one trade per call
+
+    held = await backend.trades(desk.alice.address)
+    API.check("trades.post.response", held.model_dump(mode="json"))
+    assert [t.status for t in held.trades] == ["rejected", "open"]
+    assert held.trades[0].reason == "You already have a trade on this call."
+    assert (held.summary.placed, held.summary.open, held.summary.at_stake_usd) == (1, 1, 10)
+    assert held.trades[1].mark_price == 2000 and held.trades[1].pnl_usd == 0
+    assert held.curve == []
+
+    desk.world.later(301, ETH=(2040, 5.0))
+    await desk.world.step(
+        "dave"
+    )  # the call ends; the short of 0.025 ETH from 2000 is closed at 2100
+    done = await backend.trades(desk.alice.address)
+    API.check("trades.post.response", done.model_dump(mode="json"))
+    trade = done.trades[1]
+    assert (trade.status, trade.side, trade.exit_price) == ("closed", "short", 2100)
+    assert (trade.pnl_usd, trade.return_pct) == (-2.5, -25)
+    summary = done.summary
+    assert (summary.closed, summary.won, summary.lost, summary.win_rate_pct) == (1, 0, 1, 0)
+    assert (summary.realized_pnl_usd, summary.at_stake_usd) == (-2.5, 0)
+    assert summary.by_action.fade.pnl_usd == -2.5 and summary.by_action.follow.placed == 0
+    assert [point.pnl_usd for point in done.curve] == [-2.5]
+    assert (await backend.trades(bob.address)).trades == []
+
+
+async def test_a_failed_close_shows_its_reason_and_no_result(desk):
+    from agents.backend.live import LiveBackend
+
+    await desk.link()
+    call_id = await desk.dave_calls()
+    await desk.act(call_id, "follow", 10)
+    desk.venue.close_error = "Binance refused: ReduceOnly Order is rejected."
+    desk.world.later(301, ETH=(2040, 5.0))
+    await desk.world.step("dave")
+    result = await LiveBackend(desk.world.runtime).trades(desk.alice.address)
+    trade = result.trades[0]
+    assert trade.status == "close_failed" and "ReduceOnly" in trade.reason
+    assert trade.pnl_usd is None and result.summary.closed == 0 and result.curve == []
+
+
 async def test_a_failed_close_is_recorded_for_the_user(desk):
     await desk.link()
     call_id = await desk.dave_calls()

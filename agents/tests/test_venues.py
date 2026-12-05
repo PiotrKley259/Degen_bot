@@ -438,19 +438,37 @@ async def test_derive_rejects_a_key_for_another_subaccount_or_an_expired_one(der
     assert not access.can_trade and "not an active session key" in access.detail
 
 
-async def test_derive_market_order_is_sized_and_capped_at_one_percent(derive, sdk):
+async def test_derive_market_order_is_sized_and_capped_at_the_price_band(derive, sdk):
     order = await derive.place_order("ETH-PERP", "perp", "long", 200.0, 3)
     (sent,) = sdk.orders
     assert sent["instrument_name"] == "ETH-PERP" and sent["direction"] == "buy"
     assert sent["amount"] == Decimal("0.128")  # 200 / 1552.84, down to the 0.001 step
-    assert sent["limit_price"] == Decimal("1552.84") * Decimal("1.01")
+    assert sent["limit_price"] == Decimal("1583.9")  # Derive's own upper band, not 1%
     assert sent["order_type"] == "market" and sent["reduce_only"] is False
     assert (order.size, order.price, order.venue_order_id) == (0.128, 1553.2, "ord-1")
     assert order.notional_usd == 198.81 and order.leverage == 3 and order.side == "long"
 
     await derive.place_order("ETH-PERP", "perp", "short", 200.0, 3)
     assert sdk.orders[-1]["direction"] == "sell"
-    assert sdk.orders[-1]["limit_price"] == Decimal("1552.84") * Decimal("0.99")
+    assert sdk.orders[-1]["limit_price"] == Decimal("1522.41")
+
+
+async def test_derive_says_so_when_the_book_has_no_other_side(derive, sdk):
+    rpc = derive._rpc
+
+    async def empty_asks(method, params, private=False):
+        result = await rpc(method, params, private)
+        if method == "public/get_ticker":  # seen for real on testnet: bids, and no asks
+            result = {**result, "A": "0", "a": "0", "B": "5", "b": "1550.42"}
+        return result
+
+    derive._rpc = empty_asks
+    with pytest.raises(VenueError) as caught:
+        await derive.place_order("ETH-PERP", "perp", "long", 200.0, 3)
+    assert "Nobody is selling ETH-PERP on Derive testnet right now" in str(caught.value)
+    assert sdk.orders == []
+    await derive.place_order("ETH-PERP", "perp", "short", 200.0, 3)  # the bids are there
+    assert len(sdk.orders) == 1
 
 
 async def test_derive_refuses_a_market_outside_the_subaccounts_risk_universe(

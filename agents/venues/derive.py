@@ -52,7 +52,7 @@ MOVE_SCOPES = {
     "transfer:different_owner_subaccount",
 }
 WANTED_SCOPE = "trade:orderbook:perp"
-SLIPPAGE = Decimal("0.01")  # worst price accepted for a market order, from the mark price
+SLIPPAGE = Decimal("0.01")  # worst price accepted for a market order when Derive gives no band
 SESSION_KEY_NOT_FOUND = 14026
 
 
@@ -148,7 +148,22 @@ class DeriveVenue(Venue):
         ticker = await self._rpc("public/get_ticker", {"instrument_name": instrument})
         mark = Decimal(str(ticker.get("mark_price") or ticker["M"]))
         buying = side == "long"
-        limit = mark * (1 + SLIPPAGE) if buying else mark * (1 - SLIPPAGE)
+        # A follow trades at the market, never at the price in the bot's sentence. The order
+        # takes whatever the book offers up to the edge of Derive's own price band (about 2%
+        # around the mark); a tighter limit is refused on the thin testnet book.
+        band = ticker.get("max_price" if buying else "min_price") or ticker.get(
+            "maxp" if buying else "minp"
+        )
+        limit = Decimal(str(band)) if band else mark * (1 + SLIPPAGE if buying else 1 - SLIPPAGE)
+        resting = ticker.get("best_ask_amount" if buying else "best_bid_amount")
+        if resting is None:
+            resting = ticker.get("A" if buying else "B")
+        if resting is not None and Decimal(str(resting)) <= 0:
+            raise VenueError(
+                f"Nobody is {'selling' if buying else 'buying'} {instrument} on Derive testnet "
+                f"right now, so a market {'buy' if buying else 'sell'} cannot fill. Try again in "
+                "a moment."
+            )
         try:
             created = await subaccount.orders.create(
                 amount=amount,
@@ -164,8 +179,8 @@ class DeriveVenue(Venue):
         filled = float(order.filled_amount)
         if filled <= 0:
             raise VenueError(
-                f"Derive did not fill the order ({order.order_status}): no liquidity within 1% "
-                "of the mark price."
+                f"Derive did not fill the order ({order.order_status}): no liquidity inside "
+                "Derive's price band."
             )
         price = float(order.average_price)
         return VenueOrder(

@@ -85,8 +85,9 @@ export default function FloorCanvas(p: FloorProps) {
 }
 
 /**
- * The camera glides to the page's spot in the hall, then drifts a little and follows the
- * pointer. Tall, narrow screens use a wider lens and the view's own tall spot, or stand
+ * The camera glides to the page's spot in the hall and then holds still, so the bots and their
+ * name tags stay where they are on screen; the life of the scene comes from the crowd. Tall,
+ * narrow screens use a wider lens and the view's own tall spot, or stand
  * further back when the view has none.
  */
 function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
@@ -94,7 +95,7 @@ function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
   const look = useRef<Vector3 | null>(null)
   const pos = useMemo(() => new Vector3(), [])
   const lookTarget = useMemo(() => new Vector3(), [])
-  useFrame(({ clock, pointer }, delta) => {
+  useFrame((_, delta) => {
     const cam = camera as PerspectiveCamera
     const aspect = size.width / size.height
     const tall = isTall(aspect)
@@ -105,11 +106,8 @@ function CameraRig({ view, still }: { view: CameraView; still: boolean }) {
     }
     const v = tall && view.tall ? view.tall : view
     const k = tall && !view.tall ? Math.min(1.9, 1 + (1.1 - aspect) * 1.2) : 1
-    const sweep = still || !view.sweep ? 0 : Math.sin(clock.elapsedTime * 0.09) * (tall ? 0.25 : 0.6)
-    const px = still ? 0 : pointer.x * (tall ? 0.15 : 0.8)
-    const py = still ? 0 : pointer.y * 0.3
-    lookTarget.set(v.look[0] + sweep * 0.4, v.look[1], v.look[2])
-    pos.set(lookTarget.x + (v.pos[0] - v.look[0]) * k + sweep + px, v.look[1] + (v.pos[1] - v.look[1]) * k + py, v.look[2] + (v.pos[2] - v.look[2]) * k)
+    lookTarget.set(v.look[0], v.look[1], v.look[2])
+    pos.set(lookTarget.x + (v.pos[0] - v.look[0]) * k, v.look[1] + (v.pos[1] - v.look[1]) * k, v.look[2] + (v.pos[2] - v.look[2]) * k)
     if (!look.current) {
       look.current = lookTarget.clone()
       cam.position.copy(pos)

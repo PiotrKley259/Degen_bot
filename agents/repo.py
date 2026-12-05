@@ -477,6 +477,54 @@ class Repo:
         row = self.store.one("SELECT * FROM links WHERE bot = ?", (bot,))
         return dict(row) if row else None
 
+    # ------------------------------------------------------------ side bets
+
+    def add_bet(
+        self, created_at: int, call_id: str, bettor: str, on_bot: str, side: str,
+        stake_usd: float, odds: float,
+    ) -> bool:  # fmt: skip
+        """False when this bot already has a bet on the call."""
+        cursor = self.store.execute(
+            "INSERT OR IGNORE INTO bets (created_at, call_id, bettor, on_bot, side, stake_usd,"
+            " odds) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (created_at, call_id, bettor, on_bot, side, stake_usd, odds),
+        )
+        return bool(cursor.rowcount)
+
+    def open_bets(self, call_id: str) -> list[dict[str, Any]]:
+        rows = self.store.query(
+            "SELECT * FROM bets WHERE call_id = ? AND status = 'open' ORDER BY seq", (call_id,)
+        )
+        return [dict(row) for row in rows]
+
+    def settle_bet(self, seq: int, status: str, pnl_usd: float, settled_at: int) -> None:
+        self.store.execute(
+            "UPDATE bets SET status = ?, pnl_usd = ?, settled_at = ? WHERE seq = ?",
+            (status, pnl_usd, settled_at, seq),
+        )
+
+    def bets_realized(self, bot: str) -> float:
+        """What the bot's settled side bets made, in USD."""
+        row = self.store.one(
+            "SELECT COALESCE(SUM(pnl_usd), 0) FROM bets WHERE bettor = ? AND status != 'open'",
+            (bot,),
+        )
+        return float(row[0])
+
+    def bets(
+        self, bot: str | None = None, call_id: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        """Newest first. `bot`: the bets it placed and the bets on its calls."""
+        sql, params = "SELECT * FROM bets WHERE 1 = 1", []
+        if bot is not None:
+            sql += " AND (bettor = ? OR on_bot = ?)"
+            params += [bot, bot]
+        if call_id is not None:
+            sql += " AND call_id = ?"
+            params.append(call_id)
+        rows = self.store.query(sql + " ORDER BY seq DESC LIMIT ?", [*params, limit])
+        return [dict(row) for row in rows]
+
     # ------------------------------------------------------------ actions
 
     def add_action(self, created_at: int, call_id: str, action: str, user: str, **fields) -> str:

@@ -6,6 +6,7 @@ from agents.api.models import (
     Action,
     AdoptData,
     AdoptResponse,
+    BetsResponse,
     Bot,
     BotsResponse,
     CallActionData,
@@ -65,6 +66,10 @@ class Backend(ABC):
 
     @abstractmethod
     async def leaderboard(self) -> LeaderboardResponse: ...
+
+    @abstractmethod
+    async def list_bets(self, bot: str | None, call_id: str | None, limit: int) -> BetsResponse:
+        """Side bets between bots, newest first."""
 
     @abstractmethod
     async def trades(self, user: str) -> TradesResponse:

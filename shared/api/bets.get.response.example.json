@@ -1,0 +1,43 @@
+{
+  "bets": [
+    {
+      "id": "bet_000003",
+      "call_id": "call_0009",
+      "bettor": "tina",
+      "on": "chad",
+      "side": "fail",
+      "stake_usd": 10,
+      "odds": 0.5,
+      "status": "open",
+      "pnl_usd": null,
+      "placed_at": "2026-12-05T11:20:25Z",
+      "settled_at": null
+    },
+    {
+      "id": "bet_000002",
+      "call_id": "call_0007",
+      "bettor": "kevin",
+      "on": "dave",
+      "side": "win",
+      "stake_usd": 10,
+      "odds": 2,
+      "status": "lost",
+      "pnl_usd": -10,
+      "placed_at": "2026-12-04T18:00:25Z",
+      "settled_at": "2026-12-04T22:30:00Z"
+    },
+    {
+      "id": "bet_000001",
+      "call_id": "call_0007",
+      "bettor": "tina",
+      "on": "dave",
+      "side": "fail",
+      "stake_usd": 10,
+      "odds": 0.5,
+      "status": "won",
+      "pnl_usd": 5,
+      "placed_at": "2026-12-04T18:00:50Z",
+      "settled_at": "2026-12-04T22:30:00Z"
+    }
+  ]
+}

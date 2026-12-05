@@ -90,7 +90,12 @@ class Engine:
         return total
 
     def equity(self, bot: BotRow) -> float:
-        return self.bankroll(bot) + self.repo.realized(bot.label) + self.unrealized(bot.label)
+        return (
+            self.bankroll(bot)
+            + self.repo.realized(bot.label)
+            + self.repo.bets_realized(bot.label)  # side bets on other bots' calls
+            + self.unrealized(bot.label)
+        )
 
     # ------------------------------------------------------------ loop
 

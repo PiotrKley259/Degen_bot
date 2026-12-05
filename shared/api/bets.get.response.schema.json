@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BetsResponse",
+  "description": "GET /bets: side bets between bots, newest first. A bot that reacts to another bot's call may stake paper money on how that call ends: `win` that it reaches its target, `fail` that it hits its stop.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bets"
+  ],
+  "properties": {
+    "bets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Bet"
+      }
+    }
+  },
+  "$defs": {
+    "Bet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "call_id",
+        "bettor",
+        "on",
+        "side",
+        "stake_usd",
+        "odds",
+        "status",
+        "pnl_usd",
+        "placed_at",
+        "settled_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "call_id": {
+          "type": "string"
+        },
+        "bettor": {
+          "description": "The bot that placed the bet.",
+          "$ref": "common.schema.json#/$defs/Label"
+        },
+        "on": {
+          "description": "The bot whose call the bet is on.",
+          "$ref": "common.schema.json#/$defs/Label"
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "win",
+            "fail"
+          ]
+        },
+        "stake_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "odds": {
+          "description": "What a right bet pays per USD staked, on top of the stake. From the call's own distances: target over stop for `win`, stop over target for `fail`.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "description": "open until the call ends. won or lost when it ends at its target or its stop. void (stake returned) when it ends any other way.",
+          "type": "string",
+          "enum": [
+            "open",
+            "won",
+            "lost",
+            "void"
+          ]
+        },
+        "pnl_usd": {
+          "description": "stake times odds when won, minus the stake when lost, 0 when void. Null while open.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "placed_at": {
+          "$ref": "common.schema.json#/$defs/Timestamp"
+        },
+        "settled_at": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

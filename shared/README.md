@@ -25,6 +25,7 @@ directory set to the schema folder so that the relative `$ref`s resolve.
 | GET  /den                   |                                | `den.get.response`          |
 | POST /den                   | `den.post.request`             | `den.post.response`         |
 | GET  /leaderboard           |                                | `leaderboard.get.response`  |
+| GET  /bets                  |                                | `bets.get.response`         |
 | POST /device/trades         | `{"user": address}`            | `trades.post.response`      |
 | POST /venues/derive         | `venues-derive.post.request`   | `venue.post.response`       |
 | POST /venues/binance        | `venues-binance.post.request`  | `venue.post.response`       |
@@ -35,6 +36,8 @@ Query parameters:
 - `GET /bots`: `owner` (address) returns only that user's bots.
 - `GET /calls`: `bot` (label), `status` (`open`, `target_hit`, `stopped`,
   `closed`), `limit` (1 to 100, default 20), `cursor`.
+- `GET /bets`: `bot` (label, bets placed by that bot or on its calls),
+  `call_id`, `limit` (1 to 200, default 100).
 - `GET /den`: `bot` (label, messages from or to that bot), `call_id`,
   `limit` (1 to 100, default 50), `cursor`.
 

@@ -25,6 +25,7 @@ MODELS = {
     "den.post.request": models.DenPostRequest,
     "den.post.response": models.DenPostResponse,
     "leaderboard.get.response": models.LeaderboardResponse,
+    "bets.get.response": models.BetsResponse,
     "trades.post.response": models.TradesResponse,
     "venues-derive.post.request": models.LinkDeriveRequest,
     "venues-binance.post.request": models.LinkBinanceRequest,
@@ -129,6 +130,24 @@ def test_den(client):
 
     for message in client.get("/den", params={"bot": "tina"}).json()["messages"]:
         assert "tina" in (message["author"]["label"], message["to"])
+
+
+def test_bets(client):
+    body = client.get("/bets").json()
+    API.check("bets.get.response", body)
+    bets = body["bets"]
+    calls = {
+        call["id"]: call for call in client.get("/calls", params={"limit": 100}).json()["calls"]
+    }
+    assert bets and {bet["side"] for bet in bets} <= {"win", "fail"}
+    for bet in bets:
+        call = calls[bet["call_id"]]
+        assert bet["on"] == call["bot"] != bet["bettor"]
+        assert (bet["status"] == "open") == (call["status"] == "open") == (bet["pnl_usd"] is None)
+    one = bets[0]
+    for params in ({"bot": one["bettor"]}, {"call_id": one["call_id"]}):
+        found = client.get("/bets", params=params).json()["bets"]
+        assert one in found and len(found) <= len(bets)
 
 
 def test_leaderboard(client):

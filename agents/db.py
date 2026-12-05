@@ -141,6 +141,23 @@ CREATE TABLE IF NOT EXISTS llm_calls (
 );
 CREATE INDEX IF NOT EXISTS llm_calls_ts ON llm_calls (ts);
 
+-- Side bets between bots: paper money staked on how another bot's call ends.
+CREATE TABLE IF NOT EXISTS bets (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    call_id TEXT NOT NULL,
+    bettor TEXT NOT NULL,
+    on_bot TEXT NOT NULL,
+    side TEXT NOT NULL,
+    stake_usd REAL NOT NULL,
+    odds REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    pnl_usd REAL,
+    created_at INTEGER NOT NULL,
+    settled_at INTEGER,
+    UNIQUE (call_id, bettor)
+);
+CREATE INDEX IF NOT EXISTS bets_bettor ON bets (bettor, status);
+
 -- Rights already granted on ENS: `writer` may write the degen-inbox of `label`.
 CREATE TABLE IF NOT EXISTS inbox_grants (
     label TEXT NOT NULL,

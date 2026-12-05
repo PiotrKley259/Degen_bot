@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import httpx2 as httpx
 
 from agents.api.errors import ApiError, not_found
+from agents.bets import Book
 from agents.config import Settings
 from agents.data.binance import BinanceMarketData
 from agents.data.derive import DeriveMarketData
@@ -83,9 +84,11 @@ class Runtime:
         self.ens = ens
         self.fleet = Fleet(settings, self.repo, ens, self.engine.equity, self.engine.bankroll)
         self.den = Den(settings, self.repo, self.engine, self.fleet, self.llm, self.client)
+        self.book = Book(settings, self.repo, self.engine)
+        self.den.book = self.book
         self.evolution = Evolution(settings, self.repo, self.engine, self.fleet)
         self.engine.on_call += [self.trader.on_call, self.fleet.on_call, self.den.on_call]
-        self.engine.on_close += [self.trader.on_close, self.fleet.on_close]
+        self.engine.on_close += [self.trader.on_close, self.book.on_close, self.fleet.on_close]
         self.watcher.subscribe(self.engine.on_market)
         self._tasks: list[asyncio.Task] = []
 

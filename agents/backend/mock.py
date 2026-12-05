@@ -11,7 +11,7 @@ import random
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from agents import portfolio
+from agents import bets, portfolio
 from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
@@ -19,6 +19,8 @@ from agents.api.models import (
     AdoptData,
     AdoptResponse,
     Author,
+    Bet,
+    BetsResponse,
     Bot,
     BotsResponse,
     Call,
@@ -59,6 +61,7 @@ from agents.bots import PERSONAS
 from agents.config import Settings
 
 HOUSE_BANKROLL_USD = 1000.0
+MOCK_STAKE_USD = 10.0  # what a mock bot stakes on another bot's call
 DEFAULT_MAX_BET_USD = 25.0
 MIN_TRADES_TO_QUALIFY = 3
 WINDOW_DAYS = 7
@@ -470,6 +473,13 @@ def _page(items: list, limit: int, cursor: str | None) -> tuple[list, str | None
     return items[start:end], (str(end) if end < len(items) else None)
 
 
+def _odds(call: Call, side: str) -> float:
+    target = abs(call.target / call.entry - 1)
+    stop = abs(call.stop / call.entry - 1)
+    fair = target / stop if side == "win" else stop / target
+    return round(min(bets.MAX_ODDS, max(bets.MIN_ODDS, fair)), 2)
+
+
 @dataclass
 class _Stats:
     return_pct: float = 0.0
@@ -491,6 +501,7 @@ class _State:
     next_index: int = 0
     next_message: int = 1
     next_action: int = 1
+    bets: list[Bet] = field(default_factory=list)  # side bets between bots, newest first
     actions: list[dict] = field(default_factory=list)  # what users asked for, newest first
 
 
@@ -557,6 +568,26 @@ class MockBackend(Backend):
                         text,
                     )
                 )
+                side = bets.SIDE_OF_STANCE.get(stance or "")
+                if side:  # a bot that copies bets on a win, one that fades on a failure
+                    price = _odds(call, side)
+                    status, pnl = bets.result(side, MOCK_STAKE_USD, price, call.status)
+                    s.bets.insert(
+                        0,
+                        Bet(
+                            id=f"bet_{len(s.bets) + 1:06d}",
+                            call_id=call.id,
+                            bettor=reactor,
+                            on=call.bot,
+                            side=side,
+                            stake_usd=MOCK_STAKE_USD,
+                            odds=price,
+                            status="open" if call.status == "open" else status,
+                            pnl_usd=None if call.status == "open" else pnl,
+                            placed_at=call.created_at + timedelta(seconds=25 * step),
+                            settled_at=call.result.closed_at if call.result else None,
+                        ),
+                    )
             bot = s.bots[call.bot]
             if (
                 bot.last_call_id is None
@@ -860,6 +891,15 @@ class MockBackend(Backend):
         )
 
     # ------------------------------------------------------------ writes
+
+    async def list_bets(self, bot: str | None, call_id: str | None, limit: int) -> BetsResponse:
+        found = [
+            bet
+            for bet in self._s.bets
+            if (bot is None or bot in (bet.bettor, bet.on))
+            and (call_id is None or bet.call_id == call_id)
+        ]
+        return BetsResponse(bets=found[:limit])
 
     async def trades(self, user: str) -> TradesResponse:
         rows = [row for row in self._s.actions if row["user"].lower() == user.lower()]

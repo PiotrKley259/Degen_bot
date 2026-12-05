@@ -86,6 +86,7 @@ class Settings(BaseSettings):
     hf_price_output_per_m: float | None = None
     max_ideas_per_bot_hour: int = 2
     max_reactions_per_idea: int = 3
+    side_bet_pct: float = 1.0  # of the bettor's bankroll; 0 turns side bets off
     max_user_chat_per_day: int = 10
     daily_llm_budget_usd: float = 1.0
     # Bearer token for /admin/*. Empty: only calls from this machine are answered.

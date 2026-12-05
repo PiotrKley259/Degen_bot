@@ -90,6 +90,7 @@ class Den:
         self._clock = clock
         self._mnemonic = settings.bot_mnemonic.get_secret_value()
         self._tasks: set[asyncio.Task] = set()
+        self.book = None  # agents.bets.Book, set by the runtime: side bets on other bots' calls
 
     async def _say(self, bot: str, purpose: str, messages: list[dict[str, str]]) -> str | None:
         """The LLM's line, or None if it is unusable, breaks a wording rule (an apology,
@@ -249,6 +250,8 @@ class Den:
             now, "reaction", line, author_label=label, to_label=sender.label, call_id=call.id,
             stance=stance,
         )  # fmt: skip
+        if self.book is not None:
+            self.book.place(bot, call, stance)  # copy: bets on a win; fade: on a failure
         self.fleet.leave_note(sender.label, label, f"{stance} on {call.asset}: {line}")
         log.info("%s reacts to %s by %s: %s", label, call.id, sender.label, stance)
         return line

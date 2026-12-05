@@ -10,6 +10,8 @@ from agents.api.models import (
     AdoptData,
     AdoptResponse,
     Author,
+    Bet,
+    BetsResponse,
     Bot,
     BotsResponse,
     Call,
@@ -104,7 +106,7 @@ class LiveBackend(Backend):
 
     def _bot(self, bot: BotRow) -> Bot:
         bankroll = self.engine.bankroll(bot)
-        realized = self.repo.realized(bot.label)
+        realized = self.repo.realized(bot.label) + self.repo.bets_realized(bot.label)
         unrealized = self.engine.unrealized(bot.label) if bot.status == "alive" else 0.0
         total = realized + unrealized
         open_calls = self.repo.open_calls(bot.label)
@@ -263,6 +265,26 @@ class LiveBackend(Backend):
         )
 
     # ------------------------------------------------------------ writes
+
+    async def list_bets(self, bot: str | None, call_id: str | None, limit: int) -> BetsResponse:
+        return BetsResponse(
+            bets=[
+                Bet(
+                    id=f"bet_{row['seq']:06d}",
+                    call_id=row["call_id"],
+                    bettor=row["bettor"],
+                    on=row["on_bot"],
+                    side=row["side"],
+                    stake_usd=row["stake_usd"],
+                    odds=row["odds"],
+                    status=row["status"],
+                    pnl_usd=row["pnl_usd"],
+                    placed_at=_time(row["created_at"]),
+                    settled_at=_time(row["settled_at"]) if row["settled_at"] else None,
+                )
+                for row in self.repo.bets(bot, call_id, limit)
+            ]
+        )
 
     async def trades(self, user: str) -> TradesResponse:
         calls: dict[str, CallRow | None] = {}

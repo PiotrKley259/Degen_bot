@@ -14,6 +14,7 @@ from agents.api.models import (
     Action,
     AdoptRequest,
     AdoptResponse,
+    BetsResponse,
     BinanceAccountRequest,
     BinanceAccountResponse,
     BotsResponse,
@@ -106,6 +107,16 @@ async def options(backend: BackendDep) -> OptionsResponse:
 @router.get("/leaderboard", response_model=LeaderboardResponse, tags=["bots"])
 async def leaderboard(backend: BackendDep) -> LeaderboardResponse:
     return await backend.leaderboard()
+
+
+@router.get("/bets", response_model=BetsResponse, tags=["bots"])
+async def list_bets(
+    backend: BackendDep,
+    bot: LabelQuery = None,
+    call_id: Annotated[str | None, Query(max_length=128)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> BetsResponse:
+    return await backend.list_bets(bot, call_id, limit)
 
 
 # ---------------------------------------------------------------- calls

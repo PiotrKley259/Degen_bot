@@ -306,6 +306,24 @@ class CallActionResponse(Model):
     order: Order | None
 
 
+class Bet(Model):
+    id: str
+    call_id: str
+    bettor: Label
+    on: Label
+    side: Literal["win", "fail"]
+    stake_usd: float = Field(gt=0)
+    odds: float = Field(gt=0)
+    status: Literal["open", "won", "lost", "void"]
+    pnl_usd: float | None
+    placed_at: datetime
+    settled_at: datetime | None
+
+
+class BetsResponse(Model):
+    bets: list[Bet]
+
+
 class Trade(Model):
     id: str
     call_id: str

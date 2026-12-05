@@ -52,7 +52,7 @@ def held(asset, bet=10.0):
 def test_the_cast_is_complete_and_ordered():
     assert [p.key for p in CAST] == ["train", "knife", "ath", "moon", "martingale"]
     assert [p.label for p in CAST] == ["chad", "kevin", "tina", "moonmommy", "dave"]
-    assert set(PERSONAS) == {"train", "knife", "ath", "moon", "martingale"}
+    assert set(PERSONAS) == {"train", "knife", "ath", "moon", "martingale", "waterfall"}
     assert {p.venue for p in CAST} == {"derive", "binance"}
 
 
@@ -316,3 +316,14 @@ def test_a_reaction_prompt_asks_for_the_bots_own_words():
     ]
     assert all("do not repeat phrases from the pitch" in text for text in systems)
     assert len(set(systems[:4])) == 4 and systems[4] == systems[0]
+
+
+def test_waterfall_shorts_the_biggest_liquid_loser():
+    state = market(NOW, {"BTC": (50000, -1, 60000), "ETH": (2000, -5, 2500), "SOL": (20, -4, 30)})
+    idea = persona_for("waterfall").look(view(state, "derive"))
+    assert (idea.asset, idea.side, idea.leverage, idea.bet_usd) == ("ETH", "short", 3, 25.0)
+    assert persona_for("waterfall").look(view(state, "derive", [held("ETH")])).asset == "SOL"
+    put(state, NOW, "DOGE", 0.1, change=-40.0, volume=1e6)
+    assert persona_for("waterfall").look(view(state, "derive")).asset == "ETH"
+    quiet = market(NOW, {"BTC": (50000, -2.9, 60000)})
+    assert persona_for("waterfall").look(view(quiet)) is None

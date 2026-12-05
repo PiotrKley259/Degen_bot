@@ -48,9 +48,9 @@ export interface Grave {
   name: string;
   display_name: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. waterfall: shorts the biggest liquid 24-hour loser. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
-  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  persona: "train" | "knife" | "ath" | "moon" | "martingale" | "waterfall";
   venue: "derive" | "binance";
   /**
    * RFC 3339 date-time in UTC.
@@ -92,9 +92,9 @@ export interface Bot {
   name: string;
   display_name: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. waterfall: shorts the biggest liquid 24-hour loser. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
-  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  persona: "train" | "knife" | "ath" | "moon" | "martingale" | "waterfall";
   venue: "derive" | "binance";
   /**
    * The bot's own address. On Derive the owner registers it as a session key.
@@ -201,9 +201,9 @@ export interface AdoptRequest {
    */
   label: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. waterfall: shorts the biggest liquid 24-hour loser. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
-  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  persona: "train" | "knife" | "ath" | "moon" | "martingale" | "waterfall";
   venue: "derive" | "binance";
   limits: Limits;
   /**
@@ -499,9 +499,9 @@ export interface RankRow {
   name: string;
   display_name: string;
   /**
-   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+   * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. waterfall: shorts the biggest liquid 24-hour loser. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
    */
-  persona: "train" | "knife" | "ath" | "moon" | "martingale";
+  persona: "train" | "knife" | "ath" | "moon" | "martingale" | "waterfall";
   venue: "derive" | "binance";
   owner: string | null;
   score: number | null;
@@ -522,9 +522,9 @@ export interface OptionsResponse {
    */
   personas: {
     /**
-     * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
+     * train: Choo-Choo Chad. knife: Knife Catcher Kevin. ath: Top Signal Tina. moon: Moon Mommy. martingale: Double-or-Nothing Dave. waterfall: shorts the biggest liquid 24-hour loser. The key names the bot's strategy. Every key stays valid for reading old and dead bots; GET /options lists the ones that can still be adopted.
      */
-    key: "train" | "knife" | "ath" | "moon" | "martingale";
+    key: "train" | "knife" | "ath" | "moon" | "martingale" | "waterfall";
     /**
      * Name of the house bot with this personality.
      */
@@ -634,7 +634,7 @@ export interface LinkDeriveRequest {
 
 /** Choices from shared/api/common.schema.json. */
 export const ENUMS = {
-  Persona: ["train","knife","ath","moon","martingale"],
+  Persona: ["train","knife","ath","moon","martingale","waterfall"],
   Venue: ["derive","binance"],
   Mode: ["ask_first","full_send"],
 } as const

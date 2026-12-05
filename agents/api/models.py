@@ -25,7 +25,7 @@ VoiceText = Annotated[str, StringConstraints(min_length=1, max_length=VOICE_MAX)
 AssetSymbol = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9]{2,12}$")]
 
 Venue = Literal["derive", "binance"]
-Persona = Literal["train", "knife", "ath", "moon", "martingale"]
+Persona = Literal["train", "knife", "ath", "moon", "martingale", "waterfall"]
 BotStatus = Literal["alive", "dead"]
 Mood = Literal["hyped", "happy", "calm", "nervous", "tilted", "rekt"]
 Side = Literal["long", "short"]

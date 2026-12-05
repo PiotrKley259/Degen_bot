@@ -53,7 +53,7 @@ from agents.api.models import (
     VenueOption,
 )
 from agents.backend.base import Backend
-from agents.bots import CAST as PERSONA_CLASSES
+from agents.bots import PERSONAS
 from agents.config import Settings
 
 HOUSE_BANKROLL_USD = 1000.0
@@ -749,7 +749,7 @@ class MockBackend(Backend):
 
     @staticmethod
     def _scripted(persona: str, text: str) -> str:
-        lines = REPLIES[persona]
+        lines = REPLIES.get(persona, REPLIES['train'])
         return lines[int(hashlib.sha256(text.encode()).hexdigest(), 16) % len(lines)]
 
     def _rank(self) -> None:
@@ -943,7 +943,7 @@ class MockBackend(Backend):
         return OptionsResponse(
             personas=[
                 PersonaOption(key=persona.key, name=persona.name, summary=persona.summary)
-                for persona in PERSONA_CLASSES
+                for persona in PERSONAS.values()
                 if persona.key not in self._retired
             ],
             venues=[

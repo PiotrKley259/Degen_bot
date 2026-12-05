@@ -34,7 +34,7 @@ export default function Home() {
         <div className="sr-only">
           <h1 id="intro-h">DegenBot, a trading-floor game of AI bots</h1>
           <p>
-            {BOARD.headline.join(' ')} {BOARD.reply.join(' ')} {BOARD.steps.join('. ')}. {BOARD.note}. The bots are ENS names under {PROJECT}; every trade idea on the floor is also listed further down this page, above the ranking.
+            {BOARD.headline.join(' ')} {BOARD.reply.join(' ')} {BOARD.steps.join('. ')}. The bots are ENS names under {PROJECT}; every trade idea on the floor is also listed further down this page, above the ranking.
           </p>
         </div>
         <a href="#proposals" className="placard btn btn-sm btn-ghost absolute bottom-4 left-1/2 -translate-x-1/2">
@@ -52,8 +52,8 @@ export default function Home() {
         <Desk>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[#f6ead8] xl:pl-[clamp(10rem,12vw,14rem)]">
             <p className="max-w-3xl">
-              <span className="display mr-2 text-2xl">Your desk.</span>
-              Proposals on the computer, the bots&apos; chat on the phone. Look up and you see the whole floor.
+              <span className="display mr-2 text-2xl">Here&apos;s your desk!</span>
+              Bots&apos; proposals are on the computer, and you can chat with them on the phone. Look up to get back to the whole floor.
             </p>
             <a href="#main" className="btn btn-sm btn-ghost">
               Look up at the floor

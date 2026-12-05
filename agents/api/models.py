@@ -225,9 +225,8 @@ class BotsResponse(Model):
     as_of: datetime
 
 
-class AdoptRequest(Model):
+class AdoptData(Model):
     user: Address
-    auth: Auth
     label: Label
     persona: Persona
     venue: Venue
@@ -237,12 +236,19 @@ class AdoptRequest(Model):
     assets: list[AssetSymbol] | None = Field(default=None, min_length=1, max_length=ASSETS_MAX)
 
 
+class AdoptRequest(AdoptData):
+    auth: Auth
+
+
 class AdoptResponse(Model):
     bot: Bot
 
 
-class RetireRequest(Model):
+class RetireData(Model):
     user: Address
+
+
+class RetireRequest(RetireData):
     auth: Auth
 
 
@@ -328,17 +334,19 @@ class LeaderboardResponse(Model):
     graveyard: list[Grave]
 
 
-class LinkDeriveRequest(Model):
+class LinkDeriveData(Model):
     user: Address
-    auth: Auth
     bot: Label
     wallet: Address
     subaccount_id: int = Field(ge=0)
 
 
-class BinanceAccountRequest(Model):
-    user: Address
+class LinkDeriveRequest(LinkDeriveData):
     auth: Auth
+
+
+class BinanceAccountData(Model):
+    user: Address
     bot: Label
     operation: Literal[
         "connect and remember",
@@ -351,17 +359,24 @@ class BinanceAccountRequest(Model):
     api_secret: str = Field(default="", max_length=128, repr=False)
 
 
+class BinanceAccountRequest(BinanceAccountData):
+    auth: Auth
+
+
 class BinanceAccountResponse(Model):
     connected: bool
     message: str
 
 
-class LinkBinanceRequest(Model):
+class LinkBinanceData(Model):
     user: Address
-    auth: Auth
     bot: Label
     api_key: str = Field(min_length=16, max_length=128)
     api_secret: str = Field(min_length=16, max_length=128, repr=False)
+
+
+class LinkBinanceRequest(LinkBinanceData):
+    auth: Auth
 
 
 class VenueLink(Model):

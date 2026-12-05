@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
 import type { DenMessage } from '@/lib/api-types'
@@ -134,6 +134,14 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
   const textId = useId()
   const [to, setTo] = useState(fixedTo ?? '')
   const [text, setText] = useState('')
+  // the message box grows with what is typed, so the whole message stays in view
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [text])
   const post = useMutation({
     mutationFn: async () => {
       const target = fixedTo ?? to
@@ -154,7 +162,7 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
       className="space-y-2 rounded-md border border-line bg-panel-2 p-3"
       onSubmit={(e) => {
         e.preventDefault()
-        post.mutate()
+        if (text.trim() && !post.isPending) post.mutate()
       }}
     >
       <div className="flex flex-wrap items-end gap-2">
@@ -176,20 +184,30 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
         {picker && !picker.open && <p className="w-full text-xs text-muted">
           {to ? 'To ' + (degens.find(d => d.label === to)?.displayName ?? to) : 'Press Show To to choose a degen.'}
         </p>}
-        <div className="min-w-0 basis-36 flex-1">
-          <label htmlFor={textId} className="block text-xs text-muted">
+        <div className="min-w-0 basis-full">
+          <label htmlFor={textId} className="flex justify-between text-xs text-muted">
             Message
+            <span className="font-mono">{text.length}/500</span>
           </label>
-          <input
+          <textarea
+            ref={box}
             id={textId}
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends, Shift+Enter starts a new line
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                e.currentTarget.form?.requestSubmit()
+              }
+            }}
             maxLength={500}
+            rows={2}
             required
-            className="w-full rounded-md border border-line bg-bg px-2 py-1.5 text-sm"
+            className="block max-h-40 w-full resize-none overflow-y-auto rounded-md border border-line bg-bg px-2 py-1.5 text-base leading-snug"
           />
         </div>
-        <button type="submit" disabled={post.isPending || !text.trim() || !(fixedTo ?? to)} className="btn btn-sm btn-primary">
+        <button type="submit" disabled={post.isPending || !text.trim() || !(fixedTo ?? to)} className="btn btn-sm btn-primary ml-auto">
           {post.isPending ? 'Sending…' : 'Send'}
         </button>
       </div>

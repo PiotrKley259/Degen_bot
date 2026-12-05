@@ -355,8 +355,11 @@ class DeriveApi:
             ]})  # fmt: skip
         if method == "private/get_subaccount":
             return ok(
-                {"subaccount_id": body["subaccount_id"], "subaccount_value": "812.5",
-                 "risk_universe_id": self.accounts.get(body["subaccount_id"], self.universe)}
+                {
+                    "subaccount_id": body["subaccount_id"],
+                    "subaccount_value": "812.5",
+                    "risk_universe_id": self.accounts.get(body["subaccount_id"], self.universe),
+                }
             )
         return httpx.Response(200, json={"error": {"code": -32601, "message": "Method not found"}})
 

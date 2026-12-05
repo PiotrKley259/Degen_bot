@@ -159,9 +159,13 @@ class Trader:
     async def link_derive(self, label: str, user: str, wallet: str, subaccount_id: int):
         bot = self._owned(label, user, "derive")
         old = self.repo.link(label)
-        if old and old["wallet"] and old["wallet"].lower() != wallet.lower():
-            if self.repo.open_actions_of(label):
-                raise ApiError(409, "open_orders", "Close this bot's open orders before changing wallets.")
+        if (
+            old
+            and old["wallet"]
+            and old["wallet"].lower() != wallet.lower()
+            and self.repo.open_actions_of(label)
+        ):
+            raise ApiError(409, "open_orders", "Close this bot's orders before changing wallets.")
         venue = self._derive(bot, wallet, subaccount_id)
         try:
             if not await venue.registered():

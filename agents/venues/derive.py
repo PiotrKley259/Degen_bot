@@ -217,7 +217,8 @@ class DeriveVenue(Venue):
         result = await self._rpc("private/session_keys", {"wallet": self.wallet}, private=True)
         key = next(
             (
-                row for row in result["public_session_keys"]
+                row
+                for row in result["public_session_keys"]
                 if row["public_session_key"].lower() == self._signer.address.lower()
                 and row["expiry_sec"] > time.time()
             ),

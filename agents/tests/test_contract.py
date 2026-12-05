@@ -72,7 +72,7 @@ def test_bots(client):
     API.check("bots.get.response", body)
     assert [bot["label"] for bot in body["bots"]] == ["chad", "kevin", "tina", "moonmommy", "dave"]
     assert {bot["persona"] for bot in body["bots"]} == {
-        "train", "knife", "ath", "moon", "martingale"
+        "train", "knife", "ath", "moon", "martingale", "waterfall"
     }  # fmt: skip
     assert sum(bot["is_king"] for bot in body["bots"]) == 1
     assert all(bot["position"] is not None for bot in body["bots"])
@@ -280,7 +280,7 @@ def test_options_list_what_can_be_adopted():
     body = client.get("/options").json()
     API.check("options.get.response", body)
     assert [persona["key"] for persona in body["personas"]] == [
-        "train", "knife", "ath", "martingale"
+        "train", "knife", "ath", "martingale", "waterfall"
     ]  # fmt: skip
     assert body["personas"][0] == {
         "key": "train", "name": "Choo-Choo Chad", "summary": "Buys whatever pumped the most today.",

@@ -59,6 +59,7 @@ class Waterfall(Persona):
             f"{idea.asset} is falling. Short at {entry:g}, {idea.leverage:g}x. Mind the bounce.",
             f"{idea.asset} is down. Short at {entry:g}, {idea.leverage:g}x. Mind the bottom.",
             f"Short {idea.asset} at {entry:g}, {idea.leverage:g}x. The waterfall may flow back up.",
+            f"Red candles on {idea.asset}. Short at {entry:g} with {idea.leverage:g}x.",
         ]
 
     def scripted_lines(self) -> list[str]:
@@ -66,4 +67,7 @@ class Waterfall(Persona):
             "I follow the falling candles. Sometimes they follow me back up.",
             "The chart is red, and my stop is ready for the bounce.",
             "Gravity is my research department. It has made mistakes.",
+            "I follow the red candles all the way down.",
+            "My favorite direction is down, and I have a stop ready.",
+            "The trend is falling and I am following it.",
         ]

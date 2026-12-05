@@ -351,6 +351,7 @@ async def test_an_owner_gives_their_bot_a_name_a_character_and_assets(world, ali
             "ath",
             "moon",
             "martingale",
+            "waterfall",
         ]  # fmt: skip  (this world keeps the full cast)
         assert {v["venue"]: v["assets"] for v in options["venues"]} == {
             "derive": ["BTC", "ETH"], "binance": ["BTC", "ETH"],

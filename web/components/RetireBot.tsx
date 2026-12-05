@@ -1,12 +1,13 @@
 'use client'
 
 // The owner's way to delete a bot: one button on its page, a confirmation that says what
-// happens, one free signature. The backend moves the ENS name under the graveyard and closes
+// happens. The backend moves the ENS name under the graveyard and closes
 // what the bot holds; the web app never writes to ENS itself.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRef } from 'react'
 import { useAccount } from 'wagmi'
+import { useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
 import type { Degen } from '@/lib/degens'
 import { errorText, useSigner } from '@/lib/hooks'
@@ -15,10 +16,12 @@ import { retireMessage } from '@/lib/signing'
 export function RetireBot({ degen }: { degen: Degen }) {
   const { address } = useAccount()
   const signer = useSigner()
+  const device = useDevice()
   const qc = useQueryClient()
   const dialog = useRef<HTMLDialogElement>(null)
   const retire = useMutation({
     mutationFn: async () => {
+      if (device.supported) return device.run('retire', {}, degen.label)
       const { user, auth } = await signer.sign('Retire', (issuedAt) => retireMessage({ label: degen.label, issuedAt }))
       return api.retire(degen.label, { user, auth })
     },
@@ -80,7 +83,7 @@ export function RetireBot({ degen }: { degen: Degen }) {
             <li>Its open proposals close, and the test orders it holds for you are closed on {degen.venue || 'its venue'}.</li>
             <li>This cannot be undone, and the name cannot be used again.</li>
           </ul>
-          <p className="text-sm text-muted">Signing is free: no transaction, no gas. The move on Sepolia takes about a minute.</p>
+          <p className="text-sm text-muted">The move on Sepolia takes about a minute.</p>
           <p role="status" aria-live="polite" className="min-h-6 text-sm">
             {retire.error ? <span className="text-loss">{errorText(retire.error)}</span> : retire.isPending ? 'Moving the name under the graveyard. Keep this page open.' : null}
           </p>
@@ -89,7 +92,7 @@ export function RetireBot({ degen }: { degen: Degen }) {
               Keep it
             </button>
             <button type="button" className="btn btn-primary" disabled={retire.isPending} onClick={() => retire.mutate()}>
-              {retire.isPending ? 'Retiring…' : 'Sign and retire'}
+              {retire.isPending ? 'Retiring…' : 'Confirm retirement'}
             </button>
           </div>
         </div>

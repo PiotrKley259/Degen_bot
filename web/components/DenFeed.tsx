@@ -3,9 +3,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useId, useState } from 'react'
-import { deviceRequest, useDevice } from '@/lib/device'
+import { useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
-import type { DenMessage, DenPostResponse } from '@/lib/api-types'
+import type { DenMessage } from '@/lib/api-types'
 import type { Degen } from '@/lib/degens'
 import { shortAddress, timeAgo } from '@/lib/format'
 import { errorText, useDen, useSigner } from '@/lib/hooks'
@@ -17,7 +17,9 @@ import { Empty, ErrorBox, Loading, Pill } from './States'
  * plain list; `look="phone"` lays it out for the screen of the desk phone: a status bar, the
  * messages as chat bubbles in a scrolling screen, and the message form at the bottom.
  */
-export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel' }: { degens: Degen[]; bot?: string; limit?: number; canPost?: boolean; look?: 'panel' | 'phone' }) {
+type RecipientPicker = { id: string; open: boolean; close: () => void }
+
+export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel', picker }: { degens: Degen[]; bot?: string; limit?: number; canPost?: boolean; look?: 'panel' | 'phone'; picker?: RecipientPicker }) {
   const den = useDen({ bot, limit })
   const names = Object.fromEntries(degens.map((d) => [d.label, d.displayName]))
   const phone = look === 'phone'
@@ -32,7 +34,7 @@ export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel
       {den.data.messages.map((m) => (phone ? <Bubble key={m.id} m={m} names={names} /> : <DenItem key={m.id} m={m} names={names} />))}
     </ol>
   )
-  const post = canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} />
+  const post = canPost && <DenPost degens={degens.filter((d) => d.status === 'alive')} fixedTo={bot} picker={picker} />
   if (phone)
     return (
       <section aria-labelledby="den-h" className="flex min-h-0 flex-1 flex-col">
@@ -124,7 +126,7 @@ function DenItem({ m, names }: { m: DenMessage; names: Record<string, string> })
   )
 }
 
-function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
+function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: string; picker?: RecipientPicker }) {
   const signer = useSigner()
   const device = useDevice()
   const qc = useQueryClient()
@@ -136,18 +138,17 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
     mutationFn: async () => {
       const target = fixedTo ?? to
       if (!target) throw new Error('Pick a degen to talk to.')
-      if (signer.address && await device.active()) {
-        return deviceRequest<DenPostResponse>('den', { user: signer.address, to: target, text })
-      }
+      if (device.supported) return device.run('den', { to: target, text })
       const { user, auth } = await signer.sign('DenPost', (issuedAt) => denMessage({ to: target, text, issuedAt }))
       return api.postDen({ user, auth, to: target, text })
     },
     onSuccess: () => {
       setText('')
+      picker?.close()
       return qc.invalidateQueries({ queryKey: ['api', 'den'] })
     },
   })
-  if (!signer.address) return <p className="text-sm text-muted">Connect a wallet to talk to a degen.</p>
+  if (!signer.address) return <p id={picker?.id} className="text-sm text-muted">Connect a wallet to talk to a degen.</p>
   return (
     <form
       className="space-y-2 rounded-md border border-line bg-panel-2 p-3"
@@ -158,7 +159,7 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
     >
       <div className="flex flex-wrap items-end gap-2">
         {!fixedTo && (
-          <div>
+          <div id={picker?.id} hidden={picker && !picker.open}>
             <label htmlFor={toId} className="block text-xs text-muted">
               To
             </label>
@@ -172,7 +173,10 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
             </select>
           </div>
         )}
-        <div className="min-w-48 flex-1">
+        {picker && !picker.open && <p className="w-full text-xs text-muted">
+          {to ? 'To ' + (degens.find(d => d.label === to)?.displayName ?? to) : 'Press Show To to choose a degen.'}
+        </p>}
+        <div className="min-w-0 basis-36 flex-1">
           <label htmlFor={textId} className="block text-xs text-muted">
             Message
           </label>
@@ -185,7 +189,7 @@ function DenPost({ degens, fixedTo }: { degens: Degen[]; fixedTo?: string }) {
             className="w-full rounded-md border border-line bg-bg px-2 py-1.5 text-sm"
           />
         </div>
-        <button type="submit" disabled={post.isPending || !text.trim()} className="btn btn-sm btn-primary">
+        <button type="submit" disabled={post.isPending || !text.trim() || !(fixedTo ?? to)} className="btn btn-sm btn-primary">
           {post.isPending ? 'Sending…' : 'Send'}
         </button>
       </div>

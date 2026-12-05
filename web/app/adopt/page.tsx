@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react'
 import { VenueConnection } from '@/components/VenueConnection'
 import { Avatar } from '@/components/Avatar'
 import { Card } from '@/components/States'
+import { useDevice } from '@/lib/device'
 import { api } from '@/lib/api'
 import { ENUMS, type AdoptRequest, type Bot, type Limits } from '@/lib/api-types'
 import { PROJECT } from '@/lib/config'
@@ -53,6 +54,7 @@ function StepTitle({ n, title, muted = false }: { n: number; title: string; mute
 
 function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot | null }) {
   const signer = useSigner()
+  const device = useDevice()
   const qc = useQueryClient()
   const { degens } = useDegens()
   const [label, setLabel] = useState('')
@@ -83,14 +85,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
   const adopt = useMutation({
     mutationFn: async () => {
       const limits: Limits = { bankroll_usd: b, max_bet_usd: m, mode: mode as Limits['mode'] }
-      const base = { label, persona: chosen, venue, bankrollUsd: b, maxBetUsd: m, mode }
-      // an adoption with a name, a voice or assets of its own is signed as AdoptCustom, so the wallet shows them
-      const { user, auth } = isCustom(custom)
-        ? await signer.sign('AdoptCustom', (issuedAt) => adoptCustomMessage({ ...base, ...custom, issuedAt }))
-        : await signer.sign('Adopt', (issuedAt) => adoptMessage({ ...base, issuedAt }))
-      return api.adopt({
-        user,
-        auth,
+      const input = {
         label,
         persona: chosen as Bot['persona'],
         venue: venue as Bot['venue'],
@@ -98,7 +93,13 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
         ...(custom.displayName ? { display_name: custom.displayName } : {}),
         ...(custom.voice ? { voice: custom.voice } : {}),
         ...(custom.assets ? { assets: custom.assets as AdoptRequest['assets'] } : {}),
-      })
+      }
+      if (device.supported) return device.run('adopt', input)
+      const base = { label, persona: chosen, venue, bankrollUsd: b, maxBetUsd: m, mode }
+      const signed = isCustom(custom)
+        ? await signer.sign('AdoptCustom', (issuedAt) => adoptCustomMessage({ ...base, ...custom, issuedAt }))
+        : await signer.sign('Adopt', (issuedAt) => adoptMessage({ ...base, issuedAt }))
+      return api.adopt({ ...input, ...signed })
     },
     onSuccess: (res) => {
       onAdopted(res.bot)
@@ -130,7 +131,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
-      <StepTitle n={1} title="Choose and sign" />
+      <StepTitle n={1} title="Choose your degen" />
       <div>
         <label htmlFor="label" className="block text-sm font-medium">
           Name
@@ -298,7 +299,7 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
 
       {signer.address ? (
         <button type="submit" disabled={!label || !chosen || !!labelProblem || !!moneyProblem || adopt.isPending} className="btn btn-primary">
-          {adopt.isPending ? 'Signing and spawning (about a minute)…' : 'Sign and adopt'}
+          {adopt.isPending ? 'Adopting (about a minute)…' : 'Adopt degen'}
         </button>
       ) : (
         <div className="flex items-center gap-3">

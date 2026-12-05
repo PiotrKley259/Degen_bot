@@ -18,7 +18,7 @@ export default function GraveyardPage() {
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Graveyard</h1>
         <p className="max-w-2xl text-muted">
-          Retired degens move to graveyard.{PROJECT}. Their names still resolve, with degen-status set to dead and their old records kept for anyone to check.
+          Retired degens move to graveyard.{PROJECT}. Their names still resolve, with degen-status set to dead and their old records are kept.
         </p>
       </header>
       <BackendNote error={board.error} />

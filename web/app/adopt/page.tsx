@@ -192,8 +192,9 @@ function AdoptForm({ onAdopted, done }: { onAdopted: (b: Bot) => void; done: Bot
 
       {caps && (
         <fieldset className="space-y-4 rounded-card border border-line bg-panel p-4">
-          <legend className="px-1 text-sm font-medium">Its own personality (optional)</legend>
-          <div>
+          {/* floated, so it lies inside the white box instead of on its border */}
+          <legend className="float-left w-full text-sm font-medium">Its own personality (optional)</legend>
+          <div className="clear-both">
             <label htmlFor="display-name" className="block text-sm font-medium">
               Name on the floor
             </label>

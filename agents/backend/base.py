@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 from agents.api.models import (
     Action,
-    AdoptRequest,
+    AdoptData,
     AdoptResponse,
     Bot,
     BotsResponse,
@@ -16,17 +16,17 @@ from agents.api.models import (
     DenPostResponse,
     DenResponse,
     LeaderboardResponse,
-    LinkBinanceRequest,
-    LinkDeriveRequest,
+    LinkBinanceData,
+    LinkDeriveData,
     OptionsResponse,
-    RetireRequest,
+    RetireData,
     RetireResponse,
     VenueLink,
 )
 
 
 class Backend(ABC):
-    """Requests arrive already validated and with their signature verified."""
+    """Requests arrive already validated and with their owner authenticated."""
 
     @abstractmethod
     async def list_bots(self, owner: str | None) -> BotsResponse: ...
@@ -35,10 +35,10 @@ class Backend(ABC):
     async def get_bot(self, label: str) -> Bot | None: ...
 
     @abstractmethod
-    async def adopt(self, req: AdoptRequest) -> AdoptResponse: ...
+    async def adopt(self, req: AdoptData) -> AdoptResponse: ...
 
     @abstractmethod
-    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+    async def retire(self, label: str, req: RetireData) -> RetireResponse:
         """The owner retires their bot. Anyone else gets 403."""
 
     @abstractmethod
@@ -66,10 +66,10 @@ class Backend(ABC):
     async def leaderboard(self) -> LeaderboardResponse: ...
 
     @abstractmethod
-    async def link_derive(self, req: LinkDeriveRequest) -> VenueLink: ...
+    async def link_derive(self, req: LinkDeriveData) -> VenueLink: ...
 
     @abstractmethod
-    async def link_binance(self, req: LinkBinanceRequest) -> VenueLink: ...
+    async def link_binance(self, req: LinkBinanceData) -> VenueLink: ...
 
     @abstractmethod
     async def a2a_reply(

@@ -86,23 +86,29 @@ const signature = await walletClient.signTypedData({
 
 ## Remember this device
 
-A connected wallet can sign one Sign-In with Ethereum message to authorize Den
-posts and manual Follow/Fade testnet orders in this browser for seven days.
-The header's **Forget this device** button revokes that session immediately.
-Adoption and venue permissions still use their individual wallet signatures.
-The Derive session-key expiry is independent.
+On the first bot action in a secure browser, the wallet can sign in for seven
+days. The session covers Den messages and Follow/Fade orders within the bot's
+limits. The management grant also covers adopting and retiring bots and managing
+Derive testnet and Binance Demo links, including remembered Binance credentials.
+Derive's own login and session-key registration are authorized separately on Derive.
+**Forget this device** revokes the DegenBot session.
 
 The Next.js route `POST /api/device?op=...` keeps the credential in a host-only,
 HttpOnly, SameSite=Strict cookie per wallet. Production requires HTTPS and the
 web origin in the backend's `CORS_ORIGINS`. The web server must be able to reach
 `NEXT_PUBLIC_API_URL`. The proxy accepts same-origin JSON requests only.
 
-The backend issues a five-minute challenge bound to the owner and web origin,
-verifies the exact server-generated message, and rotates the single-use challenge
-into a random bearer credential. SQLite stores its digest, owner, origin, expiry,
-and consumed request IDs. Only the device Den and Follow/Fade endpoints accept
-it for actions. They reuse the same business logic as signed writes. A repeated
-request ID cannot place another order. Live sessions survive backend restarts.
+`POST /device/challenge` accepts `{"user":"0x…","manage_bots":true}` for the
+management grant. The server binds the scope to its five-minute challenge and
+includes it in the signed message. Omitting the flag requests the original
+chat and order grant. Login and status report `expires` and `manage_bots`.
+Existing sessions retain their original permissions.
+
+Management routes under `/device` mirror `/bots`, `/bots/{label}/retire`,
+`/venues/derive`, `/venues/binance` and `/venues/binance/account`. Their JSON
+bodies omit `auth`. All device actions require the matching wallet, origin,
+active bearer token and a single-use UUID in `X-Request-Id`. They use the same
+owner checks, bot limits and venue validation as the individually signed routes.
 
 ## Remember a Binance Demo account
 
@@ -119,5 +125,4 @@ in `apiKey`. Other operations use an empty signed key and omit the credentials.
 The operation strings are `remember linked account`, `check connection`,
 `use remembered account`, and `forget remembered account`. The response contains
 `connected` and a human-readable `message`. A connection check reads the Spot
-account and USD-M Futures balance. It places no orders. Remembered device
-sessions cannot authorize changes to venue credentials.
+account and USD-M Futures balance. It places no orders. Device sessions require the management grant for these operations.

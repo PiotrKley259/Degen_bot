@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import httpx2 as httpx
 
 from agents.api.errors import ApiError, not_found
-from agents.api.models import BinanceAccountRequest, BinanceAccountResponse
+from agents.api.models import BinanceAccountData, BinanceAccountResponse
 from agents.config import Settings
 from agents.keys import bot_account
 from agents.repo import BotRow, CallRow, Repo
@@ -206,7 +206,7 @@ class Trader:
             ),
         )
 
-    async def manage_binance_account(self, req: BinanceAccountRequest) -> BinanceAccountResponse:
+    async def manage_binance_account(self, req: BinanceAccountData) -> BinanceAccountResponse:
         op = req.operation
         if op == "connect and remember":
             if min(len(req.api_key), len(req.api_secret)) < 16:

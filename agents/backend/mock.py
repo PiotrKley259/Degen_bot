@@ -15,7 +15,7 @@ from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
     Action,
-    AdoptRequest,
+    AdoptData,
     AdoptResponse,
     Author,
     Bot,
@@ -34,8 +34,8 @@ from agents.api.models import (
     DenResponse,
     Grave,
     LeaderboardResponse,
-    LinkBinanceRequest,
-    LinkDeriveRequest,
+    LinkBinanceData,
+    LinkDeriveData,
     OptionLimits,
     OptionsResponse,
     Order,
@@ -45,7 +45,7 @@ from agents.api.models import (
     Position,
     RankRow,
     Receipts,
-    RetireRequest,
+    RetireData,
     RetireResponse,
     Side,
     Source,
@@ -858,7 +858,7 @@ class MockBackend(Backend):
 
     # ------------------------------------------------------------ writes
 
-    async def adopt(self, req: AdoptRequest) -> AdoptResponse:
+    async def adopt(self, req: AdoptData) -> AdoptResponse:
         s = self._s
         taken = {grave.label for grave in s.graves} | set(s.bots)
         if req.label in taken:
@@ -915,7 +915,7 @@ class MockBackend(Backend):
         self._rank()
         return AdoptResponse(bot=bot)
 
-    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+    async def retire(self, label: str, req: RetireData) -> RetireResponse:
         s = self._s
         bot = self._bot(label)
         if bot.owner is None or bot.owner.lower() != req.user.lower():
@@ -966,7 +966,7 @@ class MockBackend(Backend):
             raise ApiError(409, "venue_mismatch", f"{label} trades on {bot.venue}, not {venue}.")
         return bot
 
-    async def link_derive(self, req: LinkDeriveRequest) -> VenueLink:
+    async def link_derive(self, req: LinkDeriveData) -> VenueLink:
         bot = self._owned_bot(req.bot, req.user, "derive")
         bot.linked = True
         bot.updated_at = self._now()
@@ -981,7 +981,7 @@ class MockBackend(Backend):
             message="Mock: session key accepted. The bot can trade and cannot withdraw.",
         )
 
-    async def link_binance(self, req: LinkBinanceRequest) -> VenueLink:
+    async def link_binance(self, req: LinkBinanceData) -> VenueLink:
         # The mock never stores or logs the key and secret.
         bot = self._owned_bot(req.bot, req.user, "binance")
         bot.linked = True

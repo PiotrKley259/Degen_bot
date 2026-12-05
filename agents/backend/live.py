@@ -7,7 +7,7 @@ from agents.api import models
 from agents.api.errors import ApiError, not_found
 from agents.api.models import (
     Action,
-    AdoptRequest,
+    AdoptData,
     AdoptResponse,
     Author,
     Bot,
@@ -24,8 +24,8 @@ from agents.api.models import (
     DenResponse,
     Grave,
     LeaderboardResponse,
-    LinkBinanceRequest,
-    LinkDeriveRequest,
+    LinkBinanceData,
+    LinkDeriveData,
     OptionLimits,
     OptionsResponse,
     Order,
@@ -34,7 +34,7 @@ from agents.api.models import (
     Position,
     RankRow,
     Receipts,
-    RetireRequest,
+    RetireData,
     RetireResponse,
     VenueLink,
     VenueOption,
@@ -263,7 +263,7 @@ class LiveBackend(Backend):
 
     # ------------------------------------------------------------ writes
 
-    async def adopt(self, req: AdoptRequest) -> AdoptResponse:
+    async def adopt(self, req: AdoptData) -> AdoptResponse:
         if req.assets is not None:
             offered = self._assets(req.venue)
             unknown = [asset for asset in req.assets if asset not in offered]
@@ -279,7 +279,7 @@ class LiveBackend(Backend):
         )  # fmt: skip
         return AdoptResponse(bot=self._bot(bot))
 
-    async def retire(self, label: str, req: RetireRequest) -> RetireResponse:
+    async def retire(self, label: str, req: RetireData) -> RetireResponse:
         bot = self.repo.bot(label)
         if bot is None or bot.status != "alive":
             raise not_found(f"No live bot named {label}.")
@@ -342,13 +342,13 @@ class LiveBackend(Backend):
         message, reply = await self.runtime.den.chat(req.user, req.to, req.text)
         return DenPostResponse(message=self._message(message), reply=self._message(reply))
 
-    async def link_derive(self, req: LinkDeriveRequest) -> VenueLink:
+    async def link_derive(self, req: LinkDeriveData) -> VenueLink:
         result = await self.runtime.trader.link_derive(
             req.bot, req.user, req.wallet, req.subaccount_id
         )
         return self._link(req.user, req.bot, "derive", result)
 
-    async def link_binance(self, req: LinkBinanceRequest) -> VenueLink:
+    async def link_binance(self, req: LinkBinanceData) -> VenueLink:
         result = await self.runtime.trader.link_binance(
             req.bot, req.user, req.api_key, req.api_secret
         )

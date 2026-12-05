@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS device_sessions (
     origin TEXT NOT NULL,
     issued INTEGER NOT NULL,
     expires INTEGER NOT NULL,
-    active INTEGER NOT NULL DEFAULT 0
+    active INTEGER NOT NULL DEFAULT 0,
+    manage_bots INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS device_expiry ON device_sessions(expires);
 CREATE TABLE IF NOT EXISTS device_actions (
@@ -209,6 +210,13 @@ class Store:
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self.script(SCHEMA)
+        # Old sessions and pending challenges keep the original chat/order scope.
+        with self.transaction():
+            columns = self.query("PRAGMA table_info(device_sessions)")
+            if not any(column["name"] == "manage_bots" for column in columns):
+                self.execute(
+                    "ALTER TABLE device_sessions ADD COLUMN manage_bots INTEGER NOT NULL DEFAULT 0"
+                )
 
     @contextmanager
     def transaction(self):

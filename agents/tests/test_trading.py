@@ -13,6 +13,7 @@ from agents.tests.test_engine import NOW, World
 from agents.trading import Trader
 from agents.venues.base import Access, Venue, VenueError, VenueOrder, opposite
 from agents.venues.binance import BinanceVenue
+from agents.venues.derive import DeriveVenue
 
 pytestmark = pytest.mark.anyio
 API_KEY, API_SECRET = "A" * 64, "S" * 64
@@ -489,3 +490,54 @@ async def test_remember_requires_explicit_signature_and_valid_key(desk):
     assert result.status_code == 200 and not result.json()["connected"]
     assert not desk.repo.link("wanda")
     assert not desk.repo.store.one("SELECT * FROM binance_accounts")
+
+
+async def test_close_uses_the_account_where_the_order_opened(desk, monkeypatch):
+    anchor = object.__new__(DeriveVenue)
+    selected = FakeVenue("derive")
+    accounts = []
+
+    def choose(account):
+        accounts.append(account)
+        return selected
+
+    monkeypatch.setattr(anchor, "for_subaccount", choose)
+    monkeypatch.setattr(desk.trader, "venue_of", lambda bot: anchor)
+    desk.repo.add_action(
+        NOW,
+        "call-1",
+        "follow",
+        desk.alice.address,
+        bot="dora",
+        status="placed",
+        venue="derive",
+        instrument="ETH-PERP",
+        market="perp",
+        side="long",
+        size=0.2,
+        subaccount_id=23,
+    )
+    action = desk.repo.open_actions_of("dora")[0]
+    assert await desk.trader._close_action(action, "test")
+    assert accounts == [23]
+    assert selected.closed == [("ETH-PERP", "perp", "long", 0.2)]
+
+
+async def test_relink_preserves_legacy_open_order_subaccount(desk):
+    assert (await desk.link("dora")).json()["status"] == "linked"
+    desk.repo.add_action(
+        NOW,
+        "call-1",
+        "follow",
+        desk.alice.address,
+        bot="dora",
+        status="placed",
+        venue="derive",
+        instrument="ETH-PERP",
+        market="perp",
+        side="long",
+        size=0.2,
+    )
+    result = await desk.trader.link_derive("dora", desk.alice.address, desk.alice.address, 10)
+    assert result.status == "linked"
+    assert desk.repo.open_actions_of("dora")[0]["subaccount_id"] == 9

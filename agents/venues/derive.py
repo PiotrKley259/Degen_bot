@@ -13,13 +13,14 @@ user as a session key of their Derive wallet. What the docs say about scopes
 - A key can be limited to a list of subaccounts, has an expiry and may have
   an IP allow-list.
 
-So the bot asks for `trade:orderbook:perp` on one subaccount and refuses to
+So the bot asks for `trade:orderbook:perp` on the selected subaccounts and refuses to
 link a key that can also withdraw or transfer.
 
 Orders go through derive-py, which signs each one (EIP-712) with the session
 key. Reads that need no order signing use plain HTTP with the login headers.
 """
 
+import logging
 import time
 from decimal import Decimal
 from typing import Any
@@ -37,6 +38,8 @@ from agents.venues.base import (
     floor_to_step,
     opposite,
 )
+
+log = logging.getLogger(__name__)
 
 TRADE_SCOPES = {"admin", "trade:all", "trade:orderbook:all", "trade:orderbook:perp"}
 # Scopes that can move funds out of the subaccount.
@@ -176,6 +179,7 @@ class DeriveVenue(Venue):
             notional_usd=round(filled * price, 2),
             leverage=float(leverage),
             placed_at=int(order.creation_timestamp) // 1000,
+            subaccount_id=self.subaccount_id,
         )
 
     async def place_order(
@@ -192,10 +196,59 @@ class DeriveVenue(Venue):
                 f"{notional_usd:g} USD is below Derive's minimum order of {minimum.normalize():f} "
                 f"{instrument.split('-')[0]} (about {float(minimum) * price:.0f} USD)."
             )
-        await self._check_universe(instrument, details)
-        return await self._order(instrument, side, amount, leverage, reduce_only=False)
+        selected = await self.select_subaccount(instrument, details)
+        venue = self if selected == self.subaccount_id else self.for_subaccount(selected)
+        try:
+            return await venue._order(instrument, side, amount, leverage, reduce_only=False)
+        finally:
+            if venue is not self:
+                try:
+                    await venue.close()
+                except Exception:
+                    log.exception("closing Derive connection failed")
 
     # ------------------------------------------------------------ risk universes
+
+    def for_subaccount(self, subaccount_id: int) -> "DeriveVenue":
+        return DeriveVenue(self._client, self._api, self.wallet, subaccount_id, self._signer)
+
+    async def select_subaccount(self, instrument: str, details: dict[str, Any]) -> int:
+        """Select a permitted subaccount in the instrument's risk universe."""
+        result = await self._rpc("private/session_keys", {"wallet": self.wallet}, private=True)
+        key = next(
+            (
+                row
+                for row in result["public_session_keys"]
+                if row["public_session_key"].lower() == self._signer.address.lower()
+                and row["expiry_sec"] > time.time()
+            ),
+            None,
+        )
+        if key is None:
+            raise VenueError("The bot's Derive session key is expired. Reconnect Derive.")
+        scopes = set(key.get("protocol_scopes") or [])
+        if not scopes & TRADE_SCOPES or scopes & MOVE_SCOPES:
+            raise VenueError("The bot's Derive permissions have changed. Reconnect Derive.")
+        ids = key.get("subaccount_ids") or [self.subaccount_id]
+        wanted = details.get("risk_universe_id")
+        if wanted is None:
+            raise VenueError(f"Derive did not report the risk universe for {instrument}.")
+        candidates = []
+        for account in sorted(set(ids)):
+            info = await self._rpc(
+                "private/get_subaccount", {"subaccount_id": account}, private=True
+            )
+            universe = info.get("risk_universe_id")
+            if universe is not None and int(universe) == int(wanted):
+                candidates.append((float(info.get("subaccount_value") or 0), -int(account)))
+        if not candidates:
+            names = await self._universe_names()
+            name = names.get(int(wanted), f"number {wanted}")
+            raise VenueError(
+                f"No authorized Derive subaccount matches {instrument} ({name}). "
+                "Create and fund one on Derive, then reconnect."
+            )
+        return -max(candidates)[1]
 
     async def _universe_names(self) -> dict[int, str]:
         try:

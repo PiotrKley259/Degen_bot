@@ -72,7 +72,7 @@ def test_bots(client):
     API.check("bots.get.response", body)
     assert [bot["label"] for bot in body["bots"]] == ["chad", "kevin", "tina", "moonmommy", "dave"]
     assert {bot["persona"] for bot in body["bots"]} == {
-        "train", "knife", "ath", "moon", "martingale", "waterfall"
+        "train", "knife", "ath", "moon", "martingale"
     }  # fmt: skip
     assert sum(bot["is_king"] for bot in body["bots"]) == 1
     assert all(bot["position"] is not None for bot in body["bots"])

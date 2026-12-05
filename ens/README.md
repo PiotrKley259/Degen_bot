@@ -2,7 +2,7 @@
 
 A small HTTP service (TypeScript, viem, Hono) that gives every DegenBot an
 ENSv2 subname on Sepolia and keeps its records up to date. The backend in
-`agents/` is its only client; the web app reads ENS directly and never calls it.
+`agents/` is its only client; the web app reads ENS directly.
 
 - Contract: `shared/ens/*.schema.json` and `shared/ens-records.md`
 - Commands: the Commands section of the repo-root `CLAUDE.md`
@@ -13,7 +13,7 @@ ENSv2 subname on Sepolia and keeps its records up to date. The backend in
 
 | Endpoint                          | What happens on Sepolia                                          |
 | --------------------------------- | ---------------------------------------------------------------- |
-| `POST /bots`                      | `<label>.<project>`: bot resolver with every record, ERC-8004 agent, per-key write grants for the bot key. Idempotent and converging |
+| `POST /bots`                      | `<label>.<project>`: bot resolver record, ERC-8004 agent, per-key write grants for the bot key. Idempotent and converging |
 | `PATCH /bots/{label}/records`     | the bot key (or a granted writer) writes `degen-*` records       |
 | `POST /bots/{label}/inbox-writers`| lets another bot write this bot's `degen-inbox`                  |
 | `POST /bots/{label}/retire`       | status dead, write grants revoked, name moves to `<label>.graveyard.<project>` |
@@ -22,7 +22,7 @@ ENSv2 subname on Sepolia and keeps its records up to date. The backend in
 
 ## Running it on the VM
 
-The service listens on **127.0.0.1 only** (`ENS_SERVICE_HOST`, port
+The service listens on **127.0.0.1** (`ENS_SERVICE_HOST`, port
 `ENS_SERVICE_PORT`, default 8787). Keep it off the internet: it signs
 transactions with the operator key. Set `ENS_SERVICE_TOKEN` to require a
 bearer token as well.

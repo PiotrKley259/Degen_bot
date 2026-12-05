@@ -188,6 +188,7 @@ CREATE TABLE IF NOT EXISTS actions (
     notional_usd REAL,
     leverage REAL,
     venue_order_id TEXT,
+    subaccount_id INTEGER,
     created_at INTEGER NOT NULL,
     closed_at INTEGER,
     close_price REAL,
@@ -210,6 +211,11 @@ class Store:
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.execute("PRAGMA foreign_keys=ON")
         self.script(SCHEMA)
+        # Remember the opening account for future closes.
+        with self.transaction():
+            columns = self.query("PRAGMA table_info(actions)")
+            if not any(column["name"] == "subaccount_id" for column in columns):
+                self.execute("ALTER TABLE actions ADD COLUMN subaccount_id INTEGER")
         # Old sessions and pending challenges keep the original chat/order scope.
         with self.transaction():
             columns = self.query("PRAGMA table_info(device_sessions)")

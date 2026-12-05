@@ -7,14 +7,15 @@ const matching = '0xeB8d770ec18DB98Db922E9D83260A585b9F0DeAD'
 const perpScope = 5n // trade:orderbook:perp
 export const keyDays = 7
 
-export function registration(owner: Address, bot: Address, subaccount: number, now: number, nonce: bigint) {
-  if (!Number.isSafeInteger(subaccount) || subaccount <= 0) throw new Error('Select a trading subaccount.')
+export function registration(owner: Address, bot: Address, subaccounts: number | number[], now: number, nonce: bigint) {
+  const ids = Array.isArray(subaccounts) ? [...new Set(subaccounts)] : [subaccounts]
+  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error('No valid trading subaccounts found.')
   const seconds = Math.floor(now / 1000)
   const expiry = seconds + keyDays * 86400
   const signatureExpiry = seconds + 600
   const data = encodeAbiParameters(
     [{ type: 'address' }, { type: 'uint256' }, { type: 'uint256[]' }, { type: 'uint256[]' }],
-    [getAddress(bot), BigInt(expiry), [perpScope], [BigInt(subaccount)]],
+    [getAddress(bot), BigInt(expiry), [perpScope], ids.map(BigInt)],
   )
   const typedData = {
     domain: { name: 'Matching', version: '1.0', chainId: sepolia.id, verifyingContract: matching },
@@ -24,11 +25,11 @@ export function registration(owner: Address, bot: Address, subaccount: number, n
       { name: 'expiry', type: 'uint256' }, { name: 'owner', type: 'address' }, { name: 'signer', type: 'address' },
     ] },
     primaryType: 'Action',
-    // Registration is wallet-level. Only the chosen subaccount is granted in data.
+    // The signature grants this bot perpetual trading on the discovered subaccounts.
     message: { subaccountId: 0n, nonce, module: sessionModule, data, expiry: BigInt(signatureExpiry), owner, signer: owner },
   } as const
   return { typedData, params: {
-    wallet: owner, signer: owner, public_session_key: bot, subaccount_ids: [subaccount],
+    wallet: owner, signer: owner, public_session_key: bot, subaccount_ids: ids,
     expiry_sec: expiry, signature_expiry_sec: signatureExpiry, nonce: nonce.toString(),
     protocol_scopes: ['trade:orderbook:perp'], offchain_scopes: ['account_info'],
   } }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, useSignMessage, useSignTypedData, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
-import { getAddress, isAddress, type Address } from 'viem'
+import { getAddress, type Address } from 'viem'
 import { useDevice } from '@/lib/device'
 import { api, type BinanceAccountOperation } from '@/lib/api'
 import type { Bot, VenueLink } from '@/lib/api-types'
@@ -115,81 +115,50 @@ function DeriveForm({ bot, owner, onLinked }: FormProps) {
   const { switchChainAsync } = useSwitchChain()
   const { signMessageAsync } = useSignMessage()
   const { signTypedDataAsync } = useSignTypedData()
-  const session = useRef<DeriveSession | null>(null)
   const active = useRef(true)
-  const [ids, setIds] = useState<number[]>([])
-  const [selection, setSelection] = useState('')
-  const [manual, setManual] = useState(false)
-  const [wallet, setWallet] = useState<string>(owner)
-  const [registered, setRegistered] = useState(false)
+  const session = useRef<DeriveSession | null>(null)
+
   useEffect(() => {
     active.current = true
     return () => { active.current = false; session.current?.close() }
   }, [])
-  const discover = useMutation({
-    mutationFn: async () => {
-      session.current?.close()
-      session.current = null
-      setIds([]); setSelection(''); setRegistered(false)
-      if (chainId !== sepolia.id) await switchChainAsync({ chainId: sepolia.id })
-      const result = await DeriveSession.login(owner, message => signMessageAsync({ account: owner, message }))
-      if (!active.current || !result.ids.length) result.session.close()
-      else {
-        session.current = result.session
-        setIds(result.ids)
-        if (result.ids.length === 1) setSelection(String(result.ids[0]))
-      }
-      return result.ids
-    },
-  })
+
   const link = useMutation({
     mutationFn: async () => {
-      const id = Number(selection)
-      if (!/^\d+$/.test(selection) || !Number.isSafeInteger(id) || id <= 0) throw new Error('Choose a valid subaccount ID.')
-      const account = manual ? wallet.trim() : owner
-      if (!isAddress(account)) throw new Error('Enter the wallet address that owns the Derive subaccount.')
-      if (!manual && !registered) {
-        const connection = session.current
-        if (!connection || !ids.includes(id)) throw new Error('Find your subaccounts again.')
-        if (chainId !== sepolia.id) await switchChainAsync({ chainId: sepolia.id })
+      if (chainId !== sepolia.id) await switchChainAsync({ chainId: sepolia.id })
+      session.current?.close()
+      const result = await DeriveSession.login(owner, message => signMessageAsync({ account: owner, message }))
+      session.current = result.session
+      try {
+        if (!active.current) throw new Error('Open the connection settings again.')
+        if (!result.ids.length) throw new Error('No Derive trading subaccounts found. Create and fund one on Derive first.')
+        const ids = [...new Set(result.ids)].sort((a, b) => a - b)
         const now = Date.now()
         const random = crypto.getRandomValues(new Uint32Array(1))[0]!
         const nonce = BigInt(now) * 1000000n + BigInt(random % 1000000)
-        const grant = registration(owner, getAddress(bot.address), id, now, nonce)
+        const grant = registration(owner, getAddress(bot.address), ids, now, nonce)
         const signature = await signTypedDataAsync({ ...grant.typedData, account: owner })
         if (!active.current) throw new Error('Open the connection settings again.')
-        await connection.request('private/set_session_key', { ...grant.params, signature })
-        setRegistered(true)
+        await result.session.request('private/set_session_key', { ...grant.params, signature })
+        const input = { bot: bot.label, wallet: owner, subaccount_id: ids[0]! }
+        if (device.supported) return device.run('derive', input)
+        const signed = await signer.sign('LinkDerive', issuedAt => linkDeriveMessage({
+          bot: bot.label, wallet: owner, subaccountId: ids[0]!, issuedAt,
+        }))
+        return api.linkDerive({ ...input, ...signed })
+      } finally {
+        result.session.close()
+        session.current = null
       }
-      if (!active.current) throw new Error('Reconnect the owner wallet to verify the link.')
-      const input = { bot: bot.label, wallet: account, subaccount_id: id }
-      if (device.supported) return device.run('derive', input)
-      const { user, auth } = await signer.sign('LinkDerive', issuedAt => linkDeriveMessage({ bot: bot.label, wallet: account, subaccountId: id, issuedAt }))
-      return api.linkDerive({ ...input, user, auth })
     },
     onSuccess: result => { if (result.status === 'linked') onLinked() },
   })
-  const busy = discover.isPending || link.isPending
-  return <fieldset className="space-y-3" disabled={busy}>
-    {manual ? <>
-      <label className="block">Derive owner wallet<input className={inputClass} value={wallet} onChange={e => setWallet(e.target.value)} /></label>
-      <label className="block">Registered subaccount ID<input className={inputClass} inputMode="numeric" value={selection} onChange={e => setSelection(e.target.value.trim())} /></label>
-    </> : <>
-      <p>Authorize bot <code className="break-all">{bot.address}</code> for perpetual orders on one Sepolia subaccount for {keyDays} days. Withdrawals and transfers stay disabled.</p>
-      <button className="btn btn-ghost" onClick={() => { link.reset(); discover.mutate() }}>{discover.isPending ? 'Finding subaccounts…' : 'Find my Derive subaccounts'}</button>
-      {discover.data?.length === 0 && <p>No trading subaccounts found. Fund one with test collateral, then search again.</p>}
-      <a href="https://testnet.app.derive.xyz/" className="block underline" target="_blank" rel="noreferrer">Open Derive testnet to manage test collateral</a>
-      {ids.length > 0 && <label className="block">Trading subaccount<select className={inputClass} value={selection} onChange={e => { setSelection(e.target.value); setRegistered(false); link.reset() }}>
-        <option value="">Choose a subaccount</option>
-        {ids.map(id => <option key={id} value={id}>{id}</option>)}
-      </select></label>}
-    </>}
-    {(manual || ids.length > 0) && <button className="btn btn-primary" disabled={!selection} onClick={() => link.mutate()}>
-      {link.isPending ? 'Connecting…' : manual || registered ? 'Verify existing permission' : 'Authorize and connect'}
-    </button>}
-    <button className="block underline text-sm" onClick={() => {
-      setManual(!manual); setSelection(''); setRegistered(false); discover.reset(); link.reset()
-    }}>{manual ? 'Find subaccounts with my wallet' : 'I already registered the bot on Derive'}</button>
-    <Feedback data={link.data} error={link.error || discover.error} />
+  return <fieldset className="space-y-3" disabled={link.isPending}>
+    <p>Authorize bot <code className="break-all">{bot.address}</code> for perpetual orders across your existing Derive testnet subaccounts for {keyDays} days. Withdrawals and transfers stay disabled.</p>
+    <button className="btn btn-primary" onClick={() => link.mutate()}>
+      {link.isPending ? 'Connecting…' : 'Connect all Derive subaccounts'}
+    </button>
+    <a href="https://testnet.app.derive.xyz/" className="block underline" target="_blank" rel="noreferrer">Open Derive testnet to manage test collateral</a>
+    <Feedback data={link.data} error={link.error} />
   </fieldset>
 }

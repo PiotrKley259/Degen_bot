@@ -139,6 +139,13 @@ class Trader:
             return LinkResult("rejected", session_key, access)
         now = int(self._clock())
         with self.repo.store.transaction():
+            old = self.repo.link(bot.label)
+            if bot.venue == "derive" and old and old["subaccount_id"] is not None:
+                self.repo.store.execute(
+                    "UPDATE actions SET subaccount_id=? WHERE bot=? AND venue='derive' "
+                    "AND status='placed' AND closed_at IS NULL AND subaccount_id IS NULL",
+                    (old["subaccount_id"], bot.label),
+                )
             self.repo.save_link(
                 bot.label, bot.venue, bot.owner, now, can_withdraw=access.can_withdraw, **link
             )
@@ -151,6 +158,10 @@ class Trader:
 
     async def link_derive(self, label: str, user: str, wallet: str, subaccount_id: int):
         bot = self._owned(label, user, "derive")
+        old = self.repo.link(label)
+        if old and old["wallet"] and old["wallet"].lower() != wallet.lower():
+            if self.repo.open_actions_of(label):
+                raise ApiError(409, "open_orders", "Close this bot's open orders before changing wallets.")
         venue = self._derive(bot, wallet, subaccount_id)
         try:
             if not await venue.registered():
@@ -365,6 +376,7 @@ class Trader:
             venue=order.venue, market=order.market, instrument=order.instrument, side=order.side,
             size=order.size, price=order.price, notional_usd=order.notional_usd,
             leverage=order.leverage, venue_order_id=order.venue_order_id,
+            subaccount_id=order.subaccount_id,
         )  # fmt: skip
         if action in ("follow", "fade"):
             self.repo.count_action(call.id, action)
@@ -407,6 +419,10 @@ class Trader:
         if venue is None:
             self.repo.close_action(action["seq"], now, error="The venue link is gone.")
             return False
+        temporary = None
+        if action.get("subaccount_id") is not None and isinstance(venue, DeriveVenue):
+            temporary = venue.for_subaccount(action["subaccount_id"])
+            venue = temporary
         try:
             order = await venue.close_position(
                 action["instrument"], action["market"], action["side"], action["size"]
@@ -415,6 +431,12 @@ class Trader:
             log.warning("closing order %s (%s) failed: %s", action["seq"], why, exc)
             self.repo.close_action(action["seq"], now, error=str(exc)[:200])
             return False
+        finally:
+            if temporary is not None:
+                try:
+                    await temporary.close()
+                except Exception:
+                    log.exception("closing Derive connection failed")
         self.repo.close_action(action["seq"], now, price=order.price, order_id=order.venue_order_id)
         return True
 

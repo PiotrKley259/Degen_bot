@@ -17,7 +17,7 @@ import { Empty, ErrorBox, Loading, Pill } from './States'
  * plain list; `look="phone"` lays it out for the screen of the desk phone: a status bar, the
  * messages as chat bubbles in a scrolling screen, and the message form at the bottom.
  */
-type RecipientPicker = { id: string; open: boolean; close: () => void }
+type RecipientPicker = { id: string; open: boolean; show: () => void; close: () => void }
 
 export function DenFeed({ degens, bot, limit = 30, canPost = true, look = 'panel', picker }: { degens: Degen[]; bot?: string; limit?: number; canPost?: boolean; look?: 'panel' | 'phone'; picker?: RecipientPicker }) {
   const den = useDen({ bot, limit })
@@ -141,7 +141,7 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight + 2}px`
-  }, [text])
+  }, [text, picker?.open])
   const post = useMutation({
     mutationFn: async () => {
       const target = fixedTo ?? to
@@ -157,8 +157,16 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
     },
   })
   if (!signer.address) return <p id={picker?.id} className="text-sm text-muted">Connect a wallet to talk to a degen.</p>
+  // on the phone the form is put away until asked for, so the messages keep the screen
+  if (picker && !picker.open)
+    return (
+      <button id={picker.id} type="button" className="btn btn-sm btn-primary w-full" onClick={picker.show}>
+        Type to a degen
+      </button>
+    )
   return (
     <form
+      id={picker?.id}
       className="space-y-2 rounded-md border border-line bg-panel-2 p-3"
       onSubmit={(e) => {
         e.preventDefault()
@@ -167,7 +175,7 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
     >
       <div className="flex flex-wrap items-end gap-2">
         {!fixedTo && (
-          <div id={picker?.id} hidden={picker && !picker.open}>
+          <div>
             <label htmlFor={toId} className="block text-xs text-muted">
               To
             </label>
@@ -181,9 +189,6 @@ function DenPost({ degens, fixedTo, picker }: { degens: Degen[]; fixedTo?: strin
             </select>
           </div>
         )}
-        {picker && !picker.open && <p className="w-full text-xs text-muted">
-          {to ? 'To ' + (degens.find(d => d.label === to)?.displayName ?? to) : 'Press Show To to choose a degen.'}
-        </p>}
         <div className="min-w-0 basis-full">
           <label htmlFor={textId} className="flex justify-between text-xs text-muted">
             Message

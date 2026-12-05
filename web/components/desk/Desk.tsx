@@ -178,7 +178,7 @@ const ROWS = ['QWERTYUIOP', 'ASDFGHJKL⌫', '⇧ZXCVBNM.↵']
  * key works: the green call key rings up the page where you adopt a bot of your own.
  */
 export function Phone({ degens }: { degens: Degen[] }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const pickerId = useId()
   const { address } = useAccount()
   return (
@@ -186,7 +186,7 @@ export function Phone({ degens }: { degens: Degen[] }) {
       <div aria-hidden className="mx-auto mb-3 h-1.5 w-16 shrink-0 rounded-full bg-black shadow-[inset_0_1px_1px_rgb(255_255_255/0.2)]" />
       <div className="phone-screen relative">
         <div className="absolute inset-0 flex flex-col">
-          <DenFeed degens={degens} limit={20} look="phone" picker={{ id: pickerId, open, close: () => setOpen(false) }} />
+          <DenFeed degens={degens} limit={20} look="phone" picker={{ id: pickerId, open, show: () => setOpen(true), close: () => setOpen(false) }} />
         </div>
       </div>
       <div className="mt-3 grid shrink-0 grid-cols-[1fr_1fr_auto_1fr_1fr] items-center gap-1.5">
@@ -194,8 +194,8 @@ export function Phone({ degens }: { degens: Degen[] }) {
           call
         </Link>
         <button type="button" className="phone-key !h-11 cursor-pointer" disabled={!address} aria-controls={pickerId} aria-expanded={open}
-          aria-label={open ? 'Hide recipient picker' : 'Show recipient picker'} onClick={() => setOpen(!open)}>
-          {open ? 'Hide To' : 'Show To'}
+          aria-label={open ? 'Put the message form away' : 'Type to a degen'} onClick={() => setOpen(!open)}>
+          {open ? 'hide' : 'type'}
         </button>
         <span aria-hidden className="mx-1 grid size-11 place-items-center rounded-full bg-black shadow-[inset_0_0_0_2px_#4b5059]">
           <span className="size-5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff,#9aa3ad_55%,#4b5059)]" />

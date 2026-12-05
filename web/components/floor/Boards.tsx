@@ -21,10 +21,10 @@ const SIDE_W = SOUTH_Z - REAR_Z
 const SCREEN = '#05070b'
 const WHITE = '#f4f7fb'
 const DIM = '#c3cedd'
-// the big screen is an old tube monitor: green and amber phosphor on black glass, in a beige case
-const PHOSPHOR = '#63ff93'
+// the big screen is an old tube monitor: blue and amber phosphor on black glass, in a beige case
+const PHOSPHOR = '#6fb6ff'
 const AMBER = '#ffb83d'
-const GLASS = '#020604'
+const GLASS = '#02040a'
 const CASE = '#cdc4aa'
 
 /** `note`: what the tape says while it has no prices. */
@@ -70,7 +70,7 @@ function MainBoard({ board }: { board: Board }) {
       ctx.roundRect(0, 0, w, h, w * 0.022)
       ctx.clip()
       const tube = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2)
-      tube.addColorStop(0, '#06160d')
+      tube.addColorStop(0, '#07122a')
       tube.addColorStop(1, GLASS)
       ctx.fillStyle = tube
       ctx.fillRect(0, 0, w, h)
